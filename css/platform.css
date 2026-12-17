@@ -527,3 +527,14 @@ body.plat-room-on[data-view="mines"] {
   #plat-chat-list { height: 30vh; }
 }
 @media (prefers-reduced-motion: reduce) { .plat-item-rail { transition: none !important; } }
+
+/* ===== 改版第 5 批 v1.81.0：結算/頒獎台/總結算/上帝視角換裝（依 _15-_20）=====
+   只換皮：計分/名次/未到不擋結算/新局清暫存/完賽自動上帝/id/data/事件零變更；
+   overlay 半透明保留、去 backdrop-blur；獎牌 medal/trophy 金銀銅 SVG；按壓 120ms。 */
+[data-pres], #plat-errbar-reload, [id^="plat-boot-err-"] button {
+  transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease !important;
+}
+#plat-results .plat-ic, #plat-podium .plat-ic { vertical-align: -0.14em; }
+#lob-tourn table tr { border-bottom: 2px solid var(--plat-outline-subtle); }
+#lob-tourn table td { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { [data-pres], #plat-errbar-reload, [id^="plat-boot-err-"] button { transition: none !important; } }

@@ -3128,10 +3128,13 @@ function AkariGame() {
       }, /*#__PURE__*/React.createElement("div", {
         className: "flex-1 flex items-center justify-center w-full"
       }, /*#__PURE__*/React.createElement("div", {
-        className: "bg-white border-4 border-slate-800 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,1)] p-8 text-center max-w-sm w-full animate-fadeIn"
+        className: "bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-8 text-center max-w-sm w-full animate-fadeIn"
       }, /*#__PURE__*/React.createElement("div", {
         className: "text-5xl mb-3"
-      }, "\u23F3"), /*#__PURE__*/React.createElement("div", {
+      }, /*#__PURE__*/React.createElement(PlatIc, {
+        name: "clock",
+        fallback: "\u23F3"
+      })), /*#__PURE__*/React.createElement("div", {
         className: "font-black text-2xl text-slate-800 animate-pulse"
       }, "\u7B49\u623F\u4E3B\u958B\u59CB\u5C0D\u5C40\u2026"), /*#__PURE__*/React.createElement("div", {
         className: "font-semibold text-slate-400 text-sm mt-2"
@@ -3162,10 +3165,13 @@ function AkariGame() {
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex-1 flex items-center justify-center w-full"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "w-full max-w-md bg-[#fffaf0] border-4 border-slate-800 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,1)] p-6 z-10 animate-fadeIn"
+      className: "w-full max-w-md bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-6 z-10 animate-fadeIn"
     }, /*#__PURE__*/React.createElement("div", {
       className: "text-center text-4xl mb-1"
-    }, "\uD83C\uDFC6"), /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "trophyGold",
+      fallback: "\uD83C\uDFC6"
+    })), /*#__PURE__*/React.createElement("div", {
       className: "font-black text-2xl text-slate-800 text-center"
     }, "\u9326\u6A19\u8CFD\u30FB\u7B2C ", tInfo.round || '?', " \u5C40"), /*#__PURE__*/React.createElement("div", {
       className: "font-semibold text-slate-400 text-sm text-center mt-1 mb-4"
@@ -3182,7 +3188,10 @@ function AkariGame() {
         }
       }), /*#__PURE__*/React.createElement("span", {
         className: "truncate"
-      }, p.name, p.isHost ? ' 👑' : '', p.id === myId ? '（你）' : ''), /*#__PURE__*/React.createElement("span", {
+      }, p.name, p.isHost ? /*#__PURE__*/React.createElement(React.Fragment, null, " ", /*#__PURE__*/React.createElement(PlatIc, {
+        name: "crown",
+        fallback: "\uD83D\uDC51"
+      })) : '', p.id === myId ? '（你）' : ''), /*#__PURE__*/React.createElement("span", {
         className: "ml-auto shrink-0"
       }, p.pending ? /*#__PURE__*/React.createElement("span", {
         className: "text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md"
@@ -3190,9 +3199,15 @@ function AkariGame() {
         className: "text-[10px] bg-rose-100 border border-rose-400 text-rose-600 px-1.5 py-0.5 rounded-md"
       }, "\u96E2\u7DDA") : p.spectator ? /*#__PURE__*/React.createElement("span", {
         className: "text-[10px] bg-sky-100 border border-sky-400 text-sky-700 px-1.5 py-0.5 rounded-md"
-      }, "\uD83D\uDC41\uFE0F \u89C0\u6230") : p.ready ? /*#__PURE__*/React.createElement("span", {
+      }, /*#__PURE__*/React.createElement(PlatIc, {
+        name: "eye",
+        fallback: "\uD83D\uDC41\uFE0F"
+      }), " \u89C0\u6230") : p.ready ? /*#__PURE__*/React.createElement("span", {
         className: "text-[10px] bg-emerald-100 border border-emerald-500 text-emerald-700 px-1.5 py-0.5 rounded-md"
-      }, "\u2705 \u6E96\u5099\u597D\u4E86") : /*#__PURE__*/React.createElement("span", {
+      }, /*#__PURE__*/React.createElement(PlatIc, {
+        name: "check",
+        fallback: "\u2705"
+      }), " \u6E96\u5099\u597D\u4E86") : /*#__PURE__*/React.createElement("span", {
         className: "text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md"
       }, "\u672A\u6E96\u5099")));
     }), !players.length && /*#__PURE__*/React.createElement("p", {
@@ -3200,11 +3215,20 @@ function AkariGame() {
     }, "\u9023\u7DDA\u4E2D\u2026")), myEntryW && !myEntryW.pending && !myEntryW.spectator && /*#__PURE__*/React.createElement("button", {
       onClick: toggleMyReady,
       className: "plat-btn-hard plat-btn-hard-3 w-full py-3 mb-2 rounded-xl border-[3px] border-slate-800 font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)]" + (myReadySt ? ' bg-blue-400 text-slate-900' : ' bg-white text-slate-500')
-    }, myReadySt ? '✅ 已準備（點擊取消）' : '✋ 準備好了'), M.isHost ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("button", {
+    }, myReadySt ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "check",
+      fallback: "\u2705"
+    }), " \u5DF2\u6E96\u5099\uFF08\u9EDE\u64CA\u53D6\u6D88\uFF09") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "hand",
+      fallback: "\u270B"
+    }), " \u6E96\u5099\u597D\u4E86")), M.isHost ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("button", {
       disabled: !canStartW,
       onClick: startMatch,
       className: "plat-btn-hard plat-btn-hard-3 w-full py-3 bg-red-500 text-white border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none"
-    }, "\uD83C\uDFC1 \u958B\u59CB\u672C\u5C40"), startNoteW && /*#__PURE__*/React.createElement("p", {
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "flag",
+      fallback: "\uD83C\uDFC1"
+    }), " \u958B\u59CB\u672C\u5C40"), startNoteW && /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-slate-500 font-semibold text-center mt-2"
     }, startNoteW)) : /*#__PURE__*/React.createElement("p", {
       className: "font-black text-slate-700 animate-pulse text-center"
@@ -3374,10 +3398,13 @@ function AkariGame() {
       }
     }));
   }))), mpOn && mpRef.current.mode !== 'coop' && (myOutcome || iAmSpecRef.current) && puzzle && /*#__PURE__*/React.createElement("div", {
-    className: "mt-4 w-full max-w-[560px] bg-white border-[3px] border-slate-800 rounded-2xl shadow-[3px_3px_0px_rgba(30,41,59,1)] p-4"
+    className: "mt-4 w-full max-w-[560px] bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-4"
   }, /*#__PURE__*/React.createElement("div", {
     className: "font-black text-slate-800 mb-2"
-  }, "\uD83D\uDC41\uFE0F \u89C0\u6230\uFF08\u9EDE\u9078\u624B\u770B\u4ED6\u7684\u76E4\u9762\uFF09"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "eye",
+    fallback: "\uD83D\uDC41\uFE0F"
+  }), " \u89C0\u6230\uFF08\u9EDE\u9078\u624B\u770B\u4ED6\u7684\u76E4\u9762\uFF09"), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-1.5 flex-wrap mb-3"
   }, players.filter(function (p) {
     return !p.spectator && !p.pending && p.id !== myId;
@@ -3397,7 +3424,10 @@ function AkariGame() {
       style: {
         background: p.color
       }
-    }), p.name, "\u30FB", g.state === 'finished' ? '🏁' : /*#__PURE__*/React.createElement(PlatPct, {
+    }), p.name, "\u30FB", g.state === 'finished' ? /*#__PURE__*/React.createElement(PlatIc, {
+      name: "flag",
+      fallback: "\uD83C\uDFC1"
+    }) : /*#__PURE__*/React.createElement(PlatPct, {
       value: Math.floor((g.progress || 0) * 100)
     }));
   })), specUid && godBoards[specUid] && typeof godBoards[specUid].cells === 'string' && P && /*#__PURE__*/React.createElement("div", {
@@ -3441,29 +3471,44 @@ function AkariGame() {
     className: "mt-4 w-full max-w-[560px] bg-emerald-50 border-[3px] border-emerald-600 rounded-2xl shadow-[3px_3px_0px_rgba(30,41,59,1)] p-4 text-center"
   }, /*#__PURE__*/React.createElement("div", {
     className: "font-black text-emerald-800 text-lg"
-  }, "\uD83E\uDD1D \u5171\u540C\u5B8C\u8CFD\uFF01"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "users",
+    fallback: "\uD83E\uDD1D"
+  }), " \u5171\u540C\u5B8C\u8CFD\uFF01"), /*#__PURE__*/React.createElement("div", {
     className: "font-bold text-emerald-700 text-sm mt-1"
   }, "\u5168\u968A\u4E00\u8D77\u9EDE\u4EAE\u4E86\u6574\u76E4\u30FB\u7528\u6642 ", String(Math.floor(coopWonMs / 60000)).padStart(2, '0'), ":", String(Math.floor(coopWonMs / 1000) % 60).padStart(2, '0'))), status === 'won' && winInfo && !mpOn && /*#__PURE__*/React.createElement("div", {
-    className: "mt-4 w-full max-w-[560px] bg-white border-[3px] border-slate-800 rounded-2xl shadow-[3px_3px_0px_rgba(30,41,59,1)] p-4 text-center"
+    className: "mt-4 w-full max-w-[560px] bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-4 text-center"
   }, /*#__PURE__*/React.createElement("div", {
     className: "text-3xl font-black text-slate-800 mb-1"
-  }, "\uD83C\uDF89 \u5168\u76E4\u9EDE\u4EAE\uFF01"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "party",
+    fallback: "\uD83C\uDF89"
+  }), " \u5168\u76E4\u9EDE\u4EAE\uFF01"), /*#__PURE__*/React.createElement("div", {
     className: "font-bold text-slate-500 mb-3"
-  }, winInfo.isDaily ? '每日一題 ' + (winInfo.dateStr || '') + ' ' : '', "\u7528\u6642 ", String(Math.floor(winInfo.secs / 60)).padStart(2, '0'), ":", String(winInfo.secs % 60).padStart(2, '0'), winInfo.isDaily && winInfo.dateStr === todayStr() && streakInfo.count > 0 ? '・🔥 連勝 ' + streakInfo.count + ' 天' : ''), /*#__PURE__*/React.createElement("div", {
+  }, winInfo.isDaily ? '每日一題 ' + (winInfo.dateStr || '') + ' ' : '', "\u7528\u6642 ", String(Math.floor(winInfo.secs / 60)).padStart(2, '0'), ":", String(winInfo.secs % 60).padStart(2, '0'), winInfo.isDaily && winInfo.dateStr === todayStr() && streakInfo.count > 0 ? /*#__PURE__*/React.createElement(React.Fragment, null, "\u30FB", /*#__PURE__*/React.createElement(PlatIc, {
+    name: "flame",
+    fallback: "\uD83D\uDD25"
+  }), " \u9023\u52DD ", streakInfo.count, " \u5929") : ''), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-2 justify-center"
   }, !winInfo.isDaily && /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return startSolo(sizeId);
     },
     className: "plat-btn-hard px-5 py-2.5 bg-blue-400 border-[3px] border-slate-800 rounded-xl font-black shadow-[2px_2px_0px_rgba(30,41,59,1)]"
-  }, "\uD83D\uDD01 \u518D\u4F86\u4E00\u5C40"), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "refresh",
+    fallback: "\uD83D\uDD01"
+  }), " \u518D\u4F86\u4E00\u5C40"), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       setScreen('home');
       setPuzzle(null);
       puzzleRef.current = null;
     },
     className: "plat-btn-hard px-5 py-2.5 bg-white border-[3px] border-slate-800 rounded-xl font-black shadow-[2px_2px_0px_rgba(30,41,59,1)]"
-  }, "\uD83C\uDFE0 \u56DE\u4E3B\u9078\u55AE")))), frameBody), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "home",
+    fallback: "\uD83C\uDFE0"
+  }), " \u56DE\u4E3B\u9078\u55AE")))), frameBody), /*#__PURE__*/React.createElement("div", {
     className: "fixed bottom-0 left-0 right-0 z-[100] pb-safe"
   }, /*#__PURE__*/React.createElement("div", {
     ref: platBarRef

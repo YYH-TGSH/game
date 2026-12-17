@@ -2564,6 +2564,17 @@ body.plat-room-on[data-view="mines"] {
   #plat-chat-list { height: 30vh; }
 }
 @media (prefers-reduced-motion: reduce) { .plat-item-rail { transition: none !important; } }
+
+/* ===== 改版第 5 批 v1.81.0：結算/頒獎台/總結算/上帝視角換裝（依 _15-_20）=====
+   只換皮：計分/名次/未到不擋結算/新局清暫存/完賽自動上帝/id/data/事件零變更；
+   overlay 半透明保留、去 backdrop-blur；獎牌 medal/trophy 金銀銅 SVG；按壓 120ms。 */
+[data-pres], #plat-errbar-reload, [id^="plat-boot-err-"] button {
+  transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease !important;
+}
+#plat-results .plat-ic, #plat-podium .plat-ic { vertical-align: -0.14em; }
+#lob-tourn table tr { border-bottom: 2px solid var(--plat-outline-subtle); }
+#lob-tourn table td { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { [data-pres], #plat-errbar-reload, [id^="plat-boot-err-"] button { transition: none !important; } }
   </style>
 </head>
 <body data-view="home">
@@ -10222,7 +10233,7 @@ function SudokuGame() {
     var CS = 40,
       pw = size * CS;
     return /*#__PURE__*/React.createElement("div", {
-      className: "w-full max-w-md mx-auto bg-white border-4 border-slate-800 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,1)] p-4 md:p-5 animate-fadeIn my-4"
+      className: "w-full max-w-md mx-auto bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-4 md:p-5 animate-fadeIn my-4"
     }, /*#__PURE__*/React.createElement("div", {
       className: "font-black text-xl text-slate-800 text-center mb-3"
     }, /*#__PURE__*/React.createElement("span", {
@@ -10231,7 +10242,10 @@ function SudokuGame() {
       style: {
         display: 'inline-block'
       }
-    }, winner || iFinished ? '🏁 已完賽・觀戰中' : '👁️ 觀戰中')), /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: winner || iFinished ? 'flag' : 'eye',
+      fallback: winner || iFinished ? '🏁' : '👁️'
+    }), " ", winner || iFinished ? '已完賽・觀戰中' : '觀戰中')), /*#__PURE__*/React.createElement("div", {
       className: "flex flex-wrap justify-center gap-1.5 mb-3"
     }, watchable.map(function (p) {
       return /*#__PURE__*/React.createElement("button", {
@@ -10245,7 +10259,10 @@ function SudokuGame() {
         style: {
           background: p.color === 'rainbow' ? 'linear-gradient(45deg, red, orange, yellow, green, blue, indigo, violet)' : p.color
         }
-      }), p.name, " ", p.isHost && '👑', " ", ghostProgress[p.id] || 0, "%");
+      }), p.name, " ", p.isHost && /*#__PURE__*/React.createElement(PlatIc, {
+        name: "crown",
+        fallback: "\uD83D\uDC51"
+      }), " ", ghostProgress[p.id] || 0, "%");
     })), /*#__PURE__*/React.createElement("svg", {
       viewBox: "0 0 ".concat(pw, " ").concat(pw),
       className: "w-full h-auto",
@@ -10324,7 +10341,10 @@ function SudokuGame() {
       style: {
         background: sel.color === 'rainbow' ? 'linear-gradient(45deg, red, orange, yellow, green, blue, indigo, violet)' : sel.color
       }
-    }), sel.name, " ", sel.isHost && '👑', " \u7684\u76E4\u9762\u30FB\u9032\u5EA6 ", ghostProgress[sel.id] || 0, "%", stateRef.current.brawlWinners.some(function (w) {
+    }), sel.name, " ", sel.isHost && /*#__PURE__*/React.createElement(PlatIc, {
+      name: "crown",
+      fallback: "\uD83D\uDC51"
+    }), " \u7684\u76E4\u9762\u30FB\u9032\u5EA6 ", ghostProgress[sel.id] || 0, "%", stateRef.current.brawlWinners.some(function (w) {
       return w.id === sel.id;
     }) && /*#__PURE__*/React.createElement("span", {
       className: "text-[10px] bg-yellow-400 text-slate-800 px-1.5 py-0.5 rounded font-black shadow-[1px_1px_0px_#000]"
@@ -10452,7 +10472,7 @@ function SudokuGame() {
     key: "sudoku-game",
     className: "h-screen w-screen p-1 md:p-2 flex flex-col items-center font-sans relative"
   }, matchPhase === 'waiting' && /*#__PURE__*/React.createElement("div", {
-    className: "absolute inset-0 z-[65] flex items-center justify-center bg-slate-900/80 backdrop-blur-md pointer-events-auto p-4 overflow-y-auto"
+    className: "absolute inset-0 z-[65] flex items-center justify-center bg-slate-900/80 pointer-events-auto p-4 overflow-y-auto"
   }, engine === 'local' ? /*#__PURE__*/React.createElement("div", {
     className: "bg-[#fffaf0] rounded-2xl p-6 md:p-8 border-4 border-slate-800 shadow-[10px_10px_0px_rgba(30,41,59,1)] text-center min-w-[320px] max-w-xl w-full my-auto animate-bounceIn"
   }, /*#__PURE__*/React.createElement("h2", {
@@ -10500,10 +10520,13 @@ function SudokuGame() {
     },
     className: "w-full py-5 bg-emerald-400 text-slate-900 border-4 border-slate-800 rounded-2xl font-black shadow-[6px_6px_0px_rgba(30,41,59,1)] text-2xl hover:translate-y-[2px] hover:shadow-none transition-all active:scale-[0.98]"
   }, "\uD83D\uDE80 \u958B\u59CB\u6311\u6230"))) : platHub && platTournLock ? /*#__PURE__*/React.createElement("div", {
-    className: "bg-[#fffaf0] rounded-2xl p-6 border-4 border-slate-800 shadow-[10px_10px_0px_rgba(30,41,59,1)] max-w-xl w-full my-auto max-h-full overflow-y-auto"
+    className: "bg-[#fffaf0] rounded-[20px] p-6 border-4 border-slate-800 shadow-[8px_8px_0px_#1e293b] max-w-xl w-full my-auto max-h-full overflow-y-auto"
   }, /*#__PURE__*/React.createElement("div", {
     className: "text-center text-4xl mb-1"
-  }, "\uD83C\uDFC6"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "trophyGold",
+    fallback: "\uD83C\uDFC6"
+  })), /*#__PURE__*/React.createElement("div", {
     className: "font-black text-2xl text-slate-800 text-center"
   }, "\u9326\u6A19\u8CFD\u30FB", tournRoundInfo && tournRoundInfo.playoff ? '加賽' : '第 ' + (tournRoundInfo && tournRoundInfo.round || '?') + ' 局'), /*#__PURE__*/React.createElement("div", {
     className: "font-semibold text-slate-400 text-sm text-center mt-1 mb-4"
@@ -10522,23 +10545,38 @@ function SudokuGame() {
       }
     }), /*#__PURE__*/React.createElement("span", {
       className: "truncate"
-    }, p.name, p.isHost ? ' 👑' : '', p.id === myId ? '（你）' : ''), /*#__PURE__*/React.createElement("span", {
+    }, p.name, p.isHost ? /*#__PURE__*/React.createElement(React.Fragment, null, " ", /*#__PURE__*/React.createElement(PlatIc, {
+      name: "crown",
+      fallback: "\uD83D\uDC51"
+    })) : '', p.id === myId ? '（你）' : ''), /*#__PURE__*/React.createElement("span", {
       className: "ml-auto shrink-0"
     }, p.pending ? /*#__PURE__*/React.createElement("span", {
       className: "text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md"
     }, "\u672A\u5230") : p.isReady ? /*#__PURE__*/React.createElement("span", {
       className: "text-[10px] bg-emerald-100 border border-emerald-500 text-emerald-700 px-1.5 py-0.5 rounded-md"
-    }, "\u2705 \u6E96\u5099\u597D\u4E86") : /*#__PURE__*/React.createElement("span", {
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "check",
+      fallback: "\u2705"
+    }), " \u6E96\u5099\u597D\u4E86") : /*#__PURE__*/React.createElement("span", {
       className: "text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md"
     }, "\u672A\u6E96\u5099")));
   })), tournMyEntry && !tournMyEntry.pending && /*#__PURE__*/React.createElement("button", {
     onClick: handleTournReady,
     className: "plat-btn-hard plat-btn-hard-3 w-full py-3 mb-2 border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)]" + (tournMyEntry.isReady ? ' bg-amber-400 text-slate-900' : ' bg-white text-slate-500')
-  }, tournMyEntry.isReady ? '✅ 已準備（點擊取消）' : '✋ 準備好了'), isHost ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("button", {
+  }, tournMyEntry.isReady ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "check",
+    fallback: "\u2705"
+  }), " \u5DF2\u6E96\u5099\uFF08\u9EDE\u64CA\u53D6\u6D88\uFF09") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "hand",
+    fallback: "\u270B"
+  }), " \u6E96\u5099\u597D\u4E86")), isHost ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("button", {
     onClick: handleForceStart,
     disabled: !tournCanStart,
-    className: "w-full py-3 bg-red-500 text-white border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)] hover:translate-y-[2px] hover:shadow-none transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-  }, "\uD83C\uDFC1 \u958B\u59CB\u672C\u5C40"), /*#__PURE__*/React.createElement("p", {
+    className: "plat-btn-hard plat-btn-hard-3 w-full py-3 bg-red-500 text-white border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_#1e293b] disabled:opacity-40 disabled:cursor-not-allowed"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "flag",
+    fallback: "\uD83C\uDFC1"
+  }), " \u958B\u59CB\u672C\u5C40"), /*#__PURE__*/React.createElement("p", {
     className: "text-xs text-slate-500 font-semibold text-center mt-2"
   }, tournStartNote)) : /*#__PURE__*/React.createElement("p", {
     className: "font-black text-slate-700 animate-pulse text-center"
@@ -10546,7 +10584,10 @@ function SudokuGame() {
     className: "bg-[#fffaf0] rounded-2xl p-8 border-4 border-slate-800 shadow-[10px_10px_0px_rgba(30,41,59,1)] text-center max-w-xl w-full my-auto"
   }, /*#__PURE__*/React.createElement("div", {
     className: "text-5xl mb-3"
-  }, "\u23F3"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "clock",
+    fallback: "\u23F3"
+  })), /*#__PURE__*/React.createElement("div", {
     className: "font-black text-2xl text-slate-800 animate-pulse"
   }, "\u7B49\u623F\u4E3B\u958B\u59CB\u5C0D\u5C40\u2026"), /*#__PURE__*/React.createElement("div", {
     className: "font-semibold text-slate-400 text-sm mt-2"
@@ -10556,10 +10597,13 @@ function SudokuGame() {
       setResultsDismissedUi(false);
     },
     className: "plat-btn-hard plat-btn-hard-3 fixed bottom-24 right-3 z-[56] bg-white border-[3px] border-slate-800 rounded-full px-4 py-2 font-black shadow-[3px_3px_0px_#1e293b]"
-  }, "\uD83C\uDFC6 \u7D50\u679C"), countdownValue !== null && !isGenerating && !(typeof window !== 'undefined' && window.PlatCountdown) && /*#__PURE__*/React.createElement("div", {
-    className: "absolute inset-0 z-[65] flex items-center justify-center bg-slate-900/50 backdrop-blur-md pointer-events-auto"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "trophyGold",
+    fallback: "\uD83C\uDFC6"
+  }), " \u7D50\u679C"), countdownValue !== null && !isGenerating && !(typeof window !== 'undefined' && window.PlatCountdown) && /*#__PURE__*/React.createElement("div", {
+    className: "absolute inset-0 z-[65] flex items-center justify-center bg-slate-900/50 pointer-events-auto"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "text-[12rem] font-black text-red-500 drop-shadow-[0_0_30px_rgba(255,0,0,0.8)] animate-pulse",
+    className: "text-[12rem] font-black text-red-500 animate-pulse",
     style: {
       textShadow: '6px 6px 0 #fff, -6px -6px 0 #fff, 6px -6px 0 #fff, -6px 6px 0 #fff'
     }
@@ -10905,7 +10949,7 @@ function SudokuGame() {
   }, "\u9EDE\u9078\u4E0A\u65B9\u6578\u5B57\u518D\u9EDE\u64CA\u65B9\u683C\u3002\u652F\u63F4\u96D9\u6307\u7E2E\u653E\u8207\u5E73\u79FB\u3002")), /*#__PURE__*/React.createElement("div", {
     className: "relative z-0 flex-1 flex flex-col min-h-0 bg-[#fffaf0]"
   }, isGenerating && /*#__PURE__*/React.createElement("div", {
-    className: "absolute inset-0 z-[40] flex flex-col items-center justify-center pointer-events-none bg-[#fffaf0]/80 backdrop-blur-sm"
+    className: "absolute inset-0 z-[40] flex flex-col items-center justify-center pointer-events-none bg-[#fffaf0]/80"
   }, /*#__PURE__*/React.createElement("div", {
     className: "text-slate-800 font-black text-2xl md:text-4xl tracking-widest flex items-center select-none animate-pulse mb-4"
   }, /*#__PURE__*/React.createElement("div", {
@@ -11434,9 +11478,9 @@ function SudokuGame() {
       }
     }, "\u2744\uFE0F"));
   }))))), (isWon || isBrawlMode && winner) && !hideVictoryModal && !(isBrawlMode && typeof window !== 'undefined' && window.PlatResults) && /*#__PURE__*/React.createElement("div", {
-    className: "absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] pointer-events-auto ".concat(isClosingModal ? 'animate-fadeOut' : 'animate-fadeIn')
+    className: "absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/40 pointer-events-auto ".concat(isClosingModal ? 'animate-fadeOut' : 'animate-fadeIn')
   }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-white rounded-2xl p-6 md:p-8 border-[4px] border-[#1e293b] shadow-[10px_10px_0px_#1e293b] text-center min-w-[280px] md:min-w-[320px] relative ".concat(isClosingModal ? 'animate-popOutCenter' : 'animate-popUpCenter')
+    className: "bg-[#fffaf0] rounded-[20px] p-6 md:p-8 border-[4px] border-[#1e293b] shadow-[8px_8px_0px_#1e293b] text-center min-w-[280px] md:min-w-[320px] relative ".concat(isClosingModal ? 'animate-popOutCenter' : 'animate-popUpCenter')
   }, /*#__PURE__*/React.createElement("button", {
     onClick: closeVictoryModal,
     className: "absolute top-2 right-4 text-slate-400 hover:text-[#1e293b] text-2xl font-black"
@@ -11444,19 +11488,28 @@ function SudokuGame() {
     className: "w-full"
   }, /*#__PURE__*/React.createElement("div", {
     className: "text-5xl mb-2"
-  }, "\u2694\uFE0F\uD83C\uDFC6"), /*#__PURE__*/React.createElement("h2", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "swords",
+    fallback: "\u2694\uFE0F"
+  }), /*#__PURE__*/React.createElement(PlatIc, {
+    name: "trophyGold",
+    fallback: "\uD83C\uDFC6"
+  })), /*#__PURE__*/React.createElement("h2", {
     className: "text-3xl font-black text-purple-700 mb-3 uppercase tracking-wide"
   }, "\u5927\u4E82\u9B25\u7D50\u679C\uFF01"), /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col gap-2 mb-5 text-left max-h-[240px] overflow-y-auto pr-1 custom-scrollbar"
   }, brawlWinners.map(function (w, i) {
-    var medals = ['🥇', '🥈', '🥉'];
-    var medal = medals[i] || "".concat(i + 1);
+    var medals = ['medalGold', 'medalSilver', 'medalBronze'];
+    var medal = medals[i];
     return /*#__PURE__*/React.createElement("div", {
       key: w.id,
-      className: "flex items-center gap-3 bg-slate-50 border-2 border-slate-200 rounded-xl px-3 py-2 shadow-sm animate-fadeIn"
+      className: "flex items-center gap-3 bg-white border-2 border-slate-800 rounded-xl px-3 py-2 shadow-[2px_2px_0px_#1e293b] animate-fadeIn"
     }, /*#__PURE__*/React.createElement("span", {
       className: "text-2xl w-8 shrink-0 text-center"
-    }, medal), /*#__PURE__*/React.createElement("span", {
+    }, medal ? /*#__PURE__*/React.createElement(PlatIc, {
+      name: medal,
+      fallback: ['🥇', '🥈', '🥉'][i]
+    }) : i + 1), /*#__PURE__*/React.createElement("span", {
       className: "w-3 h-full shrink-0 rounded-full self-stretch",
       style: {
         backgroundColor: w.color === 'rainbow' ? 'transparent' : w.color,
@@ -11468,19 +11521,25 @@ function SudokuGame() {
       className: "font-black text-slate-800 flex-1 truncate"
     }, w.name), /*#__PURE__*/React.createElement("span", {
       className: "font-mono text-blue-600 text-sm shrink-0"
-    }, "\u23F1 ", w.time));
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "clock",
+      fallback: "\u23F1"
+    }), " ", w.time));
   }), function () {
     var limit = brawlSettings.winnersCount || 1;
     var placeholders = [];
     for (var i = brawlWinners.length; i < limit; i++) {
-      var medals = ['🥇', '🥈', '🥉'];
-      var medal = medals[i] || "".concat(i + 1);
+      var medals = ['medalGold', 'medalSilver', 'medalBronze'];
+      var medal = medals[i];
       placeholders.push( /*#__PURE__*/React.createElement("div", {
         key: "wait-".concat(i),
-        className: "flex items-center gap-3 bg-slate-100/50 border-2 border-slate-100 border-dashed rounded-xl px-3 py-2 opacity-50"
+        className: "flex items-center gap-3 bg-slate-100/50 border-2 border-slate-400 border-dashed rounded-xl px-3 py-2 opacity-50"
       }, /*#__PURE__*/React.createElement("span", {
         className: "text-2xl w-8 shrink-0 text-center filter grayscale"
-      }, medal), /*#__PURE__*/React.createElement("span", {
+      }, medal ? /*#__PURE__*/React.createElement(PlatIc, {
+        name: medal,
+        fallback: ['🥇', '🥈', '🥉'][i]
+      }) : i + 1), /*#__PURE__*/React.createElement("span", {
         className: "w-1 h-full shrink-0 bg-slate-300 rounded-full self-stretch"
       }), /*#__PURE__*/React.createElement("span", {
         className: "font-semibold text-slate-400 flex-1 italic text-sm"
@@ -11493,7 +11552,13 @@ function SudokuGame() {
     className: "border-t-2 border-dashed border-slate-200 pt-3 mb-2"
   })) : /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "text-6xl mb-3"
-  }, "\uD83D\uDCA5\uD83C\uDFC6"), /*#__PURE__*/React.createElement("h2", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "boom",
+    fallback: "\uD83D\uDCA5"
+  }), /*#__PURE__*/React.createElement(PlatIc, {
+    name: "trophyGold",
+    fallback: "\uD83C\uDFC6"
+  })), /*#__PURE__*/React.createElement("h2", {
     className: "text-3xl font-black text-[#1e293b] mb-1 uppercase tracking-wide"
   }, "\u5B8C\u7F8E\u901A\u95DC\uFF01"), /*#__PURE__*/React.createElement("p", {
     className: "text-slate-600 mb-6 text-sm font-bold border-b-2 border-dashed border-slate-300 pb-4"
@@ -11501,50 +11566,65 @@ function SudokuGame() {
     className: "flex justify-center gap-3 flex-wrap w-full mt-4"
   }, !isMultiplayer ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
     onClick: handlePlayAgain,
-    className: "flex-1 px-3 py-3 bg-[#ffcc00] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] hover:shadow-none transition-all text-sm sm:text-base"
+    className: "plat-btn-hard flex-1 px-3 py-3 bg-[#ffcc00] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-sm sm:text-base"
   }, "\u4E0B\u4E00\u984C (\u540C\u8A2D\u5B9A)"), /*#__PURE__*/React.createElement("button", {
     onClick: handleGoHome,
-    className: "flex-1 px-3 py-3 bg-white text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] hover:shadow-none transition-all text-sm sm:text-base"
+    className: "plat-btn-hard flex-1 px-3 py-3 bg-white text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-sm sm:text-base"
   }, "\u8FD4\u56DE\u4E3B\u9078\u55AE")) : /*#__PURE__*/React.createElement(React.Fragment, null, matchPhase === 'finished' ? isHostRef.current || stateRef.current.brawlSettings.allowOthersToPlayAgain !== false ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
     onClick: handlePlayAgain,
-    className: "flex-1 px-3 py-3 bg-[#ffcc00] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] hover:shadow-none transition-all text-sm sm:text-base"
+    className: "plat-btn-hard flex-1 px-3 py-3 bg-[#ffcc00] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-sm sm:text-base"
   }, "\u518D\u4F86\u4E00\u5C40 (\u540C\u8A2D\u5B9A)"), /*#__PURE__*/React.createElement("button", {
     onClick: handleBackToLobby,
-    className: "flex-1 px-3 py-3 bg-white text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] hover:shadow-none transition-all text-sm sm:text-base"
+    className: "plat-btn-hard flex-1 px-3 py-3 bg-white text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-sm sm:text-base"
   }, "\u8FD4\u56DE\u5927\u5EF3")) : /*#__PURE__*/React.createElement("span", {
     className: "font-black text-slate-500 bg-slate-100 px-4 py-2 rounded-xl border-2 border-slate-300 w-full text-center"
-  }, "\u23F3 \u7B49\u5F85\u623F\u4E3B\u6C7A\u5B9A\u4E0B\u4E00\u5C40...") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "clock",
+    fallback: "\u23F3"
+  }), " \u7B49\u5F85\u623F\u4E3B\u6C7A\u5B9A\u4E0B\u4E00\u5C40...") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       setHideVictoryModal(true);
       setFinishViewMode('god');
       toggleSpectator(myId, true, true);
       showToast("👁️ 已轉變為上帝模式，您可以繼續觀看其他玩家比賽");
     },
-    className: "flex-1 px-3 py-3 bg-purple-100 text-purple-700 border-[4px] border-purple-700 font-black rounded-xl shadow-[4px_4px_0px_#6d28d9] hover:translate-y-[2px] hover:shadow-none transition-all text-sm sm:text-base"
-  }, "\uD83D\uDC41\uFE0F \u8F49\u8B8A\u70BA\u4E0A\u5E1D\u6A21\u5F0F (\u89C0\u6230)"), /*#__PURE__*/React.createElement("div", {
+    className: "plat-btn-hard flex-1 px-3 py-3 bg-purple-100 text-purple-700 border-[4px] border-purple-700 font-black rounded-xl shadow-[4px_4px_0px_#6d28d9] text-sm sm:text-base"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "eye",
+    fallback: "\uD83D\uDC41\uFE0F"
+  }), " \u8F49\u8B8A\u70BA\u4E0A\u5E1D\u6A21\u5F0F (\u89C0\u6230)"), /*#__PURE__*/React.createElement("div", {
     className: "w-full text-xs font-semibold text-slate-400 mt-2 animate-pulse"
   }, "\u6BD4\u8CFD\u5C1A\u672A\u7D50\u675F\uFF0C\u60A8\u53EF\u4EE5\u5148\u8F49\u70BA\u89C0\u6230\u6A21\u5F0F...")))))), (isWon || isBrawlMode && winner) && hideVictoryModal && /*#__PURE__*/React.createElement("div", {
     className: "absolute bottom-20 inset-x-0 flex flex-col items-center gap-3 z-50 pointer-events-none"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "pointer-events-auto bg-white/90 backdrop-blur-sm border-2 border-slate-800 p-1 rounded-xl shadow-lg flex gap-1"
+    className: "pointer-events-auto bg-[#fffaf0] border-[3px] border-slate-800 p-1 rounded-xl shadow-[4px_4px_0px_#1e293b] flex gap-1"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       setFinishViewMode('my');
       toggleSpectator(myId, true, false);
     },
-    className: "px-3 py-1.5 rounded-lg font-black text-xs transition-all ".concat(finishViewMode === 'my' ? 'bg-blue-500 text-white shadow-inner' : 'text-slate-500 hover:bg-slate-100')
-  }, "\uD83D\uDC64 \u6211\u7684\u7248\u9762"), /*#__PURE__*/React.createElement("button", {
+    className: "plat-btn-hard plat-btn-hard-2 px-3 py-1.5 rounded-lg font-black text-xs ".concat(finishViewMode === 'my' ? 'bg-blue-500 text-white' : 'text-slate-500 hover:bg-slate-100')
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "user",
+    fallback: "\uD83D\uDC64"
+  }), " \u6211\u7684\u7248\u9762"), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       setFinishViewMode('god');
       toggleSpectator(myId, true, true);
     },
-    className: "px-3 py-1.5 rounded-lg font-black text-xs transition-all ".concat(finishViewMode === 'god' ? 'bg-purple-500 text-white shadow-inner' : 'text-slate-500 hover:bg-slate-100')
-  }, "\uD83D\uDC41\uFE0F \u4E0A\u5E1D\u8996\u89D2")), /*#__PURE__*/React.createElement("button", {
+    className: "plat-btn-hard plat-btn-hard-2 px-3 py-1.5 rounded-lg font-black text-xs ".concat(finishViewMode === 'god' ? 'bg-purple-500 text-white' : 'text-slate-500 hover:bg-slate-100')
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "eye",
+    fallback: "\uD83D\uDC41\uFE0F"
+  }), " \u4E0A\u5E1D\u8996\u89D2")), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return setHideVictoryModal(false);
     },
-    className: "pointer-events-auto bg-[#ffcc00] text-[#1e293b] border-[4px] border-[#1e293b] px-6 py-3 rounded-full shadow-[6px_6px_0px_#1e293b] hover:translate-y-[2px] transition-all font-black flex items-center gap-2 tracking-wide text-lg"
-  }, "\uD83C\uDFC6 \u986F\u793A\u6210\u7E3E")))), frameBody), flares.length > 0 && /*#__PURE__*/React.createElement("svg", {
+    className: "plat-btn-hard plat-btn-hard-6 pointer-events-auto bg-[#ffcc00] text-[#1e293b] border-[4px] border-[#1e293b] px-6 py-3 rounded-full shadow-[6px_6px_0px_#1e293b] font-black flex items-center gap-2 tracking-wide text-lg"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "trophyGold",
+    fallback: "\uD83C\uDFC6"
+  }), " \u986F\u793A\u6210\u7E3E")))), frameBody), flares.length > 0 && /*#__PURE__*/React.createElement("svg", {
     className: "fixed inset-0 pointer-events-none z-[120]",
     style: {
       width: '100vw',
@@ -14734,7 +14814,7 @@ function HashiGame() {
         } },
       React.createElement(
         'div',
-        { className: 'bg-white rounded-2xl border-[4px] border-[#1e293b] shadow-[10px_10px_0px_#1e293b] p-4 w-full max-w-[430px] max-h-[92vh] overflow-y-auto', onClick: function onClick(e) {
+        { className: 'bg-[#fffaf0] rounded-[20px] border-[4px] border-[#1e293b] shadow-[8px_8px_0px_#1e293b] p-4 w-full max-w-[430px] max-h-[92vh] overflow-y-auto', onClick: function onClick(e) {
             return e.stopPropagation();
           } },
         React.createElement(
@@ -14743,7 +14823,8 @@ function HashiGame() {
           React.createElement(
             'h3',
             { className: 'font-black text-base md:text-lg text-[#1e293b]' },
-            '\uD83D\uDC41\uFE0F \u4E0A\u5E1D\u8996\u89D2 \u2014 ',
+            React.createElement(PlatIc, { name: 'eye', fallback: '\uD83D\uDC41\uFE0F' }),
+            ' \u4E0A\u5E1D\u8996\u89D2 \u2014 ',
             board.name,
             '\uFF08',
             Math.round((board.progress || 0) * 100),
@@ -14753,8 +14834,8 @@ function HashiGame() {
             'button',
             { onClick: function onClick() {
                 return setGodViewUid(null);
-              }, className: 'w-8 h-8 shrink-0 bg-white border-2 border-slate-800 rounded-lg font-black shadow-[2px_2px_0px_rgba(30,41,59,1)]' },
-            '\u2715'
+              }, className: 'plat-btn-hard plat-btn-hard-2 w-8 h-8 shrink-0 bg-white border-2 border-slate-800 rounded-lg font-black shadow-[2px_2px_0px_#1e293b]' },
+            React.createElement(PlatIc, { name: 'x', fallback: '\u2715' })
           )
         ),
         opps.length > 1 && React.createElement(
@@ -14765,7 +14846,7 @@ function HashiGame() {
               'button',
               { key: u, onClick: function onClick() {
                   return setGodViewUid(u);
-                }, className: "px-2.5 py-1 rounded-lg border-2 border-slate-800 font-black text-xs " + (u === godViewUid ? "bg-slate-800 text-white" : "bg-white text-slate-700") },
+                }, className: "plat-btn-hard plat-btn-hard-2 px-2.5 py-1 rounded-lg border-2 border-slate-800 font-black text-xs shadow-[2px_2px_0px_#1e293b]" + (u === godViewUid ? " bg-slate-800 text-white" : " bg-white text-slate-700") },
               brawlBoards[u].name
             );
           })
@@ -18830,7 +18911,7 @@ function HashiGame() {
           { className: 'relative z-0 flex-1 min-h-0 overflow-y-auto p-4 plat-chat-clear' },
           React.createElement(
             'div',
-            { className: 'max-w-md mx-auto bg-white border-4 border-[#1e293b] rounded-2xl shadow-[10px_10px_0px_#1e293b] p-5 mt-2' },
+            { className: 'max-w-md mx-auto bg-[#fffaf0] border-4 border-[#1e293b] rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-5 mt-2' },
             React.createElement(
               'div',
               { className: 'flex items-center justify-between mb-3' },
@@ -18840,7 +18921,9 @@ function HashiGame() {
                 React.createElement(
                   'span',
                   { key: raceState === 'spectating' ? 'spec' : 'fin', className: 'plat-lite-in', style: { display: 'inline-block' } },
-                  raceState === 'spectating' ? '👁️ 觀戰中' : '🏁 已完賽・觀戰中'
+                  React.createElement(PlatIc, { name: raceState === 'spectating' ? 'eye' : 'flag', fallback: raceState === 'spectating' ? '👁️' : '🏁' }),
+                  ' ',
+                  raceState === 'spectating' ? '觀戰中' : '已完賽・觀戰中'
                 )
               ),
               React.createElement(
@@ -18862,7 +18945,7 @@ function HashiGame() {
                   'button',
                   { key: uid, onClick: function onClick() {
                       return setGodViewUid(uid);
-                    }, className: "px-2.5 py-1 rounded-lg border-2 border-slate-800 font-black text-xs " + (spectateUid === uid ? "bg-slate-800 text-white" : "bg-white text-slate-700") },
+                    }, className: "plat-btn-hard plat-btn-hard-2 px-2.5 py-1 rounded-lg border-2 border-slate-800 font-black text-xs shadow-[2px_2px_0px_#1e293b]" + (spectateUid === uid ? " bg-slate-800 text-white" : " bg-white text-slate-700") },
                   p ? p.name : '選手'
                 );
               })
@@ -18969,18 +19052,19 @@ function HashiGame() {
           { onClick: function onClick() {
               resultsDismissRef.current = null;setResultsDismissedUi(false);
             }, className: 'plat-btn-hard plat-btn-hard-3 fixed bottom-24 right-3 z-[56] bg-white border-[3px] border-slate-800 rounded-full px-4 py-2 font-black shadow-[3px_3px_0px_#1e293b]' },
-          '\uD83C\uDFC6 \u7D50\u679C'
+          React.createElement(PlatIc, { name: 'trophyGold', fallback: '\uD83C\uDFC6' }),
+          ' \u7D50\u679C'
         ),
         roomOpen && platHub && platTournLock ? React.createElement(
           'div',
-          { className: 'absolute inset-0 z-[60] overflow-y-auto bg-slate-900/60 backdrop-blur-[2px] p-4 flex' },
+          { className: 'absolute inset-0 z-[60] overflow-y-auto bg-slate-900/60 p-4 flex' },
           React.createElement(
             'div',
-            { className: 'bg-[#fffaf0] border-4 border-[#1e293b] rounded-2xl shadow-[10px_10px_0px_#1e293b] p-6 max-w-md w-full my-auto mx-auto' },
+            { className: 'bg-[#fffaf0] border-4 border-[#1e293b] rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-6 max-w-md w-full my-auto mx-auto' },
             React.createElement(
               'div',
               { className: 'text-center text-4xl mb-1' },
-              '\uD83C\uDFC6'
+              React.createElement(PlatIc, { name: 'trophyGold', fallback: '\uD83C\uDFC6' })
             ),
             React.createElement(
               'div',
@@ -19007,7 +19091,12 @@ function HashiGame() {
                     'span',
                     { className: 'truncate' },
                     p.name,
-                    p.isHost ? ' 👑' : '',
+                    p.isHost ? React.createElement(
+                      React.Fragment,
+                      null,
+                      ' ',
+                      React.createElement(PlatIc, { name: 'crown', fallback: '\uD83D\uDC51' })
+                    ) : '',
                     p.id === myId ? '（你）' : ''
                   ),
                   React.createElement(
@@ -19020,7 +19109,8 @@ function HashiGame() {
                     ) : p.isReady ? React.createElement(
                       'span',
                       { className: 'text-[10px] bg-emerald-100 border border-emerald-500 text-emerald-700 px-1.5 py-0.5 rounded-md' },
-                      '\u2705 \u6E96\u5099\u597D\u4E86'
+                      React.createElement(PlatIc, { name: 'check', fallback: '\u2705' }),
+                      ' \u6E96\u5099\u597D\u4E86'
                     ) : React.createElement(
                       'span',
                       { className: 'text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md' },
@@ -19035,7 +19125,17 @@ function HashiGame() {
               { onClick: function onClick() {
                   return setMyReady(!(tournMyEntry && tournMyEntry.isReady));
                 }, className: "plat-btn-hard plat-btn-hard-3 w-full py-3 mb-2 rounded-xl border-[3px] border-slate-800 font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)]" + (tournMyEntry.isReady ? ' bg-amber-400 text-slate-900' : ' bg-white text-slate-500') },
-              tournMyEntry.isReady ? '✅ 已準備（點擊取消）' : '✋ 準備好了'
+              tournMyEntry.isReady ? React.createElement(
+                React.Fragment,
+                null,
+                React.createElement(PlatIc, { name: 'check', fallback: '\u2705' }),
+                ' \u5DF2\u6E96\u5099\uFF08\u9EDE\u64CA\u53D6\u6D88\uFF09'
+              ) : React.createElement(
+                React.Fragment,
+                null,
+                React.createElement(PlatIc, { name: 'hand', fallback: '\u270B' }),
+                ' \u6E96\u5099\u597D\u4E86'
+              )
             ),
             isHostRef.current ? React.createElement(
               'div',
@@ -19044,8 +19144,9 @@ function HashiGame() {
                 'button',
                 { onClick: function onClick() {
                     if (mpModeRef.current === 'race') startRace();else startCoop();
-                  }, disabled: !tournCanStart, className: 'w-full py-3 bg-red-500 text-white border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)] hover:translate-y-[2px] hover:shadow-none transition-all disabled:opacity-40 disabled:cursor-not-allowed' },
-                '\uD83C\uDFC1 \u958B\u59CB\u672C\u5C40'
+                  }, disabled: !tournCanStart, className: 'plat-btn-hard plat-btn-hard-3 w-full py-3 bg-red-500 text-white border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_#1e293b] disabled:opacity-40 disabled:cursor-not-allowed' },
+                React.createElement(PlatIc, { name: 'flag', fallback: '\uD83C\uDFC1' }),
+                ' \u958B\u59CB\u672C\u5C40'
               ),
               React.createElement(
                 'p',
@@ -19060,14 +19161,14 @@ function HashiGame() {
           )
         ) : roomOpen && platHub ? React.createElement(
           'div',
-          { className: 'absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4' },
+          { className: 'absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4' },
           React.createElement(
             'div',
-            { className: 'bg-[#fffaf0] border-4 border-[#1e293b] rounded-2xl shadow-[10px_10px_0px_#1e293b] p-8 text-center max-w-sm w-full' },
+            { className: 'bg-[#fffaf0] border-4 border-[#1e293b] rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-8 text-center max-w-sm w-full' },
             React.createElement(
               'div',
               { className: 'text-5xl mb-3' },
-              '\u23F3'
+              React.createElement(PlatIc, { name: 'clock', fallback: '\u23F3' })
             ),
             React.createElement(
               'div',
@@ -19103,14 +19204,14 @@ function HashiGame() {
         ),
         inRace && raceState === 'finished' && raceResult && !(typeof window !== 'undefined' && window.PlatResults) && React.createElement(
           'div',
-          { className: 'absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4' },
+          { className: 'absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-4' },
           React.createElement(
             'div',
-            { className: 'bg-white rounded-2xl p-6 md:p-8 border-[4px] border-[#1e293b] shadow-[10px_10px_0px_#1e293b] text-center min-w-[300px] max-w-md w-full animate-popUpCenter max-h-[92vh] overflow-y-auto' },
+            { className: 'bg-[#fffaf0] rounded-[20px] p-6 md:p-8 border-[4px] border-[#1e293b] shadow-[8px_8px_0px_#1e293b] text-center min-w-[300px] max-w-md w-full animate-popUpCenter max-h-[92vh] overflow-y-auto' },
             React.createElement(
               'div',
               { className: 'text-5xl mb-2' },
-              '\uD83C\uDFC6'
+              React.createElement(PlatIc, { name: 'trophyGold', fallback: '\uD83C\uDFC6' })
             ),
             React.createElement(
               'h2',
@@ -19120,11 +19221,11 @@ function HashiGame() {
             raceResult.entries.map(function (e, idx) {
               return React.createElement(
                 'div',
-                { key: e.uid, className: 'flex items-center justify-between gap-3 px-4 py-2 mb-2 rounded-xl border-[3px] ' + (idx === 0 ? 'bg-[#4ade80] border-slate-800' : 'bg-slate-50 border-slate-300') },
+                { key: e.uid, className: 'flex items-center justify-between gap-3 px-4 py-2 mb-2 rounded-xl border-[3px] border-slate-800 shadow-[2px_2px_0px_#1e293b] ' + (idx === 0 ? 'bg-[#4ade80]' : 'bg-white') },
                 React.createElement(
                   'span',
                   { className: 'font-black text-slate-800 truncate' },
-                  ['🥇', '🥈', '🥉'][idx] || idx + 1 + '.',
+                  idx < 3 ? React.createElement(PlatIc, { name: ['medalGold', 'medalSilver', 'medalBronze'][idx], fallback: ['🥇', '🥈', '🥉'][idx] }) : idx + 1 + '.',
                   ' ',
                   e.name,
                   e.uid === myId ? '(你)' : ''
@@ -19139,7 +19240,8 @@ function HashiGame() {
             raceResult.winnerUid === myId ? React.createElement(
               'p',
               { className: 'text-emerald-600 font-black text-lg my-2' },
-              '\uD83C\uDF89 \u4F60\u8D0F\u4E86\uFF01'
+              React.createElement(PlatIc, { name: 'party', fallback: '\uD83C\uDF89' }),
+              ' \u4F60\u8D0F\u4E86\uFF01'
             ) : React.createElement(
               'p',
               { className: 'text-slate-500 font-black text-lg my-2' },
@@ -19156,7 +19258,7 @@ function HashiGame() {
                 return React.createElement(
                   'span',
                   { key: i, className: i < stars ? "animate-starPop text-4xl inline-block" : "text-4xl inline-block opacity-20 grayscale", style: i < stars ? { animationDelay: i * 0.3 + 's' } : {} },
-                  '\u2B50'
+                  React.createElement(PlatIc, { name: 'starGold', fallback: '\u2B50' })
                 );
               })
             ),
@@ -19167,22 +19269,25 @@ function HashiGame() {
                 'button',
                 { onClick: function onClick() {
                     var opps = Object.keys(brawlBoards);if (opps.length) setGodViewUid(opps[0]);
-                  }, disabled: Object.keys(brawlBoards).length === 0, className: 'px-4 py-3 bg-sky-200 text-slate-900 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all disabled:opacity-40' },
-                '\uD83D\uDC41\uFE0F \u770B\u76E4\u9762'
+                  }, disabled: Object.keys(brawlBoards).length === 0, className: 'plat-btn-hard px-4 py-3 bg-sky-200 text-slate-900 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b] disabled:opacity-40' },
+                React.createElement(PlatIc, { name: 'eye', fallback: '\uD83D\uDC41\uFE0F' }),
+                ' \u770B\u76E4\u9762'
               ),
               React.createElement(
                 'button',
-                { onClick: playAgain, className: 'px-4 py-3 bg-[#4ade80] text-slate-900 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all' },
-                '\uD83D\uDD01 \u518D\u4F86\u4E00\u5C40'
+                { onClick: playAgain, className: 'plat-btn-hard px-4 py-3 bg-[#4ade80] text-slate-900 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b]' },
+                React.createElement(PlatIc, { name: 'refresh', fallback: '\uD83D\uDD01' }),
+                ' \u518D\u4F86\u4E00\u5C40'
               ),
               React.createElement(
                 'button',
-                { onClick: requestLobby, className: 'px-4 py-3 bg-red-400 text-slate-900 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all' },
-                '\uD83C\uDFC1 \u56DE\u7B49\u5F85\u5BA4'
+                { onClick: requestLobby, className: 'plat-btn-hard px-4 py-3 bg-red-400 text-slate-900 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b]' },
+                React.createElement(PlatIc, { name: 'flag', fallback: '\uD83C\uDFC1' }),
+                ' \u56DE\u7B49\u5F85\u5BA4'
               ),
               React.createElement(
                 'button',
-                { onClick: handleGoHome, className: 'px-4 py-3 bg-white text-slate-800 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all' },
+                { onClick: handleGoHome, className: 'plat-btn-hard px-4 py-3 bg-white text-slate-800 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b]' },
                 '\u96E2\u958B'
               )
             ),
@@ -19202,10 +19307,10 @@ function HashiGame() {
         ),
         isWon && !hideVictoryModal && !inRace && React.createElement(
           'div',
-          { className: 'absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] pointer-events-auto ' + (isClosingModal ? 'animate-fadeOut' : 'animate-fadeIn') },
+          { className: 'absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/40 pointer-events-auto ' + (isClosingModal ? 'animate-fadeOut' : 'animate-fadeIn') },
           React.createElement(
             'div',
-            { className: 'bg-white rounded-2xl p-6 md:p-8 border-[4px] border-[#1e293b] shadow-[10px_10px_0px_#1e293b] text-center min-w-[280px] md:min-w-[320px] relative ' + (isClosingModal ? 'animate-popOutCenter' : 'animate-popUpCenter') },
+            { className: 'bg-[#fffaf0] rounded-[20px] p-6 md:p-8 border-[4px] border-[#1e293b] shadow-[8px_8px_0px_#1e293b] text-center min-w-[280px] md:min-w-[320px] relative ' + (isClosingModal ? 'animate-popOutCenter' : 'animate-popUpCenter') },
             React.createElement(
               'button',
               { onClick: closeVictoryModal, className: 'absolute top-2 right-4 text-slate-400 hover:text-[#1e293b] text-2xl font-black' },
@@ -19214,7 +19319,8 @@ function HashiGame() {
             React.createElement(
               'div',
               { className: 'text-5xl md:text-6xl mb-3' },
-              '\uD83D\uDCA5\uD83C\uDFC6'
+              React.createElement(PlatIc, { name: 'boom', fallback: '\uD83D\uDCA5' }),
+              React.createElement(PlatIc, { name: 'trophyGold', fallback: '\uD83C\uDFC6' })
             ),
             React.createElement(
               'h2',
@@ -19239,43 +19345,46 @@ function HashiGame() {
                 return React.createElement(
                   'span',
                   { key: i, className: i < stars ? "animate-starPop text-4xl md:text-5xl inline-block" : "text-4xl md:text-5xl inline-block opacity-20 grayscale", style: i < stars ? { animationDelay: i * 0.3 + 's' } : {} },
-                  '\u2B50'
+                  React.createElement(PlatIc, { name: 'starGold', fallback: '\u2B50' })
                 );
               })
             ),
             isNewBest && React.createElement(
               'p',
               { className: 'text-amber-600 font-black mb-2 animate-pulse' },
-              '\uD83C\uDF89 \u65B0\u7D00\u9304\uFF01'
+              React.createElement(PlatIc, { name: 'party', fallback: '\uD83C\uDF89' }),
+              ' \u65B0\u7D00\u9304\uFF01'
             ),
             isDailyMode ? React.createElement(
               'p',
               { className: 'text-emerald-600 mb-6 text-sm md:text-base font-black border-b-[3px] border-dashed border-slate-300 pb-4' },
-              '\u2705 \u4ECA\u65E5\u6311\u6230\u5B8C\u6210\uFF01\u660E\u5929\u518D\u4F86'
+              React.createElement(PlatIc, { name: 'check', fallback: '\u2705' }),
+              ' \u4ECA\u65E5\u6311\u6230\u5B8C\u6210\uFF01\u660E\u5929\u518D\u4F86'
             ) : React.createElement('div', { className: 'border-b-[3px] border-dashed border-slate-300 mb-6' }),
             React.createElement(
               'div',
               { className: 'flex justify-center gap-3' },
               isDailyMode ? React.createElement(
                 'button',
-                { onClick: triggerDailyHome, className: 'px-5 py-3 bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all text-base md:text-lg' },
-                '\u56DE\u4E3B\u9078\u55AE \uD83C\uDFE0'
+                { onClick: triggerDailyHome, className: 'plat-btn-hard px-5 py-3 bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-base md:text-lg' },
+                '\u56DE\u4E3B\u9078\u55AE ',
+                React.createElement(PlatIc, { name: 'home', fallback: '\uD83C\uDFE0' })
               ) : engine === 'peerjs' ? React.createElement(
                 React.Fragment,
                 null,
                 React.createElement(
                   'button',
-                  { onClick: playAgain, className: 'px-5 py-3 bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all text-base md:text-lg' },
+                  { onClick: playAgain, className: 'plat-btn-hard px-5 py-3 bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-base md:text-lg' },
                   '\u518D\u4F86\u4E00\u5C40 \u2794'
                 ),
                 React.createElement(
                   'button',
-                  { onClick: requestLobby, className: 'px-5 py-3 bg-white text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all text-base md:text-lg' },
+                  { onClick: requestLobby, className: 'plat-btn-hard px-5 py-3 bg-white text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-base md:text-lg' },
                   '\u56DE\u7B49\u5F85\u5BA4'
                 )
               ) : React.createElement(
                 'button',
-                { onClick: triggerRegenerate, className: 'px-5 py-3 bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all text-base md:text-lg' },
+                { onClick: triggerRegenerate, className: 'plat-btn-hard px-5 py-3 bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-base md:text-lg' },
                 '\u518D\u4F86\u4E00\u5C40 \u2794'
               )
             )
@@ -19288,8 +19397,9 @@ function HashiGame() {
             'button',
             { onClick: function onClick() {
                 return setHideVictoryModal(false);
-              }, className: 'pointer-events-auto bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] px-6 py-3 rounded-full shadow-[6px_6px_0px_#1e293b] hover:translate-y-[2px] transition-all font-black flex items-center gap-2 tracking-wide text-lg' },
-            '\uD83C\uDFC6 \u986F\u793A\u6210\u7E3E'
+              }, className: 'plat-btn-hard plat-btn-hard-6 pointer-events-auto bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] px-6 py-3 rounded-full shadow-[6px_6px_0px_#1e293b] font-black flex items-center gap-2 tracking-wide text-lg' },
+            React.createElement(PlatIc, { name: 'trophyGold', fallback: '\uD83C\uDFC6' }),
+            ' \u986F\u793A\u6210\u7E3E'
           )
         )
       )
@@ -23937,7 +24047,7 @@ function MinesGame() {
     };
     var title = myOutcome === 'boom' ? '💥 已出局・觀戰中' : myOutcome === 'finished' ? '🏁 已完賽・觀戰中' : '👁️ 觀戰中';
     return /*#__PURE__*/React.createElement("div", {
-      className: "w-full max-w-md mt-3 bg-white border-[3px] border-slate-800 rounded-xl p-3 shadow-[4px_4px_0px_rgba(30,41,59,1)] animate-fadeIn"
+      className: "w-full max-w-md mt-3 bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] p-4 shadow-[8px_8px_0px_#1e293b] animate-fadeIn"
     }, /*#__PURE__*/React.createElement("div", {
       className: "font-black text-xl text-slate-800 mb-2"
     }, /*#__PURE__*/React.createElement("span", {
@@ -23946,7 +24056,10 @@ function MinesGame() {
       style: {
         display: 'inline-block'
       }
-    }, title)), /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: myOutcome === 'boom' ? 'boom' : myOutcome === 'finished' ? 'flag' : 'eye',
+      fallback: myOutcome === 'boom' ? '💥' : myOutcome === 'finished' ? '🏁' : '👁️'
+    }), " ", myOutcome === 'boom' ? '已出局・觀戰中' : myOutcome === 'finished' ? '已完賽・觀戰中' : '觀戰中')), /*#__PURE__*/React.createElement("div", {
       className: "flex flex-wrap gap-1.5 mb-2"
     }, opps.map(function (p) {
       var gg = godBoards[p.id] || {
@@ -23958,7 +24071,7 @@ function MinesGame() {
         onClick: function onClick() {
           return setGodUid(p.id);
         },
-        className: "text-xs font-black px-2 py-1 rounded-full border-2 flex items-center gap-1 active:translate-y-[1px]",
+        className: "plat-btn-hard plat-btn-hard-2 text-xs font-black px-2 py-1 rounded-full border-2 border-slate-800 flex items-center gap-1 shadow-[2px_2px_0px_#1e293b]",
         style: p.id === sel ? {
           background: '#1e293b',
           color: '#fff',
@@ -23966,14 +24079,20 @@ function MinesGame() {
         } : {
           background: '#fff',
           color: '#334155',
-          borderColor: '#cbd5e1'
+          borderColor: '#1e293b'
         }
       }, /*#__PURE__*/React.createElement("span", {
         className: "w-2.5 h-2.5 rounded-full border border-slate-800",
         style: {
           background: p.color
         }
-      }), p.name, " ", gg.state === 'finished' ? '⏱ ' + fmtTime(Math.floor((gg.timeMs || 0) / 1000)) : gg.state === 'boom' ? /*#__PURE__*/React.createElement("span", null, "\uD83D\uDCA5 ", /*#__PURE__*/React.createElement(PlatPct, {
+      }), p.name, " ", gg.state === 'finished' ? /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement(PlatIc, {
+        name: "clock",
+        fallback: "\u23F1"
+      }), " ", fmtTime(Math.floor((gg.timeMs || 0) / 1000))) : gg.state === 'boom' ? /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement(PlatIc, {
+        name: "boom",
+        fallback: "\uD83D\uDCA5"
+      }), " ", /*#__PURE__*/React.createElement(PlatPct, {
         value: Math.floor(effOfGod(gg) * 100)
       })) : /*#__PURE__*/React.createElement(PlatPct, {
         value: Math.floor(effOfGod(gg) * 100)
@@ -24037,10 +24156,13 @@ function MinesGame() {
       }, /*#__PURE__*/React.createElement("div", {
         className: "flex-1 flex items-center justify-center w-full"
       }, /*#__PURE__*/React.createElement("div", {
-        className: "bg-white border-4 border-slate-800 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,1)] p-8 text-center max-w-sm w-full animate-fadeIn"
+        className: "bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-8 text-center max-w-sm w-full animate-fadeIn"
       }, /*#__PURE__*/React.createElement("div", {
         className: "text-5xl mb-3"
-      }, "\u23F3"), /*#__PURE__*/React.createElement("div", {
+      }, /*#__PURE__*/React.createElement(PlatIc, {
+        name: "clock",
+        fallback: "\u23F3"
+      })), /*#__PURE__*/React.createElement("div", {
         className: "font-black text-2xl text-slate-800 animate-pulse"
       }, "\u7B49\u623F\u4E3B\u958B\u59CB\u5C0D\u5C40\u2026"), /*#__PURE__*/React.createElement("div", {
         className: "font-semibold text-slate-400 text-sm mt-2"
@@ -24068,10 +24190,13 @@ function MinesGame() {
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex-1 flex items-center justify-center w-full"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "w-full max-w-md bg-[#fffaf0] border-4 border-slate-800 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,1)] p-6 z-10 animate-fadeIn"
+      className: "w-full max-w-md bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-6 z-10 animate-fadeIn"
     }, /*#__PURE__*/React.createElement("div", {
       className: "text-center text-4xl mb-1"
-    }, "\uD83C\uDFC6"), /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "trophyGold",
+      fallback: "\uD83C\uDFC6"
+    })), /*#__PURE__*/React.createElement("div", {
       className: "font-black text-2xl text-slate-800 text-center"
     }, "\u9326\u6A19\u8CFD\u30FB\u7B2C ", tInfo.round || '?', " \u5C40"), /*#__PURE__*/React.createElement("div", {
       className: "font-semibold text-slate-400 text-sm text-center mt-1 mb-4"
@@ -24088,7 +24213,10 @@ function MinesGame() {
         }
       }), /*#__PURE__*/React.createElement("span", {
         className: "truncate"
-      }, p.name, p.isHost ? ' 👑' : '', p.id === myId ? '（你）' : ''), /*#__PURE__*/React.createElement("span", {
+      }, p.name, p.isHost ? /*#__PURE__*/React.createElement(React.Fragment, null, " ", /*#__PURE__*/React.createElement(PlatIc, {
+        name: "crown",
+        fallback: "\uD83D\uDC51"
+      })) : '', p.id === myId ? '（你）' : ''), /*#__PURE__*/React.createElement("span", {
         className: "ml-auto shrink-0"
       }, p.pending ? /*#__PURE__*/React.createElement("span", {
         className: "text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md"
@@ -24096,9 +24224,15 @@ function MinesGame() {
         className: "text-[10px] bg-rose-100 border border-rose-400 text-rose-600 px-1.5 py-0.5 rounded-md"
       }, "\u96E2\u7DDA") : p.spectator ? /*#__PURE__*/React.createElement("span", {
         className: "text-[10px] bg-sky-100 border border-sky-400 text-sky-700 px-1.5 py-0.5 rounded-md"
-      }, "\uD83D\uDC41\uFE0F \u89C0\u6230") : p.ready ? /*#__PURE__*/React.createElement("span", {
+      }, /*#__PURE__*/React.createElement(PlatIc, {
+        name: "eye",
+        fallback: "\uD83D\uDC41\uFE0F"
+      }), " \u89C0\u6230") : p.ready ? /*#__PURE__*/React.createElement("span", {
         className: "text-[10px] bg-emerald-100 border border-emerald-500 text-emerald-700 px-1.5 py-0.5 rounded-md"
-      }, "\u2705 \u6E96\u5099\u597D\u4E86") : /*#__PURE__*/React.createElement("span", {
+      }, /*#__PURE__*/React.createElement(PlatIc, {
+        name: "check",
+        fallback: "\u2705"
+      }), " \u6E96\u5099\u597D\u4E86") : /*#__PURE__*/React.createElement("span", {
         className: "text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md"
       }, "\u672A\u6E96\u5099")));
     }), !players.length && /*#__PURE__*/React.createElement("p", {
@@ -24106,11 +24240,20 @@ function MinesGame() {
     }, "\u9023\u7DDA\u4E2D\u2026")), myEntryW && !myEntryW.pending && !myEntryW.spectator && /*#__PURE__*/React.createElement("button", {
       onClick: toggleMyReady,
       className: "plat-btn-hard plat-btn-hard-3 w-full py-3 mb-2 rounded-xl border-[3px] border-slate-800 font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)]" + (myReadySt ? ' bg-amber-400 text-slate-900' : ' bg-white text-slate-500')
-    }, myReadySt ? '✅ 已準備（點擊取消）' : '✋ 準備好了'), M.isHost ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("button", {
+    }, myReadySt ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "check",
+      fallback: "\u2705"
+    }), " \u5DF2\u6E96\u5099\uFF08\u9EDE\u64CA\u53D6\u6D88\uFF09") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "hand",
+      fallback: "\u270B"
+    }), " \u6E96\u5099\u597D\u4E86")), M.isHost ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("button", {
       disabled: !canStartW,
       onClick: startMatch,
       className: "plat-btn-hard plat-btn-hard-3 w-full py-3 bg-red-500 text-white border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none"
-    }, "\uD83C\uDFC1 \u958B\u59CB\u672C\u5C40"), startNoteW && /*#__PURE__*/React.createElement("p", {
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "flag",
+      fallback: "\uD83C\uDFC1"
+    }), " \u958B\u59CB\u672C\u5C40"), startNoteW && /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-slate-500 font-semibold text-center mt-2"
     }, startNoteW)) : /*#__PURE__*/React.createElement("p", {
       className: "font-black text-slate-700 animate-pulse text-center"
@@ -24585,7 +24728,13 @@ function MinesGame() {
       }
     }), /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-1 text-[10px] md:text-xs font-bold text-slate-800 pl-1.5 whitespace-nowrap"
-    }, p.name, " ", g.state === 'finished' ? /*#__PURE__*/React.createElement("span", null, "\uD83C\uDFC1") : g.state === 'boom' ? /*#__PURE__*/React.createElement("span", null, "\uD83D\uDCA5") : /*#__PURE__*/React.createElement("span", {
+    }, p.name, " ", g.state === 'finished' ? /*#__PURE__*/React.createElement(PlatIc, {
+      name: "flag",
+      fallback: "\uD83C\uDFC1"
+    }) : g.state === 'boom' ? /*#__PURE__*/React.createElement(PlatIc, {
+      name: "boom",
+      fallback: "\uD83D\uDCA5"
+    }) : /*#__PURE__*/React.createElement("span", {
       className: "text-emerald-600 font-mono ml-1"
     }, /*#__PURE__*/React.createElement(PlatPct, {
       value: Math.floor(effOfGod(g) * 100)
@@ -24604,21 +24753,33 @@ function MinesGame() {
   })), frameBody), over && !mpOn && /*#__PURE__*/React.createElement("div", {
     className: "fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-white border-4 border-slate-800 rounded-xl shadow-[10px_10px_0px_rgba(30,41,59,1)] max-w-sm w-full p-6 text-center animate-popIn"
+    className: "bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] max-w-sm w-full p-6 text-center animate-popIn"
   }, /*#__PURE__*/React.createElement("div", {
     className: "text-5xl mb-2"
-  }, status === 'won' ? '🎉' : '💥'), /*#__PURE__*/React.createElement("h3", {
+  }, status === 'won' ? /*#__PURE__*/React.createElement(PlatIc, {
+    name: "party",
+    fallback: "\uD83C\uDF89"
+  }) : /*#__PURE__*/React.createElement(PlatIc, {
+    name: "boom",
+    fallback: "\uD83D\uDCA5"
+  })), /*#__PURE__*/React.createElement("h3", {
     className: "font-black text-2xl text-slate-800 mb-1"
   }, status === 'won' ? '全部排完了！' : '踩到地雷！'), /*#__PURE__*/React.createElement("p", {
     className: "font-bold text-slate-500 mb-4"
-  }, status === 'won' ? '用時 ' + fmtTime(elapsed) + (dailyDate ? '・🔥 連續 ' + (readDailyStreak().count || 0) + ' 天' : '') : progMode === 'bv' ? '進度（3BV）' + Math.floor(effProg * 100) + '%' : '開格 ' + Math.floor(progress * 100) + '%'), /*#__PURE__*/React.createElement("div", {
+  }, status === 'won' ? /*#__PURE__*/React.createElement(React.Fragment, null, "\u7528\u6642 ", fmtTime(elapsed), dailyDate ? /*#__PURE__*/React.createElement(React.Fragment, null, "\u30FB", /*#__PURE__*/React.createElement(PlatIc, {
+    name: "flame",
+    fallback: "\uD83D\uDD25"
+  }), " \u9023\u7E8C ", readDailyStreak().count || 0, " \u5929") : '') : progMode === 'bv' ? '進度（3BV）' + Math.floor(effProg * 100) + '%' : '開格 ' + Math.floor(progress * 100) + '%'), /*#__PURE__*/React.createElement("div", {
     className: "flex flex-col gap-2"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       if (dailyDate) startDaily(dailyDate);else newGame(sizeId);
     },
     className: "plat-btn-hard plat-btn-hard-3 w-full py-3 bg-[#fb923c] border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]"
-  }, "\uD83D\uDD01 \u518D\u4F86\u4E00\u5C40"), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "refresh",
+    fallback: "\uD83D\uDD01"
+  }), " \u518D\u4F86\u4E00\u5C40"), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return setScreen('home');
     },
@@ -27759,10 +27920,13 @@ function AkariGame() {
       }, /*#__PURE__*/React.createElement("div", {
         className: "flex-1 flex items-center justify-center w-full"
       }, /*#__PURE__*/React.createElement("div", {
-        className: "bg-white border-4 border-slate-800 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,1)] p-8 text-center max-w-sm w-full animate-fadeIn"
+        className: "bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-8 text-center max-w-sm w-full animate-fadeIn"
       }, /*#__PURE__*/React.createElement("div", {
         className: "text-5xl mb-3"
-      }, "\u23F3"), /*#__PURE__*/React.createElement("div", {
+      }, /*#__PURE__*/React.createElement(PlatIc, {
+        name: "clock",
+        fallback: "\u23F3"
+      })), /*#__PURE__*/React.createElement("div", {
         className: "font-black text-2xl text-slate-800 animate-pulse"
       }, "\u7B49\u623F\u4E3B\u958B\u59CB\u5C0D\u5C40\u2026"), /*#__PURE__*/React.createElement("div", {
         className: "font-semibold text-slate-400 text-sm mt-2"
@@ -27793,10 +27957,13 @@ function AkariGame() {
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex-1 flex items-center justify-center w-full"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "w-full max-w-md bg-[#fffaf0] border-4 border-slate-800 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,1)] p-6 z-10 animate-fadeIn"
+      className: "w-full max-w-md bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-6 z-10 animate-fadeIn"
     }, /*#__PURE__*/React.createElement("div", {
       className: "text-center text-4xl mb-1"
-    }, "\uD83C\uDFC6"), /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "trophyGold",
+      fallback: "\uD83C\uDFC6"
+    })), /*#__PURE__*/React.createElement("div", {
       className: "font-black text-2xl text-slate-800 text-center"
     }, "\u9326\u6A19\u8CFD\u30FB\u7B2C ", tInfo.round || '?', " \u5C40"), /*#__PURE__*/React.createElement("div", {
       className: "font-semibold text-slate-400 text-sm text-center mt-1 mb-4"
@@ -27813,7 +27980,10 @@ function AkariGame() {
         }
       }), /*#__PURE__*/React.createElement("span", {
         className: "truncate"
-      }, p.name, p.isHost ? ' 👑' : '', p.id === myId ? '（你）' : ''), /*#__PURE__*/React.createElement("span", {
+      }, p.name, p.isHost ? /*#__PURE__*/React.createElement(React.Fragment, null, " ", /*#__PURE__*/React.createElement(PlatIc, {
+        name: "crown",
+        fallback: "\uD83D\uDC51"
+      })) : '', p.id === myId ? '（你）' : ''), /*#__PURE__*/React.createElement("span", {
         className: "ml-auto shrink-0"
       }, p.pending ? /*#__PURE__*/React.createElement("span", {
         className: "text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md"
@@ -27821,9 +27991,15 @@ function AkariGame() {
         className: "text-[10px] bg-rose-100 border border-rose-400 text-rose-600 px-1.5 py-0.5 rounded-md"
       }, "\u96E2\u7DDA") : p.spectator ? /*#__PURE__*/React.createElement("span", {
         className: "text-[10px] bg-sky-100 border border-sky-400 text-sky-700 px-1.5 py-0.5 rounded-md"
-      }, "\uD83D\uDC41\uFE0F \u89C0\u6230") : p.ready ? /*#__PURE__*/React.createElement("span", {
+      }, /*#__PURE__*/React.createElement(PlatIc, {
+        name: "eye",
+        fallback: "\uD83D\uDC41\uFE0F"
+      }), " \u89C0\u6230") : p.ready ? /*#__PURE__*/React.createElement("span", {
         className: "text-[10px] bg-emerald-100 border border-emerald-500 text-emerald-700 px-1.5 py-0.5 rounded-md"
-      }, "\u2705 \u6E96\u5099\u597D\u4E86") : /*#__PURE__*/React.createElement("span", {
+      }, /*#__PURE__*/React.createElement(PlatIc, {
+        name: "check",
+        fallback: "\u2705"
+      }), " \u6E96\u5099\u597D\u4E86") : /*#__PURE__*/React.createElement("span", {
         className: "text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md"
       }, "\u672A\u6E96\u5099")));
     }), !players.length && /*#__PURE__*/React.createElement("p", {
@@ -27831,11 +28007,20 @@ function AkariGame() {
     }, "\u9023\u7DDA\u4E2D\u2026")), myEntryW && !myEntryW.pending && !myEntryW.spectator && /*#__PURE__*/React.createElement("button", {
       onClick: toggleMyReady,
       className: "plat-btn-hard plat-btn-hard-3 w-full py-3 mb-2 rounded-xl border-[3px] border-slate-800 font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)]" + (myReadySt ? ' bg-blue-400 text-slate-900' : ' bg-white text-slate-500')
-    }, myReadySt ? '✅ 已準備（點擊取消）' : '✋ 準備好了'), M.isHost ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("button", {
+    }, myReadySt ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "check",
+      fallback: "\u2705"
+    }), " \u5DF2\u6E96\u5099\uFF08\u9EDE\u64CA\u53D6\u6D88\uFF09") : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "hand",
+      fallback: "\u270B"
+    }), " \u6E96\u5099\u597D\u4E86")), M.isHost ? /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("button", {
       disabled: !canStartW,
       onClick: startMatch,
       className: "plat-btn-hard plat-btn-hard-3 w-full py-3 bg-red-500 text-white border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none"
-    }, "\uD83C\uDFC1 \u958B\u59CB\u672C\u5C40"), startNoteW && /*#__PURE__*/React.createElement("p", {
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "flag",
+      fallback: "\uD83C\uDFC1"
+    }), " \u958B\u59CB\u672C\u5C40"), startNoteW && /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-slate-500 font-semibold text-center mt-2"
     }, startNoteW)) : /*#__PURE__*/React.createElement("p", {
       className: "font-black text-slate-700 animate-pulse text-center"
@@ -28005,10 +28190,13 @@ function AkariGame() {
       }
     }));
   }))), mpOn && mpRef.current.mode !== 'coop' && (myOutcome || iAmSpecRef.current) && puzzle && /*#__PURE__*/React.createElement("div", {
-    className: "mt-4 w-full max-w-[560px] bg-white border-[3px] border-slate-800 rounded-2xl shadow-[3px_3px_0px_rgba(30,41,59,1)] p-4"
+    className: "mt-4 w-full max-w-[560px] bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-4"
   }, /*#__PURE__*/React.createElement("div", {
     className: "font-black text-slate-800 mb-2"
-  }, "\uD83D\uDC41\uFE0F \u89C0\u6230\uFF08\u9EDE\u9078\u624B\u770B\u4ED6\u7684\u76E4\u9762\uFF09"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "eye",
+    fallback: "\uD83D\uDC41\uFE0F"
+  }), " \u89C0\u6230\uFF08\u9EDE\u9078\u624B\u770B\u4ED6\u7684\u76E4\u9762\uFF09"), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-1.5 flex-wrap mb-3"
   }, players.filter(function (p) {
     return !p.spectator && !p.pending && p.id !== myId;
@@ -28028,7 +28216,10 @@ function AkariGame() {
       style: {
         background: p.color
       }
-    }), p.name, "\u30FB", g.state === 'finished' ? '🏁' : /*#__PURE__*/React.createElement(PlatPct, {
+    }), p.name, "\u30FB", g.state === 'finished' ? /*#__PURE__*/React.createElement(PlatIc, {
+      name: "flag",
+      fallback: "\uD83C\uDFC1"
+    }) : /*#__PURE__*/React.createElement(PlatPct, {
       value: Math.floor((g.progress || 0) * 100)
     }));
   })), specUid && godBoards[specUid] && typeof godBoards[specUid].cells === 'string' && P && /*#__PURE__*/React.createElement("div", {
@@ -28072,29 +28263,44 @@ function AkariGame() {
     className: "mt-4 w-full max-w-[560px] bg-emerald-50 border-[3px] border-emerald-600 rounded-2xl shadow-[3px_3px_0px_rgba(30,41,59,1)] p-4 text-center"
   }, /*#__PURE__*/React.createElement("div", {
     className: "font-black text-emerald-800 text-lg"
-  }, "\uD83E\uDD1D \u5171\u540C\u5B8C\u8CFD\uFF01"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "users",
+    fallback: "\uD83E\uDD1D"
+  }), " \u5171\u540C\u5B8C\u8CFD\uFF01"), /*#__PURE__*/React.createElement("div", {
     className: "font-bold text-emerald-700 text-sm mt-1"
   }, "\u5168\u968A\u4E00\u8D77\u9EDE\u4EAE\u4E86\u6574\u76E4\u30FB\u7528\u6642 ", String(Math.floor(coopWonMs / 60000)).padStart(2, '0'), ":", String(Math.floor(coopWonMs / 1000) % 60).padStart(2, '0'))), status === 'won' && winInfo && !mpOn && /*#__PURE__*/React.createElement("div", {
-    className: "mt-4 w-full max-w-[560px] bg-white border-[3px] border-slate-800 rounded-2xl shadow-[3px_3px_0px_rgba(30,41,59,1)] p-4 text-center"
+    className: "mt-4 w-full max-w-[560px] bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-4 text-center"
   }, /*#__PURE__*/React.createElement("div", {
     className: "text-3xl font-black text-slate-800 mb-1"
-  }, "\uD83C\uDF89 \u5168\u76E4\u9EDE\u4EAE\uFF01"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "party",
+    fallback: "\uD83C\uDF89"
+  }), " \u5168\u76E4\u9EDE\u4EAE\uFF01"), /*#__PURE__*/React.createElement("div", {
     className: "font-bold text-slate-500 mb-3"
-  }, winInfo.isDaily ? '每日一題 ' + (winInfo.dateStr || '') + ' ' : '', "\u7528\u6642 ", String(Math.floor(winInfo.secs / 60)).padStart(2, '0'), ":", String(winInfo.secs % 60).padStart(2, '0'), winInfo.isDaily && winInfo.dateStr === todayStr() && streakInfo.count > 0 ? '・🔥 連勝 ' + streakInfo.count + ' 天' : ''), /*#__PURE__*/React.createElement("div", {
+  }, winInfo.isDaily ? '每日一題 ' + (winInfo.dateStr || '') + ' ' : '', "\u7528\u6642 ", String(Math.floor(winInfo.secs / 60)).padStart(2, '0'), ":", String(winInfo.secs % 60).padStart(2, '0'), winInfo.isDaily && winInfo.dateStr === todayStr() && streakInfo.count > 0 ? /*#__PURE__*/React.createElement(React.Fragment, null, "\u30FB", /*#__PURE__*/React.createElement(PlatIc, {
+    name: "flame",
+    fallback: "\uD83D\uDD25"
+  }), " \u9023\u52DD ", streakInfo.count, " \u5929") : ''), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-2 justify-center"
   }, !winInfo.isDaily && /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return startSolo(sizeId);
     },
     className: "plat-btn-hard px-5 py-2.5 bg-blue-400 border-[3px] border-slate-800 rounded-xl font-black shadow-[2px_2px_0px_rgba(30,41,59,1)]"
-  }, "\uD83D\uDD01 \u518D\u4F86\u4E00\u5C40"), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "refresh",
+    fallback: "\uD83D\uDD01"
+  }), " \u518D\u4F86\u4E00\u5C40"), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       setScreen('home');
       setPuzzle(null);
       puzzleRef.current = null;
     },
     className: "plat-btn-hard px-5 py-2.5 bg-white border-[3px] border-slate-800 rounded-xl font-black shadow-[2px_2px_0px_rgba(30,41,59,1)]"
-  }, "\uD83C\uDFE0 \u56DE\u4E3B\u9078\u55AE")))), frameBody), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "home",
+    fallback: "\uD83C\uDFE0"
+  }), " \u56DE\u4E3B\u9078\u55AE")))), frameBody), /*#__PURE__*/React.createElement("div", {
     className: "fixed bottom-0 left-0 right-0 z-[100] pb-safe"
   }, /*#__PURE__*/React.createElement("div", {
     ref: platBarRef
@@ -28119,7 +28325,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       bar.style.display = 'flex';
       bar.classList.remove('plat-err-in'); void bar.offsetWidth; bar.classList.add('plat-err-in'); // 重掛進場動畫（連續錯誤也重播）
       var x = document.getElementById('plat-errbar-x'); if (x && !x._wired) { x._wired = 1; x.onclick = function () { hideErrBar(); }; }
-      var rl = document.getElementById('plat-errbar-reload'); if (rl && !rl._wired) { rl._wired = 1; rl.onclick = function () { location.reload(); }; }
+      var rl = document.getElementById('plat-errbar-reload'); if (rl && !rl._wired) { rl._wired = 1; if (typeof PLAT_ICONS !== 'undefined' && PLAT_ICONS) rl.innerHTML = platIconify('🔄 重新載入'); rl.onclick = function () { location.reload(); }; } // v1.81.0：錯誤橫幅重載鈕 SVG
     } catch (e) {}
   }
   function hideErrBar() { // 退場：淡出 150ms 後才 display:none（reduced-motion 時 CSS 已關動畫，計時照走無感）
@@ -28159,10 +28365,10 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
         // 使用者截圖就能把病名帶回來。
         var e = this.state.err;
         return React.createElement('div', { style: { padding: '28px 16px', textAlign: 'center', color: '#fff' } },
-          React.createElement('div', { style: { fontSize: '40px' } }, '😵'),
+          React.createElement('div', { style: { fontSize: '40px', color: '#f59e0b' }, dangerouslySetInnerHTML: { __html: (typeof PLAT_ICONS !== 'undefined' && PLAT_ICONS) ? platIcon('warn') : '⚠️' } }), // v1.81.0：框架圖示 SVG（混版/未就緒退 emoji）
           React.createElement('div', { style: { fontWeight: 900, fontSize: '18px', margin: '10px 0 6px' } }, '遊戲畫面出錯了'),
           React.createElement('div', { style: { fontSize: '13px', opacity: .85, wordBreak: 'break-all', maxWidth: '520px', margin: '0 auto' } }, String(e && e.message ? e.message : e)),
-          React.createElement('button', { onClick: function () { location.reload(); }, style: { marginTop: '14px', padding: '10px 22px', borderRadius: '12px', border: 'none', background: '#f59e0b', color: '#1e293b', fontWeight: 900, fontSize: '15px', cursor: 'pointer' } }, '🔄 重新整理'));
+          React.createElement('button', { className: 'plat-btn-hard plat-btn-hard-3', onClick: function () { location.reload(); }, style: { marginTop: '14px', padding: '10px 22px', borderRadius: '12px', border: '3px solid #1e293b', background: '#f59e0b', color: '#1e293b', fontWeight: 900, fontSize: '15px', cursor: 'pointer', boxShadow: '3px 3px 0 #1e293b' }, dangerouslySetInnerHTML: { __html: (typeof PLAT_ICONS !== 'undefined' && PLAT_ICONS) ? platIconify('🔄 重新整理') : '🔄 重新整理' } })); // v1.81.0：🔄→SVG＋硬邊框硬陰影
       }
     };
   }
@@ -28190,12 +28396,13 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     if (document.getElementById('plat-boot-err-' + name)) return;
     var bar = document.createElement('div');
     bar.id = 'plat-boot-err-' + name;
-    bar.style.cssText = 'position:relative;z-index:300;margin:10px;padding:14px 16px;border-radius:14px;background:#7f1d1d;color:#fff;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.35)';
-    bar.innerHTML = '<div style="font-weight:900;font-size:16px">⚠️ ' + (GAME_TITLES[name] || name) + ' 沒有成功載入</div>' +
+    bar.style.cssText = 'position:relative;z-index:300;margin:10px;padding:14px 16px;border-radius:16px;background:#fef2f2;color:#991b1b;border:3px solid #1e293b;text-align:center;box-shadow:4px 4px 0 #1e293b'; // v1.81.0：boot 橫幅硬邊框硬陰影（去柔影）
+    bar.innerHTML = '<div style="font-weight:900;font-size:16px">' + ((typeof PLAT_ICONS !== 'undefined' && PLAT_ICONS) ? platIconify('⚠️ ' + (GAME_TITLES[name] || name) + ' 沒有成功載入') : ('⚠️ ' + (GAME_TITLES[name] || name) + ' 沒有成功載入')) + '</div>' +
       '<div style="font-size:13px;opacity:.9;margin-top:4px">可能是網路不穩或快取問題，點下面按鈕重試一次。</div>';
     var btn = document.createElement('button');
-    btn.textContent = '🔄 重新載入';
-    btn.style.cssText = 'margin-top:10px;padding:9px 22px;border-radius:10px;border:none;background:#f59e0b;color:#1e293b;font-weight:900;font-size:15px;cursor:pointer';
+    btn.className = 'plat-btn-hard plat-btn-hard-3';
+    btn.innerHTML = (typeof PLAT_ICONS !== 'undefined' && PLAT_ICONS) ? platIconify('🔄 重新載入') : '🔄 重新載入'; // v1.81.0：🔄→SVG
+    btn.style.cssText = 'margin-top:10px;padding:9px 22px;border-radius:12px;border:3px solid #1e293b;background:#f59e0b;color:#1e293b;font-weight:900;font-size:15px;cursor:pointer;box-shadow:3px 3px 0 #1e293b';
     btn.onclick = function () { hideBootErr(name); if (window.__PLAT_REBOOT) window.__PLAT_REBOOT(name); };
     bar.appendChild(btn);
     view.insertBefore(bar, view.firstChild);
@@ -28286,7 +28493,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
   var RealPeer = window.Peer;
   window.__RealPeer = RealPeer;
   window.__PLAT_PLATFORM = true;
-  var PLAT_VERSION = '1.80.0';
+  var PLAT_VERSION = '1.81.0';
   window.PLAT_START_WAIT_MS = 60000; // 開始按鈕門檻（兩款共用單一來源）：全員準備，或等待室開滿此毫秒數（防掛機卡房）房主才能開始；測試可調
   // 連線設定：v1.7.1 回滾 v1.6.1 的 OpenRelay TURN——該組公開帳密已失效，死中繼反而讓交涉整體卡死（使用者實測：加了之後連原本能連的都連不上）。
   // 回到 PeerJS 預設（v1.6.0 以前的做法）：同區網/友善 NAT 直連。跨網路穿透需要有在運作的中繼服務（需註冊），使用者 2026-10-18 決定不註冊任何服務，此路暫擱置。
@@ -30431,7 +30638,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     if (t.phase === 'playing' || t.phase === 'playoff') html += '<div class="font-black text-slate-700 text-sm mb-2">' + prLiteSpan('tourn-status', '▶ ' + (t.phase === 'playoff' ? '加賽' : '第 ' + t.round + ' 局') + '進行中：' + tournGameLabel(t.curGame) + (t.roundSecs > 0 ? '（限時 ' + Math.round(t.roundSecs / 60) + ' 分鐘）' : ''), true) + '</div>';
     else if (t.phase === 'standings') html += '<div class="font-black text-slate-700 text-sm mb-2">' + prLiteSpan('tourn-status', '第 ' + t.round + ' 局結束，下一局：' + tournGameName(t.rounds[t.round]), true) + '</div>';
     else if (t.phase === 'playoff-pending') html += '<div class="font-black text-rose-600 text-sm mb-2">' + prLiteSpan('tourn-status', '⚖️ 總分同分、冠軍局數也同分 — 加賽一局數橋決勝！', true) + '</div>';
-    else if (t.phase === 'ended' && t.champion) html += '<div class="font-black text-amber-600 text-lg mb-1 text-center">' + platIcon('trophy') + ' ' + prLiteSpan('tourn-status', '總冠軍：' + t.champion.name) + '</div>' + (t.endNote ? '<div class="text-center text-xs text-slate-500 font-bold mb-1">' + esc(t.endNote) + '</div>' : '');
+    else if (t.phase === 'ended' && t.champion) html += '<div class="font-black text-amber-700 text-lg mb-2 text-center bg-amber-100 border-[3px] border-slate-800 rounded-xl shadow-[3px_3px_0px_#1e293b] px-3 py-2">' + platIcon('trophyGold') + ' ' + prLiteSpan('tourn-status', '總冠軍：' + t.champion.name) + '</div>' + (t.endNote ? '<div class="text-center text-xs text-slate-500 font-bold mb-1">' + esc(t.endNote) + '</div>' : ''); // v1.81.0：總結算冠軍橫幅硬卡（_19/_20）；暱稱走 prLiteSpan 跳脫不 iconify
     if (Net.isHost && (t.phase === 'playing' || t.phase === 'playoff')) {
       html += '<button id="t-forceend" class="plat-btn-hard plat-btn-hard-3 w-full mb-2 py-2 bg-rose-500 border-[3px] border-slate-800 rounded-xl font-black text-white shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify('⏹️ 結束本局（以目前進度結算）') + '</button>';
       html += '<div class=\"mb-2 flex flex-col gap-1\">' + t.entrants.map(function (e) {
@@ -30456,18 +30663,18 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
         t.history[r].placements.forEach(function (x) { if (x.uid ? x.uid === e.uid : x.pid === e.pid) pl = x; });
         cells += '<td class="text-center px-1">' + (pl ? pl.pts : '–') + '</td>';
       }
-      html += '<tr><td class="py-1">' + (ri + 1) + '. <span' + (e.color === 'rainbow' ? ' class="plat-rainbow-anim"' : '') + ' style="display:inline-block;width:10px;height:10px;border-radius:99px;' + (e.color === 'rainbow' ? '' : 'background:' + platSafeColor(e.color) + ';') + 'vertical-align:middle"></span> ' + esc(e.name) + (e.uid === Net.myUid ? '（你）' : '') + (t.wins[e.uid] ? ' <span class="text-xs text-slate-400">' + platIcon('crown') + '×' + t.wins[e.uid] + '</span>' : '') + '</td>' + cells + '<td class="text-right font-black text-slate-800"><span data-pc="' + (t.totals[e.uid] || 0) + '" data-pc-key="tourn-' + e.uid + '">' + (t.totals[e.uid] || 0) + '</span> 分</td></tr>';
+      html += '<tr><td class="py-1">' + (ri < 3 ? platIcon(['medalGold', 'medalSilver', 'medalBronze'][ri]) + ' ' : '') + (ri + 1) + '. <span' // v1.81.0：總結算名次獎牌 SVG + (e.color === 'rainbow' ? ' class="plat-rainbow-anim"' : '') + ' style="display:inline-block;width:10px;height:10px;border-radius:99px;' + (e.color === 'rainbow' ? '' : 'background:' + platSafeColor(e.color) + ';') + 'vertical-align:middle"></span> ' + esc(e.name) + (e.uid === Net.myUid ? '（你）' : '') + (t.wins[e.uid] ? ' <span class="text-xs text-slate-400">' + platIcon('crown') + '×' + t.wins[e.uid] + '</span>' : '') + '</td>' + cells + '<td class="text-right font-black text-slate-800"><span data-pc="' + (t.totals[e.uid] || 0) + '" data-pc-key="tourn-' + e.uid + '">' + (t.totals[e.uid] || 0) + '</span> 分</td></tr>';
     });
     html += '</tbody></table>';
     var last = t.history[t.history.length - 1];
     if (last && (t.phase === 'standings' || t.phase === 'playoff-pending' || t.phase === 'ended')) {
-      html += '<div class="mt-2 text-xs font-bold text-slate-500">' + (last.round > t.totalRounds ? '加賽' : '第 ' + last.round + ' 局') + '名次：' + last.placements.map(function (pl) { return pl.rank + '. ' + esc(pl.name) + '（' + pl.pts + ' 分' + (pl.finished ? '' : '・未完成 ' + pl.progress + '%') + '）'; }).join('　') + '</div>';
+      html += '<div class="mt-2 text-xs font-bold text-slate-500">' + (last.round > t.totalRounds ? '加賽' : '第 ' + last.round + ' 局') + '名次：' + last.placements.map(function (pl) { return (pl.rank <= 3 ? platIcon(['medalGold', 'medalSilver', 'medalBronze'][pl.rank - 1]) + ' ' : '') + pl.rank + '. ' + esc(pl.name) + '（' + pl.pts + ' 分' + (pl.finished ? '' : '・未完成 ' + pl.progress + '%') + '）'; }).join('　') + '</div>'; // v1.81.0：名次獎牌 SVG、暱稱 esc
     }
     var missingBack = t.entrants.filter(function (e) { var a = (t.acks || {})[e.uid] || {}; return a.lobby !== t.round; }).length;
     if (Net.isHost && t.phase === 'standings') html += '<button id="t-next" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 ' + (missingBack ? 'bg-rose-400' : 'bg-[#f59e0b]') + ' border-[3px] border-slate-800 rounded-xl font-black text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify(missingBack ? '🚀 強制開始第 ' + (t.round + 1) + ' 局（還有 ' + missingBack + ' 人未回來）' : '▶ 開始第 ' + (t.round + 1) + ' 局：' + tournGameName(t.rounds[t.round])) + '</button>';
     if (Net.isHost && t.phase === 'playoff-pending') html += '<button id="t-playoff" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 bg-rose-400 border-[3px] border-slate-800 rounded-xl font-black text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify(missingBack ? '🚀 強制加賽（還有 ' + missingBack + ' 人未回來）' : '▶ 加賽一局：數橋大亂鬥') + '</button>';
-    if (Net.isHost && (t.phase === 'standings' || t.phase === 'playoff-pending')) html += '<button id="t-abort" class="plat-btn-hard plat-btn-hard-3 w-full mt-2 py-2 bg-white border-[3px] border-slate-300 rounded-xl font-black text-slate-500 shadow-[3px_3px_0px_rgba(30,41,59,1)]">✖ 中止賽程</button>';
-    if (Net.isHost && t.phase === 'ended') html += '<button id="t-abort" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 bg-white border-[3px] border-slate-800 rounded-xl font-black text-slate-700 shadow-[3px_3px_0px_rgba(30,41,59,1)]">結束賽程（回房間）</button>';
+    if (Net.isHost && (t.phase === 'standings' || t.phase === 'playoff-pending')) html += '<button id="t-abort" class="plat-btn-hard plat-btn-hard-3 w-full mt-2 py-2 bg-white border-[3px] border-slate-300 rounded-xl font-black text-slate-500 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify('✖ 中止賽程') + '</button>';
+    if (Net.isHost && t.phase === 'ended') html += '<button id="t-abort" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 bg-white border-[3px] border-slate-800 rounded-xl font-black text-slate-700 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify('🏁 結束賽程（回房間）') + '</button>';
     if (!Net.isHost && (t.phase === 'standings' || t.phase === 'playoff-pending')) html += '<div class="text-center text-slate-400 font-bold text-xs mt-2">' + platIconify('⏳ 等待房主開始下一局…') + '</div>';
     html += '</div></div>';
     panel.innerHTML = html;
@@ -30604,12 +30811,22 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     broom: '<path d="M14 3l7 7M13 8l3 3-4.5 4.5a2.1 2.1 0 0 1-3 0l-2-2a2.1 2.1 0 0 1 0-3z"/><path d="M9 13l-5 8M12 15l-2.5 6M6.5 10.5L3 17"/>',
     pick: '<path d="M4 20L14 10M3 7c4-3 9-4 14-2-4.5.5-8 2-11 5M21 7c-1 4-3.5 7.5-7 10 .5-4.5 2-8 5-11"/>',
     heart: '<path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7z"/>',
-    fog: '<path d="M7 18a4.5 4.5 0 1 1 .8-8.9A5.5 5.5 0 0 1 18.5 11 3.8 3.8 0 0 1 17.5 18z"/><path d="M6 21h12"/>'
+    fog: '<path d="M7 18a4.5 4.5 0 1 1 .8-8.9A5.5 5.5 0 0 1 18.5 11 3.8 3.8 0 0 1 17.5 18z"/><path d="M6 21h12"/>',
+    medal: '<path d="M8.5 3 12 9l3.5-6M8.5 3h7"/><circle cx="12" cy="15.5" r="5.5" fill="currentColor" fill-opacity=".35"/><path d="M12 12.8l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 14.9l2-.3z" fill="currentColor" stroke="none"/>',
+    star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="currentColor" fill-opacity=".35"/>',
+    party: '<path d="M5 21l3.5-9L17 15.5z"/><path d="M14 4h.01M19 7h.01M9 5h.01M17 11h.01M12 8c1-1.5 2.5-1.5 3.5 0"/>',
+    boom: '<path d="M12 3l1.8 4.2L18 5l-1 4.5L21.5 12 17 14.5l1 4.5-4.2-2.2L12 21l-1.8-4.2L6 19l1-4.5L2.5 12 7 9.5 6 5l4.2 2.2z"/>'
   };
-  function platIcon(name) { return '<svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (PLAT_ICONS[name] || '') + '</svg>'; }
+  // v1.81.0：medal/trophy/star 金銀銅變體（medalGold/trophySilver/starGold…）——同形狀、以色區分名次；遊戲端 PlatIc 同名可用
+  var PLAT_ICON_TINT = { Gold: '#ca8a04', Silver: '#64748b', Bronze: '#9a3412' };
+  function platIcon(name) {
+    var base = name, tint = '';
+    ['Gold', 'Silver', 'Bronze'].forEach(function (sfx) { if (name.length > sfx.length && name.slice(-sfx.length) === sfx) { base = name.slice(0, -sfx.length); tint = PLAT_ICON_TINT[sfx]; } });
+    return '<svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"' + (tint ? ' style="color:' + tint + '"' : '') + '>' + (PLAT_ICONS[base] || '') + '</svg>';
+  }
   // 遊戲傳入的框架文案若帶已知 emoji 前綴（標題/離開選單/模式圖示），在殼渲染時換成 SVG——遊戲邏輯與文案本身不動。
   // 只換表內圖示；棋盤本體（遊戲 React 程式碼）不走這裡、原樣保留。v1.79.0 起房間/大廳/錦標賽導航標籤的 💣💡👑🏆 等一併換 SVG。
-  var PLAT_ICON_EMOJI = { '👤': 'user', '📅': 'calendar', '❓': 'help', '🏠': 'home', '🔥': 'flame', '💬': 'chat', '🎥': 'video', '📹': 'video', '🎤': 'mic', '🔇': 'micOff', '🔊': 'speaker', '🔈': 'speakerOff', '🔍': 'search', '🔢': 'hash', '👆': 'pointer', '🖌️': 'pen', '🖋️': 'pen', '✏️': 'pen', '🧽': 'eraser', '🚮': 'trash', '⏱️': 'clock', '⏱': 'clock', '🔼': 'chevUp', '🔽': 'chevDown', '📜': 'book', '🚪': 'door', '🔌': 'door', '🏁': 'flag', '⏹️': 'stop', '⚙️': 'gear', '🎰': 'slot', '🎮': 'play', '🔲': 'maximize', '🧩': 'puzzle', '🚀': 'rocket', '⚔️': 'swords', '⚔': 'swords', '🤝': 'users', '🌐': 'globe', '👁️': 'eye', '👁': 'eye', '✅': 'check', '🔄': 'refresh', '🔁': 'refresh', '🌉': 'bridge', '🌱': 'sprout', '⚠️': 'warn', '⚠': 'warn', '✖️': 'x', '✖': 'x', '🎡': 'ferris', '▶': 'play', '⚙': 'gear', '✏': 'pen', '👑': 'crown', '✋': 'hand', '🏆': 'trophy', '🔗': 'link', '📋': 'clipboard', '💣': 'bomb', '💡': 'bulb', '🚫': 'ban', '📡': 'signal', '↩': 'back', '🎁': 'gift', '⚡': 'bolt', '⏪': 'rewind', '🎨': 'palette', '🪪': 'idCard', '📨': 'mail', '⚖️': 'scale', '⚖': 'scale', '🌈': 'rainbow', '⏳': 'clock', '👋': 'hand', '📴': 'signal', '🎲': 'dice', '↪': 'redo', '💾': 'save', '💧': 'drop', '🧹': 'broom', '⛏️': 'pick', '⛏': 'pick', '❤️': 'heart', '❤': 'heart', '🌫️': 'fog', '🌫': 'fog', '👥': 'users' }; // v1.80.0：對局操作/道具圖示入表
+  var PLAT_ICON_EMOJI = { '👤': 'user', '📅': 'calendar', '❓': 'help', '🏠': 'home', '🔥': 'flame', '💬': 'chat', '🎥': 'video', '📹': 'video', '🎤': 'mic', '🔇': 'micOff', '🔊': 'speaker', '🔈': 'speakerOff', '🔍': 'search', '🔢': 'hash', '👆': 'pointer', '🖌️': 'pen', '🖋️': 'pen', '✏️': 'pen', '🧽': 'eraser', '🚮': 'trash', '⏱️': 'clock', '⏱': 'clock', '🔼': 'chevUp', '🔽': 'chevDown', '📜': 'book', '🚪': 'door', '🔌': 'door', '🏁': 'flag', '⏹️': 'stop', '⚙️': 'gear', '🎰': 'slot', '🎮': 'play', '🔲': 'maximize', '🧩': 'puzzle', '🚀': 'rocket', '⚔️': 'swords', '⚔': 'swords', '🤝': 'users', '🌐': 'globe', '👁️': 'eye', '👁': 'eye', '✅': 'check', '🔄': 'refresh', '🔁': 'refresh', '🌉': 'bridge', '🌱': 'sprout', '⚠️': 'warn', '⚠': 'warn', '✖️': 'x', '✖': 'x', '🎡': 'ferris', '▶': 'play', '⚙': 'gear', '✏': 'pen', '👑': 'crown', '✋': 'hand', '🏆': 'trophy', '🔗': 'link', '📋': 'clipboard', '💣': 'bomb', '💡': 'bulb', '🚫': 'ban', '📡': 'signal', '↩': 'back', '🎁': 'gift', '⚡': 'bolt', '⏪': 'rewind', '🎨': 'palette', '🪪': 'idCard', '📨': 'mail', '⚖️': 'scale', '⚖': 'scale', '🌈': 'rainbow', '⏳': 'clock', '👋': 'hand', '📴': 'signal', '🎲': 'dice', '↪': 'redo', '💾': 'save', '💧': 'drop', '🧹': 'broom', '⛏️': 'pick', '⛏': 'pick', '❤️': 'heart', '❤': 'heart', '🌫️': 'fog', '🌫': 'fog', '👥': 'users', '🥇': 'medalGold', '🥈': 'medalSilver', '🥉': 'medalBronze', '⭐': 'starGold', '🎉': 'party', '💥': 'boom' }; // v1.81.0：獎牌/星/慶祝/爆炸入表（暱稱不走 iconify、維持跳脫）
   window.PlatIcon = platIcon; window.PlatIconify = platIconify; // v1.80.0：遊戲端操作區 emoji→SVG 入口（遊戲以 typeof 守衛、混版舊殼退 emoji）
   function platIconify(text) {
     var h = pbEsc(text);
@@ -31554,9 +31771,9 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       if (el) return;
       el = document.createElement('div');
       el.id = 'plat-countdown';
-      el.style.cssText = 'position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)';
+      el.style.cssText = 'position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.5)'; // v1.81.0：倒數 overlay 去 backdrop-blur（半透明保留，design_system 禁 glassmorphism）
       numEl = document.createElement('div');
-      numEl.style.cssText = 'font-size:11rem;line-height:1;font-weight:900;color:#ef4444;text-shadow:6px 6px 0 #fff,-6px -6px 0 #fff,6px -6px 0 #fff,-6px 6px 0 #fff;filter:drop-shadow(0 0 30px rgba(255,0,0,.8));font-family:inherit';
+      numEl.style.cssText = 'font-size:11rem;line-height:1;font-weight:900;color:#ef4444;text-shadow:6px 6px 0 #fff,-6px -6px 0 #fff,6px -6px 0 #fff,-6px 6px 0 #fff,10px 10px 0 #1e293b;font-family:inherit;font-variant-numeric:tabular-nums'; // v1.81.0：去柔光 drop-shadow、改硬影
       el.appendChild(numEl);
       document.body.appendChild(el);
     }
@@ -31579,14 +31796,14 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       if (el) return;
       el = document.createElement('div');
       el.id = 'plat-generating';
-      el.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);z-index:340;display:none;align-items:center;gap:8px;background:rgba(15,23,42,.92);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 14px;font-weight:900;font-size:.85rem;box-shadow:0 6px 24px rgba(15,23,42,.35);white-space:nowrap';
+      el.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);z-index:340;display:none;align-items:center;gap:8px;background:rgba(15,23,42,.92);color:#fff;border:3px solid #1e293b;border-radius:999px;padding:7px 14px;font-weight:900;font-size:.85rem;box-shadow:4px 4px 0 #1e293b;white-space:nowrap'; // v1.81.0：出題晶片硬邊框硬陰影（半透明保留、無 backdrop-blur）
       var dot = document.createElement('span');
       dot.style.cssText = 'width:9px;height:9px;border-radius:99px;background:#fbbf24;display:inline-block;animation:platCountPulse .5s ease-in-out infinite alternate';
       var tx = document.createElement('span'); tx.textContent = '出題中…';
       secEl = document.createElement('span'); secEl.style.cssText = 'font-family:monospace;opacity:.85;min-width:2.2em;text-align:left'; secEl.textContent = '0s';
       btnEl = document.createElement('button');
       btnEl.textContent = '返回';
-      btnEl.style.cssText = 'display:none;background:#f87171;color:#0f172a;border:2px solid #fff;border-radius:999px;padding:2px 12px;font-weight:900;font-size:.8rem;cursor:pointer';
+      btnEl.className = 'plat-btn-hard plat-btn-hard-2'; btnEl.style.cssText = 'display:none;background:#f87171;color:#0f172a;border:2px solid #1e293b;border-radius:999px;padding:2px 12px;font-weight:900;font-size:.8rem;cursor:pointer;box-shadow:2px 2px 0 #1e293b'; // v1.81.0：按壓 120ms
       btnEl.addEventListener('click', function () { var c = cur; end(); if (c && c.onAbort) { try { c.onAbort(); } catch (e) {} } });
       el.appendChild(dot); el.appendChild(tx); el.appendChild(secEl); el.appendChild(btnEl);
       document.body.appendChild(el);
@@ -31633,7 +31850,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     if (!el) {
       el = document.createElement('div');
       el.id = 'plat-results';
-      el.style.cssText = 'position:fixed;inset:0;z-index:850;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);padding:16px';
+      el.style.cssText = 'position:fixed;inset:0;z-index:850;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.45);padding:16px'; // v1.81.0：結算 overlay 去 backdrop-blur（半透明保留）
       document.body.appendChild(el);
       el.addEventListener('click', function (e) {
         var b = e.target && e.target.closest ? e.target.closest('[data-pres]') : null;
@@ -31686,36 +31903,36 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     if (!s) { el.style.display = 'none'; el.innerHTML = ''; return; }
     platFadeInReset(el);
     var ac = s.accent || '#ffcc00';
-    var medals = ['🥇', '🥈', '🥉'];
-    var h = '<div class="bg-white rounded-2xl p-6 md:p-8 border-4 border-slate-800 shadow-[8px_8px_0px_rgba(30,41,59,1)] text-center animate-popUpCenter" style="min-width:300px;max-width:28rem;width:100%;max-height:92vh;overflow-y:auto">';
-    h += '<div style="font-size:2.6rem;line-height:1.1">🏆</div>';
-    h += '<h2 class="text-2xl md:text-3xl font-black text-slate-800 mb-4">' + pbEsc(s.title || '大亂鬥結果') + '</h2>';
+    var medals = ['medalGold', 'medalSilver', 'medalBronze']; // v1.81.0：獎牌 SVG 金銀銅變體（_17/_18 結算）
+    var h = '<div class="bg-[#fffaf0] rounded-[20px] p-6 md:p-8 border-4 border-slate-800 shadow-[8px_8px_0px_#1e293b] text-center animate-popUpCenter" style="min-width:300px;max-width:28rem;width:100%;max-height:92vh;overflow-y:auto">';
+    h += '<div style="font-size:2.6rem;line-height:1.1">' + platIcon('trophyGold') + '</div>';
+    h += '<h2 class="text-2xl md:text-3xl font-black text-slate-800 mb-4">' + platIconify(s.title || '大亂鬥結果') + '</h2>';
     (s.entries || []).forEach(function (e, i) {
-      var medal = medals[i] || ((i + 1) + '.');
-      var rowStyle = i === 0 ? 'background:' + ac + '2e;border-color:#1e293b' : 'background:#f8fafc;border-color:#cbd5e1';
+      var medal = medals[i] ? platIcon(medals[i]) : ((i + 1) + '.');
+      var rowStyle = (i === 0 ? 'background:' + ac + '2e' : 'background:#ffffff') + ';border-color:#1e293b;box-shadow:2px 2px 0 #1e293b'; // v1.81.0：名次列硬邊框＋硬陰影 token
       var stripe = e.color === 'rainbow' ? '' : 'background:' + platSafeColor(e.color);
       h += '<div class="flex items-center gap-3 px-3 py-2 mb-2 rounded-xl text-left" style="border-width:3px;border-style:solid;' + rowStyle + '">'
         + '<span class="shrink-0 text-center" style="font-size:1.4rem;width:2rem">' + medal + '</span>'
         + '<span class="shrink-0 rounded-full' + (e.color === 'rainbow' ? ' plat-rainbow-anim' : '') + '" style="width:4px;align-self:stretch;' + stripe + '"></span>'
-        + '<span class="font-black text-slate-800 flex-1 truncate">' + pbEsc(e.name || '玩家') + (e.isMe ? '(你)' : '') + (e.isHost ? ' 👑' : '') + '</span>'
+        + '<span class="font-black text-slate-800 flex-1 truncate">' + pbEsc(e.name || '玩家') + (e.isMe ? '(你)' : '') + (e.isHost ? ' ' + platIcon('crown') : '') + '</span>' // v1.81.0：暱稱只跳脫不 iconify、房主冠 SVG
         + '<span class="font-mono font-black text-slate-700 shrink-0" style="font-size:.85rem">' + pbEsc(e.right || '') + '</span></div>';
     });
-    if (s.waitingText) h += '<p class="font-black text-slate-500 animate-pulse my-2">⏳ ' + pbEsc(s.waitingText) + '</p>';
-    if (s.verdict) h += '<p class="text-emerald-600 font-black text-lg my-2">' + pbEsc(s.verdict) + '</p>';
+    if (s.waitingText) h += '<p class="font-black text-slate-500 animate-pulse my-2">' + platIcon('clock') + ' ' + pbEsc(s.waitingText) + '</p>';
+    if (s.verdict) { var vLead = platLeadIcon(s.verdict); h += '<p class="text-emerald-600 font-black text-lg my-2">' + (vLead ? platIcon(vLead.icon) + ' ' + pbEsc(vLead.rest) : pbEsc(s.verdict)) + '</p>'; } // v1.81.0：只換開頭框架 emoji（verdict 可能含暱稱、其餘跳脫）
     if (s.stars != null) {
       h += '<div class="flex justify-center gap-2 my-3">';
-      for (var si = 0; si < 3; si++) h += '<span style="font-size:2.2rem;line-height:1' + (si < s.stars ? ';animation:platStarPop .35s cubic-bezier(.22,1,.36,1) both;animation-delay:' + (200 + si * 320) + 'ms' : ';opacity:.2;filter:grayscale(1)') + '">⭐</span>'; // 獲星逐顆 pop-in（v1.65.5，比照舊制 cascade 節奏 200+si*320）
+      for (var si = 0; si < 3; si++) h += '<span style="font-size:2.2rem;line-height:1' + (si < s.stars ? ';animation:platStarPop .35s cubic-bezier(.22,1,.36,1) both;animation-delay:' + (200 + si * 320) + 'ms' : ';opacity:.2;filter:grayscale(1)') + '">' + platIcon('starGold') + '</span>'; // 獲星逐顆 pop-in（v1.65.5）；v1.81.0 星 SVG
       h += '</div>';
     }
     if (s.buttons && s.buttons.length) {
       h += '<div class="flex justify-center gap-2 mt-4 flex-wrap">';
       s.buttons.forEach(function (b) {
         var st = b.kind === 'primary' ? 'background:' + ac + ';color:#0f172a' : (b.kind === 'danger' ? 'background:#f87171;color:#0f172a' : 'background:#ffffff;color:#1e293b');
-        h += '<button data-pres="' + pbEsc(b.id) + '"' + (b.disabled ? ' disabled' : '') + ' class="px-4 py-3 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_rgba(30,41,59,1)] hover:translate-y-[2px] transition-all disabled:opacity-40" style="' + st + '">' + platIconify(b.label) + '</button>';
+        h += '<button data-pres="' + pbEsc(b.id) + '"' + (b.disabled ? ' disabled' : '') + ' class="plat-btn-hard px-4 py-3 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b] disabled:opacity-40" style="' + st + '">' + platIconify(b.label) + '</button>'; // v1.81.0：按壓 120ms（plat-btn-hard）
       });
       h += '</div>';
     }
-    if (s.note) h += '<p class="text-xs font-bold text-slate-400 mt-3">' + pbEsc(s.note) + '</p>';
+    if (s.note) { var nLead = platLeadIcon(s.note); h += '<p class="text-xs font-bold text-slate-400 mt-3">' + (nLead ? platIcon(nLead.icon) + ' ' + pbEsc(nLead.rest) : pbEsc(s.note)) + '</p>'; } // v1.81.0：note 開頭框架 emoji→SVG、其餘跳脫
     h += '</div>';
     el.innerHTML = h;
     el.style.display = 'flex';
@@ -31851,7 +32068,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var el = document.getElementById('plat-podium');
     if (!el) {
       el = document.createElement('div'); el.id = 'plat-podium';
-      el.style.cssText = 'position:fixed;inset:0;z-index:880;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);padding:16px;';
+      el.style.cssText = 'position:fixed;inset:0;z-index:880;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.45);padding:16px;'; // v1.81.0：頒獎台 overlay 去 backdrop-blur（半透明保留）
       el.addEventListener('click', function () { podHide(); });
       document.body.appendChild(el);
     }
@@ -31880,29 +32097,29 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var byTotal = rows.slice().sort(function (a, b) { return (b.after - a.after) || (b.wins - a.wins); });
     var top3 = rows.filter(function (r) { return r.rank <= 3; });
     var rest = rows.filter(function (r) { return r.rank > 3; });
-    var medal = { 1: '🥇', 2: '🥈', 3: '🥉' };
+    var medal = { 1: 'medalGold', 2: 'medalSilver', 3: 'medalBronze' }; // v1.81.0：獎牌 SVG 金銀銅
     var blockH = { 1: 96, 2: 66, 3: 48 };
     var blockBg = { 1: '#fcd34d', 2: '#e2e8f0', 3: '#fed7aa' };
     var dropDelay = { 1: 14, 2: 8, 3: 3 }; // v1.53.0：以 --plat-stagger(60ms) 的倍數表達（≈0.84/0.48/0.18s，節奏同舊版）
     function chipHtml(r, big) {
       var bg = r.color === 'rainbow' ? '' : r.color;
       return '<div style="display:flex;flex-direction:column;align-items:center;gap:2px;max-width:96px">' +
-        (r.rank === 1 ? '<div style="font-size:20px;line-height:1">👑</div>' : '') +
+        (r.rank === 1 ? '<div style="font-size:20px;line-height:1;color:#ca8a04">' + platIcon('crown') + '</div>' : '') +
         '<span' + (r.color === 'rainbow' ? ' class="plat-rainbow-anim"' : '') + ' style="width:' + (big ? 34 : 26) + 'px;height:' + (big ? 34 : 26) + 'px;border-radius:9999px;display:inline-block;border:3px solid #1e293b;background:' + bg + '"></span>' +
         '<span style="font-weight:900;color:#1e293b;font-size:13px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + pbEsc(r.name) + '</span></div>';
     }
     function colHtml(r) {
       return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;animation:podDrop .55s cubic-bezier(.2,1.6,.4,1) calc(var(--plat-stagger) * ' + dropDelay[r.rank] + ') both">' +
         chipHtml(r, r.rank === 1) +
-        '<div style="width:88px;height:' + blockH[r.rank] + 'px;background:' + blockBg[r.rank] + ';border:3px solid #1e293b;border-bottom:none;border-radius:10px 10px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font-weight:900;font-size:22px;color:#1e293b">' + medal[r.rank] + '</div></div>';
+        '<div style="width:88px;height:' + blockH[r.rank] + 'px;background:' + blockBg[r.rank] + ';border:3px solid #1e293b;border-bottom:none;border-radius:10px 10px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font-weight:900;font-size:26px;color:#1e293b;box-shadow:2px 0 0 #1e293b">' + platIcon(medal[r.rank]) + '</div></div>';
     }
     var stageOrder = [];
     var byRank = {}; top3.forEach(function (r) { byRank[r.rank] = r; });
     if (byRank[2]) stageOrder.push(byRank[2]);
     if (byRank[1]) stageOrder.push(byRank[1]);
     if (byRank[3]) stageOrder.push(byRank[3]);
-    var h = '<div style="background:#fff;border:4px solid #1e293b;border-radius:24px;box-shadow:10px 10px 0 rgba(30,41,59,1);padding:20px 18px 14px;width:100%;max-width:430px;text-align:center;animation:podIn .3s ease-out both;max-height:92vh;overflow-y:auto">';
-    h += '<div style="font-weight:900;font-size:22px;color:#1e293b">🏆 第 ' + entry.round + ' 局結果</div>';
+    var h = '<div style="background:#fffaf0;border:4px solid #1e293b;border-radius:20px;box-shadow:8px 8px 0 #1e293b;padding:20px 18px 14px;width:100%;max-width:430px;text-align:center;animation:podIn .3s ease-out both;max-height:92vh;overflow-y:auto">'; // v1.81.0：紙面＋硬陰影 token（_19/_20）
+    h += '<div style="font-weight:900;font-size:22px;color:#1e293b">' + platIcon('trophyGold') + ' 第 ' + entry.round + ' 局結果</div>';
     h += '<div style="font-weight:900;font-size:13px;color:#64748b;margin-bottom:6px">' + platIconify(tournGameLabel(entry.game)) + '</div>';
     h += '<div style="display:flex;align-items:flex-end;justify-content:center;gap:6px;border-bottom:4px solid #1e293b;padding:0 4px">' + stageOrder.map(colHtml).join('') + '</div>';
     if (rest.length) {
@@ -31914,12 +32131,12 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     h += '<div style="margin-top:14px;display:flex;flex-direction:column;gap:5px;text-align:left">';
     byTotal.forEach(function (r) {
       var bg2 = r.color === 'rainbow' ? '' : r.color;
-      h += '<div style="display:flex;align-items:center;gap:8px;background:#f8fafc;border:2px solid #1e293b;border-radius:12px;padding:5px 10px;font-weight:900;color:#1e293b;font-size:14px">' +
+      h += '<div style="display:flex;align-items:center;gap:8px;background:#ffffff;border:2px solid #1e293b;border-radius:12px;box-shadow:2px 2px 0 #1e293b;padding:5px 10px;font-weight:900;color:#1e293b;font-size:14px">' +
         '<span' + (r.color === 'rainbow' ? ' class="plat-rainbow-anim"' : '') + ' style="width:14px;height:14px;border-radius:9999px;display:inline-block;border:2px solid #1e293b;background:' + bg2 + ';flex-shrink:0"></span>' +
-        '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + pbEsc(r.name) + (r.wins ? ' <span style="color:#d97706;font-size:12px">👑×' + r.wins + '</span>' : '') + '</span>' +
+        '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + pbEsc(r.name) + (r.wins ? ' <span style="color:#d97706;font-size:12px">' + platIcon('crown') + '×' + r.wins + '</span>' : '') + '</span>' + // v1.81.0：暱稱跳脫、冠 SVG
         '<span style="margin-left:auto;font-size:12px;color:#94a3b8">第 ' + r.rank + ' 名</span>' +
         '<span class="pod-plus" style="color:#059669;font-size:13px;opacity:0">+' + r.pts + '</span>' +
-        '<span class="pod-score" data-from="' + r.before + '" data-to="' + r.after + '" style="font-family:monospace;font-size:17px;min-width:34px;text-align:right">' + r.before + '</span></div>';
+        '<span class="pod-score" data-from="' + r.before + '" data-to="' + r.after + '" style="font-family:monospace;font-variant-numeric:tabular-nums;font-size:17px;min-width:34px;text-align:right">' + r.before + '</span></div>';
     });
     h += '</div>';
     h += '<div style="margin-top:10px;font-size:11px;font-weight:900;color:#94a3b8">點任意處跳過</div>';

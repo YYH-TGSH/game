@@ -13,7 +13,7 @@
       bar.style.display = 'flex';
       bar.classList.remove('plat-err-in'); void bar.offsetWidth; bar.classList.add('plat-err-in'); // 重掛進場動畫（連續錯誤也重播）
       var x = document.getElementById('plat-errbar-x'); if (x && !x._wired) { x._wired = 1; x.onclick = function () { hideErrBar(); }; }
-      var rl = document.getElementById('plat-errbar-reload'); if (rl && !rl._wired) { rl._wired = 1; rl.onclick = function () { location.reload(); }; }
+      var rl = document.getElementById('plat-errbar-reload'); if (rl && !rl._wired) { rl._wired = 1; if (typeof PLAT_ICONS !== 'undefined' && PLAT_ICONS) rl.innerHTML = platIconify('🔄 重新載入'); rl.onclick = function () { location.reload(); }; } // v1.81.0：錯誤橫幅重載鈕 SVG
     } catch (e) {}
   }
   function hideErrBar() { // 退場：淡出 150ms 後才 display:none（reduced-motion 時 CSS 已關動畫，計時照走無感）
@@ -53,10 +53,10 @@
         // 使用者截圖就能把病名帶回來。
         var e = this.state.err;
         return React.createElement('div', { style: { padding: '28px 16px', textAlign: 'center', color: '#fff' } },
-          React.createElement('div', { style: { fontSize: '40px' } }, '😵'),
+          React.createElement('div', { style: { fontSize: '40px', color: '#f59e0b' }, dangerouslySetInnerHTML: { __html: (typeof PLAT_ICONS !== 'undefined' && PLAT_ICONS) ? platIcon('warn') : '⚠️' } }), // v1.81.0：框架圖示 SVG（混版/未就緒退 emoji）
           React.createElement('div', { style: { fontWeight: 900, fontSize: '18px', margin: '10px 0 6px' } }, '遊戲畫面出錯了'),
           React.createElement('div', { style: { fontSize: '13px', opacity: .85, wordBreak: 'break-all', maxWidth: '520px', margin: '0 auto' } }, String(e && e.message ? e.message : e)),
-          React.createElement('button', { onClick: function () { location.reload(); }, style: { marginTop: '14px', padding: '10px 22px', borderRadius: '12px', border: 'none', background: '#f59e0b', color: '#1e293b', fontWeight: 900, fontSize: '15px', cursor: 'pointer' } }, '🔄 重新整理'));
+          React.createElement('button', { className: 'plat-btn-hard plat-btn-hard-3', onClick: function () { location.reload(); }, style: { marginTop: '14px', padding: '10px 22px', borderRadius: '12px', border: '3px solid #1e293b', background: '#f59e0b', color: '#1e293b', fontWeight: 900, fontSize: '15px', cursor: 'pointer', boxShadow: '3px 3px 0 #1e293b' }, dangerouslySetInnerHTML: { __html: (typeof PLAT_ICONS !== 'undefined' && PLAT_ICONS) ? platIconify('🔄 重新整理') : '🔄 重新整理' } })); // v1.81.0：🔄→SVG＋硬邊框硬陰影
       }
     };
   }
@@ -84,12 +84,13 @@
     if (document.getElementById('plat-boot-err-' + name)) return;
     var bar = document.createElement('div');
     bar.id = 'plat-boot-err-' + name;
-    bar.style.cssText = 'position:relative;z-index:300;margin:10px;padding:14px 16px;border-radius:14px;background:#7f1d1d;color:#fff;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.35)';
-    bar.innerHTML = '<div style="font-weight:900;font-size:16px">⚠️ ' + (GAME_TITLES[name] || name) + ' 沒有成功載入</div>' +
+    bar.style.cssText = 'position:relative;z-index:300;margin:10px;padding:14px 16px;border-radius:16px;background:#fef2f2;color:#991b1b;border:3px solid #1e293b;text-align:center;box-shadow:4px 4px 0 #1e293b'; // v1.81.0：boot 橫幅硬邊框硬陰影（去柔影）
+    bar.innerHTML = '<div style="font-weight:900;font-size:16px">' + ((typeof PLAT_ICONS !== 'undefined' && PLAT_ICONS) ? platIconify('⚠️ ' + (GAME_TITLES[name] || name) + ' 沒有成功載入') : ('⚠️ ' + (GAME_TITLES[name] || name) + ' 沒有成功載入')) + '</div>' +
       '<div style="font-size:13px;opacity:.9;margin-top:4px">可能是網路不穩或快取問題，點下面按鈕重試一次。</div>';
     var btn = document.createElement('button');
-    btn.textContent = '🔄 重新載入';
-    btn.style.cssText = 'margin-top:10px;padding:9px 22px;border-radius:10px;border:none;background:#f59e0b;color:#1e293b;font-weight:900;font-size:15px;cursor:pointer';
+    btn.className = 'plat-btn-hard plat-btn-hard-3';
+    btn.innerHTML = (typeof PLAT_ICONS !== 'undefined' && PLAT_ICONS) ? platIconify('🔄 重新載入') : '🔄 重新載入'; // v1.81.0：🔄→SVG
+    btn.style.cssText = 'margin-top:10px;padding:9px 22px;border-radius:12px;border:3px solid #1e293b;background:#f59e0b;color:#1e293b;font-weight:900;font-size:15px;cursor:pointer;box-shadow:3px 3px 0 #1e293b';
     btn.onclick = function () { hideBootErr(name); if (window.__PLAT_REBOOT) window.__PLAT_REBOOT(name); };
     bar.appendChild(btn);
     view.insertBefore(bar, view.firstChild);
@@ -180,7 +181,7 @@
   var RealPeer = window.Peer;
   window.__RealPeer = RealPeer;
   window.__PLAT_PLATFORM = true;
-  var PLAT_VERSION = '1.80.0';
+  var PLAT_VERSION = '1.81.0';
   window.PLAT_START_WAIT_MS = 60000; // 開始按鈕門檻（兩款共用單一來源）：全員準備，或等待室開滿此毫秒數（防掛機卡房）房主才能開始；測試可調
   // 連線設定：v1.7.1 回滾 v1.6.1 的 OpenRelay TURN——該組公開帳密已失效，死中繼反而讓交涉整體卡死（使用者實測：加了之後連原本能連的都連不上）。
   // 回到 PeerJS 預設（v1.6.0 以前的做法）：同區網/友善 NAT 直連。跨網路穿透需要有在運作的中繼服務（需註冊），使用者 2026-10-18 決定不註冊任何服務，此路暫擱置。
@@ -2325,7 +2326,7 @@
     if (t.phase === 'playing' || t.phase === 'playoff') html += '<div class="font-black text-slate-700 text-sm mb-2">' + prLiteSpan('tourn-status', '▶ ' + (t.phase === 'playoff' ? '加賽' : '第 ' + t.round + ' 局') + '進行中：' + tournGameLabel(t.curGame) + (t.roundSecs > 0 ? '（限時 ' + Math.round(t.roundSecs / 60) + ' 分鐘）' : ''), true) + '</div>';
     else if (t.phase === 'standings') html += '<div class="font-black text-slate-700 text-sm mb-2">' + prLiteSpan('tourn-status', '第 ' + t.round + ' 局結束，下一局：' + tournGameName(t.rounds[t.round]), true) + '</div>';
     else if (t.phase === 'playoff-pending') html += '<div class="font-black text-rose-600 text-sm mb-2">' + prLiteSpan('tourn-status', '⚖️ 總分同分、冠軍局數也同分 — 加賽一局數橋決勝！', true) + '</div>';
-    else if (t.phase === 'ended' && t.champion) html += '<div class="font-black text-amber-600 text-lg mb-1 text-center">' + platIcon('trophy') + ' ' + prLiteSpan('tourn-status', '總冠軍：' + t.champion.name) + '</div>' + (t.endNote ? '<div class="text-center text-xs text-slate-500 font-bold mb-1">' + esc(t.endNote) + '</div>' : '');
+    else if (t.phase === 'ended' && t.champion) html += '<div class="font-black text-amber-700 text-lg mb-2 text-center bg-amber-100 border-[3px] border-slate-800 rounded-xl shadow-[3px_3px_0px_#1e293b] px-3 py-2">' + platIcon('trophyGold') + ' ' + prLiteSpan('tourn-status', '總冠軍：' + t.champion.name) + '</div>' + (t.endNote ? '<div class="text-center text-xs text-slate-500 font-bold mb-1">' + esc(t.endNote) + '</div>' : ''); // v1.81.0：總結算冠軍橫幅硬卡（_19/_20）；暱稱走 prLiteSpan 跳脫不 iconify
     if (Net.isHost && (t.phase === 'playing' || t.phase === 'playoff')) {
       html += '<button id="t-forceend" class="plat-btn-hard plat-btn-hard-3 w-full mb-2 py-2 bg-rose-500 border-[3px] border-slate-800 rounded-xl font-black text-white shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify('⏹️ 結束本局（以目前進度結算）') + '</button>';
       html += '<div class=\"mb-2 flex flex-col gap-1\">' + t.entrants.map(function (e) {
@@ -2350,18 +2351,18 @@
         t.history[r].placements.forEach(function (x) { if (x.uid ? x.uid === e.uid : x.pid === e.pid) pl = x; });
         cells += '<td class="text-center px-1">' + (pl ? pl.pts : '–') + '</td>';
       }
-      html += '<tr><td class="py-1">' + (ri + 1) + '. <span' + (e.color === 'rainbow' ? ' class="plat-rainbow-anim"' : '') + ' style="display:inline-block;width:10px;height:10px;border-radius:99px;' + (e.color === 'rainbow' ? '' : 'background:' + platSafeColor(e.color) + ';') + 'vertical-align:middle"></span> ' + esc(e.name) + (e.uid === Net.myUid ? '（你）' : '') + (t.wins[e.uid] ? ' <span class="text-xs text-slate-400">' + platIcon('crown') + '×' + t.wins[e.uid] + '</span>' : '') + '</td>' + cells + '<td class="text-right font-black text-slate-800"><span data-pc="' + (t.totals[e.uid] || 0) + '" data-pc-key="tourn-' + e.uid + '">' + (t.totals[e.uid] || 0) + '</span> 分</td></tr>';
+      html += '<tr><td class="py-1">' + (ri < 3 ? platIcon(['medalGold', 'medalSilver', 'medalBronze'][ri]) + ' ' : '') + (ri + 1) + '. <span' // v1.81.0：總結算名次獎牌 SVG + (e.color === 'rainbow' ? ' class="plat-rainbow-anim"' : '') + ' style="display:inline-block;width:10px;height:10px;border-radius:99px;' + (e.color === 'rainbow' ? '' : 'background:' + platSafeColor(e.color) + ';') + 'vertical-align:middle"></span> ' + esc(e.name) + (e.uid === Net.myUid ? '（你）' : '') + (t.wins[e.uid] ? ' <span class="text-xs text-slate-400">' + platIcon('crown') + '×' + t.wins[e.uid] + '</span>' : '') + '</td>' + cells + '<td class="text-right font-black text-slate-800"><span data-pc="' + (t.totals[e.uid] || 0) + '" data-pc-key="tourn-' + e.uid + '">' + (t.totals[e.uid] || 0) + '</span> 分</td></tr>';
     });
     html += '</tbody></table>';
     var last = t.history[t.history.length - 1];
     if (last && (t.phase === 'standings' || t.phase === 'playoff-pending' || t.phase === 'ended')) {
-      html += '<div class="mt-2 text-xs font-bold text-slate-500">' + (last.round > t.totalRounds ? '加賽' : '第 ' + last.round + ' 局') + '名次：' + last.placements.map(function (pl) { return pl.rank + '. ' + esc(pl.name) + '（' + pl.pts + ' 分' + (pl.finished ? '' : '・未完成 ' + pl.progress + '%') + '）'; }).join('　') + '</div>';
+      html += '<div class="mt-2 text-xs font-bold text-slate-500">' + (last.round > t.totalRounds ? '加賽' : '第 ' + last.round + ' 局') + '名次：' + last.placements.map(function (pl) { return (pl.rank <= 3 ? platIcon(['medalGold', 'medalSilver', 'medalBronze'][pl.rank - 1]) + ' ' : '') + pl.rank + '. ' + esc(pl.name) + '（' + pl.pts + ' 分' + (pl.finished ? '' : '・未完成 ' + pl.progress + '%') + '）'; }).join('　') + '</div>'; // v1.81.0：名次獎牌 SVG、暱稱 esc
     }
     var missingBack = t.entrants.filter(function (e) { var a = (t.acks || {})[e.uid] || {}; return a.lobby !== t.round; }).length;
     if (Net.isHost && t.phase === 'standings') html += '<button id="t-next" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 ' + (missingBack ? 'bg-rose-400' : 'bg-[#f59e0b]') + ' border-[3px] border-slate-800 rounded-xl font-black text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify(missingBack ? '🚀 強制開始第 ' + (t.round + 1) + ' 局（還有 ' + missingBack + ' 人未回來）' : '▶ 開始第 ' + (t.round + 1) + ' 局：' + tournGameName(t.rounds[t.round])) + '</button>';
     if (Net.isHost && t.phase === 'playoff-pending') html += '<button id="t-playoff" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 bg-rose-400 border-[3px] border-slate-800 rounded-xl font-black text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify(missingBack ? '🚀 強制加賽（還有 ' + missingBack + ' 人未回來）' : '▶ 加賽一局：數橋大亂鬥') + '</button>';
-    if (Net.isHost && (t.phase === 'standings' || t.phase === 'playoff-pending')) html += '<button id="t-abort" class="plat-btn-hard plat-btn-hard-3 w-full mt-2 py-2 bg-white border-[3px] border-slate-300 rounded-xl font-black text-slate-500 shadow-[3px_3px_0px_rgba(30,41,59,1)]">✖ 中止賽程</button>';
-    if (Net.isHost && t.phase === 'ended') html += '<button id="t-abort" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 bg-white border-[3px] border-slate-800 rounded-xl font-black text-slate-700 shadow-[3px_3px_0px_rgba(30,41,59,1)]">結束賽程（回房間）</button>';
+    if (Net.isHost && (t.phase === 'standings' || t.phase === 'playoff-pending')) html += '<button id="t-abort" class="plat-btn-hard plat-btn-hard-3 w-full mt-2 py-2 bg-white border-[3px] border-slate-300 rounded-xl font-black text-slate-500 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify('✖ 中止賽程') + '</button>';
+    if (Net.isHost && t.phase === 'ended') html += '<button id="t-abort" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 bg-white border-[3px] border-slate-800 rounded-xl font-black text-slate-700 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify('🏁 結束賽程（回房間）') + '</button>';
     if (!Net.isHost && (t.phase === 'standings' || t.phase === 'playoff-pending')) html += '<div class="text-center text-slate-400 font-bold text-xs mt-2">' + platIconify('⏳ 等待房主開始下一局…') + '</div>';
     html += '</div></div>';
     panel.innerHTML = html;
@@ -2498,12 +2499,22 @@
     broom: '<path d="M14 3l7 7M13 8l3 3-4.5 4.5a2.1 2.1 0 0 1-3 0l-2-2a2.1 2.1 0 0 1 0-3z"/><path d="M9 13l-5 8M12 15l-2.5 6M6.5 10.5L3 17"/>',
     pick: '<path d="M4 20L14 10M3 7c4-3 9-4 14-2-4.5.5-8 2-11 5M21 7c-1 4-3.5 7.5-7 10 .5-4.5 2-8 5-11"/>',
     heart: '<path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7z"/>',
-    fog: '<path d="M7 18a4.5 4.5 0 1 1 .8-8.9A5.5 5.5 0 0 1 18.5 11 3.8 3.8 0 0 1 17.5 18z"/><path d="M6 21h12"/>'
+    fog: '<path d="M7 18a4.5 4.5 0 1 1 .8-8.9A5.5 5.5 0 0 1 18.5 11 3.8 3.8 0 0 1 17.5 18z"/><path d="M6 21h12"/>',
+    medal: '<path d="M8.5 3 12 9l3.5-6M8.5 3h7"/><circle cx="12" cy="15.5" r="5.5" fill="currentColor" fill-opacity=".35"/><path d="M12 12.8l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 14.9l2-.3z" fill="currentColor" stroke="none"/>',
+    star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="currentColor" fill-opacity=".35"/>',
+    party: '<path d="M5 21l3.5-9L17 15.5z"/><path d="M14 4h.01M19 7h.01M9 5h.01M17 11h.01M12 8c1-1.5 2.5-1.5 3.5 0"/>',
+    boom: '<path d="M12 3l1.8 4.2L18 5l-1 4.5L21.5 12 17 14.5l1 4.5-4.2-2.2L12 21l-1.8-4.2L6 19l1-4.5L2.5 12 7 9.5 6 5l4.2 2.2z"/>'
   };
-  function platIcon(name) { return '<svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (PLAT_ICONS[name] || '') + '</svg>'; }
+  // v1.81.0：medal/trophy/star 金銀銅變體（medalGold/trophySilver/starGold…）——同形狀、以色區分名次；遊戲端 PlatIc 同名可用
+  var PLAT_ICON_TINT = { Gold: '#ca8a04', Silver: '#64748b', Bronze: '#9a3412' };
+  function platIcon(name) {
+    var base = name, tint = '';
+    ['Gold', 'Silver', 'Bronze'].forEach(function (sfx) { if (name.length > sfx.length && name.slice(-sfx.length) === sfx) { base = name.slice(0, -sfx.length); tint = PLAT_ICON_TINT[sfx]; } });
+    return '<svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"' + (tint ? ' style="color:' + tint + '"' : '') + '>' + (PLAT_ICONS[base] || '') + '</svg>';
+  }
   // 遊戲傳入的框架文案若帶已知 emoji 前綴（標題/離開選單/模式圖示），在殼渲染時換成 SVG——遊戲邏輯與文案本身不動。
   // 只換表內圖示；棋盤本體（遊戲 React 程式碼）不走這裡、原樣保留。v1.79.0 起房間/大廳/錦標賽導航標籤的 💣💡👑🏆 等一併換 SVG。
-  var PLAT_ICON_EMOJI = { '👤': 'user', '📅': 'calendar', '❓': 'help', '🏠': 'home', '🔥': 'flame', '💬': 'chat', '🎥': 'video', '📹': 'video', '🎤': 'mic', '🔇': 'micOff', '🔊': 'speaker', '🔈': 'speakerOff', '🔍': 'search', '🔢': 'hash', '👆': 'pointer', '🖌️': 'pen', '🖋️': 'pen', '✏️': 'pen', '🧽': 'eraser', '🚮': 'trash', '⏱️': 'clock', '⏱': 'clock', '🔼': 'chevUp', '🔽': 'chevDown', '📜': 'book', '🚪': 'door', '🔌': 'door', '🏁': 'flag', '⏹️': 'stop', '⚙️': 'gear', '🎰': 'slot', '🎮': 'play', '🔲': 'maximize', '🧩': 'puzzle', '🚀': 'rocket', '⚔️': 'swords', '⚔': 'swords', '🤝': 'users', '🌐': 'globe', '👁️': 'eye', '👁': 'eye', '✅': 'check', '🔄': 'refresh', '🔁': 'refresh', '🌉': 'bridge', '🌱': 'sprout', '⚠️': 'warn', '⚠': 'warn', '✖️': 'x', '✖': 'x', '🎡': 'ferris', '▶': 'play', '⚙': 'gear', '✏': 'pen', '👑': 'crown', '✋': 'hand', '🏆': 'trophy', '🔗': 'link', '📋': 'clipboard', '💣': 'bomb', '💡': 'bulb', '🚫': 'ban', '📡': 'signal', '↩': 'back', '🎁': 'gift', '⚡': 'bolt', '⏪': 'rewind', '🎨': 'palette', '🪪': 'idCard', '📨': 'mail', '⚖️': 'scale', '⚖': 'scale', '🌈': 'rainbow', '⏳': 'clock', '👋': 'hand', '📴': 'signal', '🎲': 'dice', '↪': 'redo', '💾': 'save', '💧': 'drop', '🧹': 'broom', '⛏️': 'pick', '⛏': 'pick', '❤️': 'heart', '❤': 'heart', '🌫️': 'fog', '🌫': 'fog', '👥': 'users' }; // v1.80.0：對局操作/道具圖示入表
+  var PLAT_ICON_EMOJI = { '👤': 'user', '📅': 'calendar', '❓': 'help', '🏠': 'home', '🔥': 'flame', '💬': 'chat', '🎥': 'video', '📹': 'video', '🎤': 'mic', '🔇': 'micOff', '🔊': 'speaker', '🔈': 'speakerOff', '🔍': 'search', '🔢': 'hash', '👆': 'pointer', '🖌️': 'pen', '🖋️': 'pen', '✏️': 'pen', '🧽': 'eraser', '🚮': 'trash', '⏱️': 'clock', '⏱': 'clock', '🔼': 'chevUp', '🔽': 'chevDown', '📜': 'book', '🚪': 'door', '🔌': 'door', '🏁': 'flag', '⏹️': 'stop', '⚙️': 'gear', '🎰': 'slot', '🎮': 'play', '🔲': 'maximize', '🧩': 'puzzle', '🚀': 'rocket', '⚔️': 'swords', '⚔': 'swords', '🤝': 'users', '🌐': 'globe', '👁️': 'eye', '👁': 'eye', '✅': 'check', '🔄': 'refresh', '🔁': 'refresh', '🌉': 'bridge', '🌱': 'sprout', '⚠️': 'warn', '⚠': 'warn', '✖️': 'x', '✖': 'x', '🎡': 'ferris', '▶': 'play', '⚙': 'gear', '✏': 'pen', '👑': 'crown', '✋': 'hand', '🏆': 'trophy', '🔗': 'link', '📋': 'clipboard', '💣': 'bomb', '💡': 'bulb', '🚫': 'ban', '📡': 'signal', '↩': 'back', '🎁': 'gift', '⚡': 'bolt', '⏪': 'rewind', '🎨': 'palette', '🪪': 'idCard', '📨': 'mail', '⚖️': 'scale', '⚖': 'scale', '🌈': 'rainbow', '⏳': 'clock', '👋': 'hand', '📴': 'signal', '🎲': 'dice', '↪': 'redo', '💾': 'save', '💧': 'drop', '🧹': 'broom', '⛏️': 'pick', '⛏': 'pick', '❤️': 'heart', '❤': 'heart', '🌫️': 'fog', '🌫': 'fog', '👥': 'users', '🥇': 'medalGold', '🥈': 'medalSilver', '🥉': 'medalBronze', '⭐': 'starGold', '🎉': 'party', '💥': 'boom' }; // v1.81.0：獎牌/星/慶祝/爆炸入表（暱稱不走 iconify、維持跳脫）
   window.PlatIcon = platIcon; window.PlatIconify = platIconify; // v1.80.0：遊戲端操作區 emoji→SVG 入口（遊戲以 typeof 守衛、混版舊殼退 emoji）
   function platIconify(text) {
     var h = pbEsc(text);
@@ -3448,9 +3459,9 @@
       if (el) return;
       el = document.createElement('div');
       el.id = 'plat-countdown';
-      el.style.cssText = 'position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)';
+      el.style.cssText = 'position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.5)'; // v1.81.0：倒數 overlay 去 backdrop-blur（半透明保留，design_system 禁 glassmorphism）
       numEl = document.createElement('div');
-      numEl.style.cssText = 'font-size:11rem;line-height:1;font-weight:900;color:#ef4444;text-shadow:6px 6px 0 #fff,-6px -6px 0 #fff,6px -6px 0 #fff,-6px 6px 0 #fff;filter:drop-shadow(0 0 30px rgba(255,0,0,.8));font-family:inherit';
+      numEl.style.cssText = 'font-size:11rem;line-height:1;font-weight:900;color:#ef4444;text-shadow:6px 6px 0 #fff,-6px -6px 0 #fff,6px -6px 0 #fff,-6px 6px 0 #fff,10px 10px 0 #1e293b;font-family:inherit;font-variant-numeric:tabular-nums'; // v1.81.0：去柔光 drop-shadow、改硬影
       el.appendChild(numEl);
       document.body.appendChild(el);
     }
@@ -3473,14 +3484,14 @@
       if (el) return;
       el = document.createElement('div');
       el.id = 'plat-generating';
-      el.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);z-index:340;display:none;align-items:center;gap:8px;background:rgba(15,23,42,.92);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 14px;font-weight:900;font-size:.85rem;box-shadow:0 6px 24px rgba(15,23,42,.35);white-space:nowrap';
+      el.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);z-index:340;display:none;align-items:center;gap:8px;background:rgba(15,23,42,.92);color:#fff;border:3px solid #1e293b;border-radius:999px;padding:7px 14px;font-weight:900;font-size:.85rem;box-shadow:4px 4px 0 #1e293b;white-space:nowrap'; // v1.81.0：出題晶片硬邊框硬陰影（半透明保留、無 backdrop-blur）
       var dot = document.createElement('span');
       dot.style.cssText = 'width:9px;height:9px;border-radius:99px;background:#fbbf24;display:inline-block;animation:platCountPulse .5s ease-in-out infinite alternate';
       var tx = document.createElement('span'); tx.textContent = '出題中…';
       secEl = document.createElement('span'); secEl.style.cssText = 'font-family:monospace;opacity:.85;min-width:2.2em;text-align:left'; secEl.textContent = '0s';
       btnEl = document.createElement('button');
       btnEl.textContent = '返回';
-      btnEl.style.cssText = 'display:none;background:#f87171;color:#0f172a;border:2px solid #fff;border-radius:999px;padding:2px 12px;font-weight:900;font-size:.8rem;cursor:pointer';
+      btnEl.className = 'plat-btn-hard plat-btn-hard-2'; btnEl.style.cssText = 'display:none;background:#f87171;color:#0f172a;border:2px solid #1e293b;border-radius:999px;padding:2px 12px;font-weight:900;font-size:.8rem;cursor:pointer;box-shadow:2px 2px 0 #1e293b'; // v1.81.0：按壓 120ms
       btnEl.addEventListener('click', function () { var c = cur; end(); if (c && c.onAbort) { try { c.onAbort(); } catch (e) {} } });
       el.appendChild(dot); el.appendChild(tx); el.appendChild(secEl); el.appendChild(btnEl);
       document.body.appendChild(el);
@@ -3527,7 +3538,7 @@
     if (!el) {
       el = document.createElement('div');
       el.id = 'plat-results';
-      el.style.cssText = 'position:fixed;inset:0;z-index:850;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);padding:16px';
+      el.style.cssText = 'position:fixed;inset:0;z-index:850;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.45);padding:16px'; // v1.81.0：結算 overlay 去 backdrop-blur（半透明保留）
       document.body.appendChild(el);
       el.addEventListener('click', function (e) {
         var b = e.target && e.target.closest ? e.target.closest('[data-pres]') : null;
@@ -3580,36 +3591,36 @@
     if (!s) { el.style.display = 'none'; el.innerHTML = ''; return; }
     platFadeInReset(el);
     var ac = s.accent || '#ffcc00';
-    var medals = ['🥇', '🥈', '🥉'];
-    var h = '<div class="bg-white rounded-2xl p-6 md:p-8 border-4 border-slate-800 shadow-[8px_8px_0px_rgba(30,41,59,1)] text-center animate-popUpCenter" style="min-width:300px;max-width:28rem;width:100%;max-height:92vh;overflow-y:auto">';
-    h += '<div style="font-size:2.6rem;line-height:1.1">🏆</div>';
-    h += '<h2 class="text-2xl md:text-3xl font-black text-slate-800 mb-4">' + pbEsc(s.title || '大亂鬥結果') + '</h2>';
+    var medals = ['medalGold', 'medalSilver', 'medalBronze']; // v1.81.0：獎牌 SVG 金銀銅變體（_17/_18 結算）
+    var h = '<div class="bg-[#fffaf0] rounded-[20px] p-6 md:p-8 border-4 border-slate-800 shadow-[8px_8px_0px_#1e293b] text-center animate-popUpCenter" style="min-width:300px;max-width:28rem;width:100%;max-height:92vh;overflow-y:auto">';
+    h += '<div style="font-size:2.6rem;line-height:1.1">' + platIcon('trophyGold') + '</div>';
+    h += '<h2 class="text-2xl md:text-3xl font-black text-slate-800 mb-4">' + platIconify(s.title || '大亂鬥結果') + '</h2>';
     (s.entries || []).forEach(function (e, i) {
-      var medal = medals[i] || ((i + 1) + '.');
-      var rowStyle = i === 0 ? 'background:' + ac + '2e;border-color:#1e293b' : 'background:#f8fafc;border-color:#cbd5e1';
+      var medal = medals[i] ? platIcon(medals[i]) : ((i + 1) + '.');
+      var rowStyle = (i === 0 ? 'background:' + ac + '2e' : 'background:#ffffff') + ';border-color:#1e293b;box-shadow:2px 2px 0 #1e293b'; // v1.81.0：名次列硬邊框＋硬陰影 token
       var stripe = e.color === 'rainbow' ? '' : 'background:' + platSafeColor(e.color);
       h += '<div class="flex items-center gap-3 px-3 py-2 mb-2 rounded-xl text-left" style="border-width:3px;border-style:solid;' + rowStyle + '">'
         + '<span class="shrink-0 text-center" style="font-size:1.4rem;width:2rem">' + medal + '</span>'
         + '<span class="shrink-0 rounded-full' + (e.color === 'rainbow' ? ' plat-rainbow-anim' : '') + '" style="width:4px;align-self:stretch;' + stripe + '"></span>'
-        + '<span class="font-black text-slate-800 flex-1 truncate">' + pbEsc(e.name || '玩家') + (e.isMe ? '(你)' : '') + (e.isHost ? ' 👑' : '') + '</span>'
+        + '<span class="font-black text-slate-800 flex-1 truncate">' + pbEsc(e.name || '玩家') + (e.isMe ? '(你)' : '') + (e.isHost ? ' ' + platIcon('crown') : '') + '</span>' // v1.81.0：暱稱只跳脫不 iconify、房主冠 SVG
         + '<span class="font-mono font-black text-slate-700 shrink-0" style="font-size:.85rem">' + pbEsc(e.right || '') + '</span></div>';
     });
-    if (s.waitingText) h += '<p class="font-black text-slate-500 animate-pulse my-2">⏳ ' + pbEsc(s.waitingText) + '</p>';
-    if (s.verdict) h += '<p class="text-emerald-600 font-black text-lg my-2">' + pbEsc(s.verdict) + '</p>';
+    if (s.waitingText) h += '<p class="font-black text-slate-500 animate-pulse my-2">' + platIcon('clock') + ' ' + pbEsc(s.waitingText) + '</p>';
+    if (s.verdict) { var vLead = platLeadIcon(s.verdict); h += '<p class="text-emerald-600 font-black text-lg my-2">' + (vLead ? platIcon(vLead.icon) + ' ' + pbEsc(vLead.rest) : pbEsc(s.verdict)) + '</p>'; } // v1.81.0：只換開頭框架 emoji（verdict 可能含暱稱、其餘跳脫）
     if (s.stars != null) {
       h += '<div class="flex justify-center gap-2 my-3">';
-      for (var si = 0; si < 3; si++) h += '<span style="font-size:2.2rem;line-height:1' + (si < s.stars ? ';animation:platStarPop .35s cubic-bezier(.22,1,.36,1) both;animation-delay:' + (200 + si * 320) + 'ms' : ';opacity:.2;filter:grayscale(1)') + '">⭐</span>'; // 獲星逐顆 pop-in（v1.65.5，比照舊制 cascade 節奏 200+si*320）
+      for (var si = 0; si < 3; si++) h += '<span style="font-size:2.2rem;line-height:1' + (si < s.stars ? ';animation:platStarPop .35s cubic-bezier(.22,1,.36,1) both;animation-delay:' + (200 + si * 320) + 'ms' : ';opacity:.2;filter:grayscale(1)') + '">' + platIcon('starGold') + '</span>'; // 獲星逐顆 pop-in（v1.65.5）；v1.81.0 星 SVG
       h += '</div>';
     }
     if (s.buttons && s.buttons.length) {
       h += '<div class="flex justify-center gap-2 mt-4 flex-wrap">';
       s.buttons.forEach(function (b) {
         var st = b.kind === 'primary' ? 'background:' + ac + ';color:#0f172a' : (b.kind === 'danger' ? 'background:#f87171;color:#0f172a' : 'background:#ffffff;color:#1e293b');
-        h += '<button data-pres="' + pbEsc(b.id) + '"' + (b.disabled ? ' disabled' : '') + ' class="px-4 py-3 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_rgba(30,41,59,1)] hover:translate-y-[2px] transition-all disabled:opacity-40" style="' + st + '">' + platIconify(b.label) + '</button>';
+        h += '<button data-pres="' + pbEsc(b.id) + '"' + (b.disabled ? ' disabled' : '') + ' class="plat-btn-hard px-4 py-3 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b] disabled:opacity-40" style="' + st + '">' + platIconify(b.label) + '</button>'; // v1.81.0：按壓 120ms（plat-btn-hard）
       });
       h += '</div>';
     }
-    if (s.note) h += '<p class="text-xs font-bold text-slate-400 mt-3">' + pbEsc(s.note) + '</p>';
+    if (s.note) { var nLead = platLeadIcon(s.note); h += '<p class="text-xs font-bold text-slate-400 mt-3">' + (nLead ? platIcon(nLead.icon) + ' ' + pbEsc(nLead.rest) : pbEsc(s.note)) + '</p>'; } // v1.81.0：note 開頭框架 emoji→SVG、其餘跳脫
     h += '</div>';
     el.innerHTML = h;
     el.style.display = 'flex';
@@ -3745,7 +3756,7 @@
     var el = document.getElementById('plat-podium');
     if (!el) {
       el = document.createElement('div'); el.id = 'plat-podium';
-      el.style.cssText = 'position:fixed;inset:0;z-index:880;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);padding:16px;';
+      el.style.cssText = 'position:fixed;inset:0;z-index:880;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.45);padding:16px;'; // v1.81.0：頒獎台 overlay 去 backdrop-blur（半透明保留）
       el.addEventListener('click', function () { podHide(); });
       document.body.appendChild(el);
     }
@@ -3774,29 +3785,29 @@
     var byTotal = rows.slice().sort(function (a, b) { return (b.after - a.after) || (b.wins - a.wins); });
     var top3 = rows.filter(function (r) { return r.rank <= 3; });
     var rest = rows.filter(function (r) { return r.rank > 3; });
-    var medal = { 1: '🥇', 2: '🥈', 3: '🥉' };
+    var medal = { 1: 'medalGold', 2: 'medalSilver', 3: 'medalBronze' }; // v1.81.0：獎牌 SVG 金銀銅
     var blockH = { 1: 96, 2: 66, 3: 48 };
     var blockBg = { 1: '#fcd34d', 2: '#e2e8f0', 3: '#fed7aa' };
     var dropDelay = { 1: 14, 2: 8, 3: 3 }; // v1.53.0：以 --plat-stagger(60ms) 的倍數表達（≈0.84/0.48/0.18s，節奏同舊版）
     function chipHtml(r, big) {
       var bg = r.color === 'rainbow' ? '' : r.color;
       return '<div style="display:flex;flex-direction:column;align-items:center;gap:2px;max-width:96px">' +
-        (r.rank === 1 ? '<div style="font-size:20px;line-height:1">👑</div>' : '') +
+        (r.rank === 1 ? '<div style="font-size:20px;line-height:1;color:#ca8a04">' + platIcon('crown') + '</div>' : '') +
         '<span' + (r.color === 'rainbow' ? ' class="plat-rainbow-anim"' : '') + ' style="width:' + (big ? 34 : 26) + 'px;height:' + (big ? 34 : 26) + 'px;border-radius:9999px;display:inline-block;border:3px solid #1e293b;background:' + bg + '"></span>' +
         '<span style="font-weight:900;color:#1e293b;font-size:13px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + pbEsc(r.name) + '</span></div>';
     }
     function colHtml(r) {
       return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;animation:podDrop .55s cubic-bezier(.2,1.6,.4,1) calc(var(--plat-stagger) * ' + dropDelay[r.rank] + ') both">' +
         chipHtml(r, r.rank === 1) +
-        '<div style="width:88px;height:' + blockH[r.rank] + 'px;background:' + blockBg[r.rank] + ';border:3px solid #1e293b;border-bottom:none;border-radius:10px 10px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font-weight:900;font-size:22px;color:#1e293b">' + medal[r.rank] + '</div></div>';
+        '<div style="width:88px;height:' + blockH[r.rank] + 'px;background:' + blockBg[r.rank] + ';border:3px solid #1e293b;border-bottom:none;border-radius:10px 10px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font-weight:900;font-size:26px;color:#1e293b;box-shadow:2px 0 0 #1e293b">' + platIcon(medal[r.rank]) + '</div></div>';
     }
     var stageOrder = [];
     var byRank = {}; top3.forEach(function (r) { byRank[r.rank] = r; });
     if (byRank[2]) stageOrder.push(byRank[2]);
     if (byRank[1]) stageOrder.push(byRank[1]);
     if (byRank[3]) stageOrder.push(byRank[3]);
-    var h = '<div style="background:#fff;border:4px solid #1e293b;border-radius:24px;box-shadow:10px 10px 0 rgba(30,41,59,1);padding:20px 18px 14px;width:100%;max-width:430px;text-align:center;animation:podIn .3s ease-out both;max-height:92vh;overflow-y:auto">';
-    h += '<div style="font-weight:900;font-size:22px;color:#1e293b">🏆 第 ' + entry.round + ' 局結果</div>';
+    var h = '<div style="background:#fffaf0;border:4px solid #1e293b;border-radius:20px;box-shadow:8px 8px 0 #1e293b;padding:20px 18px 14px;width:100%;max-width:430px;text-align:center;animation:podIn .3s ease-out both;max-height:92vh;overflow-y:auto">'; // v1.81.0：紙面＋硬陰影 token（_19/_20）
+    h += '<div style="font-weight:900;font-size:22px;color:#1e293b">' + platIcon('trophyGold') + ' 第 ' + entry.round + ' 局結果</div>';
     h += '<div style="font-weight:900;font-size:13px;color:#64748b;margin-bottom:6px">' + platIconify(tournGameLabel(entry.game)) + '</div>';
     h += '<div style="display:flex;align-items:flex-end;justify-content:center;gap:6px;border-bottom:4px solid #1e293b;padding:0 4px">' + stageOrder.map(colHtml).join('') + '</div>';
     if (rest.length) {
@@ -3808,12 +3819,12 @@
     h += '<div style="margin-top:14px;display:flex;flex-direction:column;gap:5px;text-align:left">';
     byTotal.forEach(function (r) {
       var bg2 = r.color === 'rainbow' ? '' : r.color;
-      h += '<div style="display:flex;align-items:center;gap:8px;background:#f8fafc;border:2px solid #1e293b;border-radius:12px;padding:5px 10px;font-weight:900;color:#1e293b;font-size:14px">' +
+      h += '<div style="display:flex;align-items:center;gap:8px;background:#ffffff;border:2px solid #1e293b;border-radius:12px;box-shadow:2px 2px 0 #1e293b;padding:5px 10px;font-weight:900;color:#1e293b;font-size:14px">' +
         '<span' + (r.color === 'rainbow' ? ' class="plat-rainbow-anim"' : '') + ' style="width:14px;height:14px;border-radius:9999px;display:inline-block;border:2px solid #1e293b;background:' + bg2 + ';flex-shrink:0"></span>' +
-        '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + pbEsc(r.name) + (r.wins ? ' <span style="color:#d97706;font-size:12px">👑×' + r.wins + '</span>' : '') + '</span>' +
+        '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + pbEsc(r.name) + (r.wins ? ' <span style="color:#d97706;font-size:12px">' + platIcon('crown') + '×' + r.wins + '</span>' : '') + '</span>' + // v1.81.0：暱稱跳脫、冠 SVG
         '<span style="margin-left:auto;font-size:12px;color:#94a3b8">第 ' + r.rank + ' 名</span>' +
         '<span class="pod-plus" style="color:#059669;font-size:13px;opacity:0">+' + r.pts + '</span>' +
-        '<span class="pod-score" data-from="' + r.before + '" data-to="' + r.after + '" style="font-family:monospace;font-size:17px;min-width:34px;text-align:right">' + r.before + '</span></div>';
+        '<span class="pod-score" data-from="' + r.before + '" data-to="' + r.after + '" style="font-family:monospace;font-variant-numeric:tabular-nums;font-size:17px;min-width:34px;text-align:right">' + r.before + '</span></div>';
     });
     h += '</div>';
     h += '<div style="margin-top:10px;font-size:11px;font-weight:900;color:#94a3b8">點任意處跳過</div>';
