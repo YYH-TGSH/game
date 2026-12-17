@@ -181,7 +181,7 @@
   var RealPeer = window.Peer;
   window.__RealPeer = RealPeer;
   window.__PLAT_PLATFORM = true;
-  var PLAT_VERSION = '1.84.0';
+  var PLAT_VERSION = '1.85.0';
   window.PLAT_START_WAIT_MS = 60000; // 開始按鈕門檻（兩款共用單一來源）：全員準備，或等待室開滿此毫秒數（防掛機卡房）房主才能開始；測試可調
   // 連線設定：v1.7.1 回滾 v1.6.1 的 OpenRelay TURN——該組公開帳密已失效，死中繼反而讓交涉整體卡死（使用者實測：加了之後連原本能連的都連不上）。
   // 回到 PeerJS 預設（v1.6.0 以前的做法）：同區網/友善 NAT 直連。跨網路穿透需要有在運作的中繼服務（需註冊），使用者 2026-10-18 決定不註冊任何服務，此路暫擱置。
@@ -393,6 +393,59 @@
       isMuted: function () { return readMuted(); },
       setMuted: function (m) { mutedCache = !!m; storeSet('plat_muted', m ? '1' : '0'); },
       toggleMuted: function () { var m = !readMuted(); mutedCache = m; storeSet('plat_muted', m ? '1' : '0'); return m; }
+    };
+  })();
+  // ===== PlatHint 提示政策（v1.85.0）：四款共用狀態機——每局每人上限 5 次、冷卻 20 秒、無確定步不扣次數 =====
+  // 確定步推理與盤面高亮由各遊戲自己做（只讀當前盤面、不讀解答鍵）；殼只管次數/冷卻/訊息/持久化。
+  // 高亮與訊息只在本機（不送任何協議訊息）；合作每人各自一份。key＝本局識別（遊戲+房號+開局戳），
+  // 回座/重連同 key 讀回已用次數（防重進農場）；新局 key 不同即全新 5 次。localStorage 全走 storeGet/storeSet（try/catch）。
+  window.PlatHint = (function () {
+    var MAX = 5;
+    function cdMs() { var v = Number(window.PLAT_HINT_CD_MS); return (isFinite(v) && v >= 0) ? v : 20000; } // 測試可調（比照 PLAT_START_WAIT_MS）
+    function fresh(key) { return { key: key || '', left: MAX, cdUntil: 0, msg: '', hl: null }; }
+    function load(key) {
+      var h = fresh(key);
+      if (!key) return h;
+      try {
+        var p = JSON.parse(storeGet('plat_hint_' + key) || 'null');
+        if (p && typeof p.left === 'number' && p.ts && (Date.now() - p.ts) <= 3 * 3600 * 1000) {
+          h.left = Math.max(0, Math.min(MAX, Math.round(p.left)));
+          h.cdUntil = (typeof p.cdUntil === 'number' && p.cdUntil > Date.now()) ? p.cdUntil : 0;
+        }
+      } catch (e) {}
+      return h;
+    }
+    function save(h) { if (h && h.key) { try { storeSet('plat_hint_' + h.key, JSON.stringify({ left: h.left, cdUntil: h.cdUntil, ts: Date.now() })); } catch (e) {} } }
+    return {
+      MAX: MAX,
+      create: function (key) { return load(key); },
+      // 換局偵測：key 與目前不同就換一份（讀回同局存檔或全新）；同 key 原樣回傳
+      ensure: function (h, key) { if (!h || h.key !== (key || '')) return load(key); return h; },
+      cdLeft: function (h) { return h ? Math.max(0, Math.ceil(((h.cdUntil || 0) - Date.now()) / 1000)) : 0; },
+      // finder() 回傳確定步描述 {text, ...高亮欄位} 或 null（無確定步/盤面矛盾）。
+      // 回傳 'ok'（已扣次數+冷卻）| 'none'（無確定步、不扣）| 'cd' | 'empty'（用完、不扣）
+      use: function (h, finder) {
+        if (!h) return 'none';
+        if (h.left <= 0) { h.msg = '提示已用完（每局 ' + MAX + ' 次）'; h.hl = null; return 'empty'; }
+        var cd = this.cdLeft(h);
+        if (cd > 0) { h.msg = '提示冷卻中，還要 ' + cd + ' 秒'; return 'cd'; }
+        var step = null;
+        try { step = finder ? finder() : null; } catch (e) { step = null; }
+        if (!step) { h.msg = '目前無確定步'; h.hl = null; return 'none'; }
+        h.left -= 1;
+        h.cdUntil = Date.now() + cdMs();
+        h.hl = step;
+        h.msg = step.text || '看高亮的那一步';
+        save(h);
+        try { if (window.PlatAudio) window.PlatAudio.play('place'); } catch (e) {} // 既有 click 類音（place）；count/go/star 凍結配方不動
+        return 'ok';
+      },
+      // PlatBar state 片段：enabled=false 回 null（不畫提示鈕：每日/對戰預設關/觀戰）
+      barState: function (h, enabled) {
+        if (!enabled || !h) return null;
+        return { left: h.left, cdUntil: h.cdUntil || 0, msg: h.msg || '' };
+      },
+      debug: function (h) { return h ? { left: h.left, cd: this.cdLeft(h), msg: h.msg || '', hl: h.hl || null, key: h.key || '' } : null; }
     };
   })();
   function normName(s) { return (s || '').trim().toLowerCase(); }
@@ -1168,20 +1221,26 @@
   var HUB_AKARI_SIZES = [{ id: 7, name: '7×7・小' }, { id: 10, name: '10×10・中' }, { id: 12, name: '12×12・大' }];
   function hubDefaults() {
     return {
-      sudoku: { mode: 'coop', sizeId: 9, diffId: 'medium', winnersCount: 3, allowWeapons: true, allowGifts: true, allowYellowHint: false, showNumbersInGodMode: false, allowOthersToPlayAgain: true, allowQuickFill: false, allowTraversal: false, weaponStartTime: 60 },
-      hashi: { mode: 'coop', sizeId: 2, itemsEnabled: true, godNumbers: true, customW: 15, customH: 15 },
-      mines: { mode: 'coop', sizeId: 9, allowItems: true, itemStartTime: 60, customW: 16, customH: 16, customMines: 40 },
-      akari: { mode: 'coop', sizeId: 10, allowItems: true, itemStartTime: 60 }
+      sudoku: { mode: 'coop', sizeId: 9, diffId: 'medium', winnersCount: 3, allowWeapons: true, allowGifts: true, allowYellowHint: false, showNumbersInGodMode: false, allowOthersToPlayAgain: true, allowQuickFill: false, allowTraversal: false, weaponStartTime: 60, itemsOn: null, hintOn: null },
+      hashi: { mode: 'coop', sizeId: 2, itemsEnabled: true, godNumbers: true, customW: 15, customH: 15, itemsOn: null, hintOn: null },
+      mines: { mode: 'coop', sizeId: 9, allowItems: true, itemStartTime: 60, customW: 16, customH: 16, customMines: 40, itemsOn: null, hintOn: null },
+      akari: { mode: 'coop', sizeId: 10, allowItems: true, itemStartTime: 60, itemsOn: null, hintOn: null }
     };
   }
   function ensureHub() {
     if (Net.hub) return Net.hub;
     var cfg = hubDefaults();
     try { var saved = JSON.parse(storeGet('plat_hub_cfg') || 'null'); if (saved) { for (var g in cfg) { if (saved[g]) { for (var k in cfg[g]) { if (saved[g][k] !== undefined) cfg[g][k] = saved[g][k]; } } } } } catch (e) {}
-    Net.hub = { ready: {}, spec: {}, cfg: cfg, enteredAt: 0, _accent: null, _wired: false, tournPick: { count: 5, mode: 'custom', rounds: ['sudoku', 'hashi', 'mines', 'akari', 'sudoku'], specs: [null, null, null, null, null] } }; // v1.83.0：預設與舊版相同（5 局・自訂・四款輪替起頭・規格跟隨下方設定）
+    var tp = null; try { tp = JSON.parse(storeGet('plat_tourn_policy') || 'null'); } catch (e) {}
+    Net.hub = { ready: {}, spec: {}, cfg: cfg, enteredAt: 0, _accent: null, _wired: false, tournItemsOn: (tp && typeof tp.itemsOn === 'boolean') ? tp.itemsOn : null, tournHintOn: (tp && typeof tp.hintOn === 'boolean') ? tp.hintOn : null, tournPick: { count: 5, mode: 'custom', rounds: ['sudoku', 'hashi', 'mines', 'akari', 'sudoku'], specs: [null, null, null, null, null] } }; // v1.83.0：預設與舊版相同（5 局・自訂・四款輪替起頭・規格跟隨下方設定）
     return Net.hub;
   }
-  function hubSaveCfg() { var H = ensureHub(); try { storeSet('plat_hub_cfg', JSON.stringify(H.cfg)); } catch (e) {} }
+  function hubSaveCfg() { var H = ensureHub(); try { storeSet('plat_hub_cfg', JSON.stringify(H.cfg)); storeSet('plat_tourn_policy', JSON.stringify({ itemsOn: H.tournItemsOn, hintOn: H.tournHintOn })); } catch (e) {} }
+  // v1.85.0 道具/提示政策：預設單人/合作=提示開道具關、對戰/錦標賽=道具開提示關，房主可改（全員同上限）。
+  // cfg.itemsOn/hintOn 為 null 時跟隨模式預設；切換模式時歸 null（見 hubWire 模式鈕）。合作道具恆關（現行合作無道具不變，房主也開不了）。
+  function hubPolicy(c) { var coop = !c || c.mode === 'coop'; return { items: !coop && (!c || c.itemsOn !== false), hint: (c && c.hintOn != null) ? !!c.hintOn : coop }; }
+  function hubTournPolicy() { var H = ensureHub(); return { items: H.tournItemsOn !== false, hint: !!H.tournHintOn }; }
+  function hubPolicyBroadcast() { var H = ensureHub(); platBroadcast({ kind: 'hubpolicy', itemsOn: H.tournItemsOn, hintOn: H.tournHintOn }); } // 附加式訊息：舊版來賓不認 kind 直接忽略、不崩
   function hubAccent() { return Net.roomTab === 'tourn' ? '#f59e0b' : (Net.armed.game === 'hashi' ? '#4ade80' : (Net.armed.game === 'mines' ? '#fb923c' : (Net.armed.game === 'akari' ? '#60a5fa' : '#ffcc00'))); }
   function hubGameMode(game) { var H = ensureHub(); return H.cfg[game].mode; }
   function hubStateBroadcast() { platBroadcast({ kind: 'hubstate', ready: ensureHub().ready, spec: ensureHub().spec }); }
@@ -1334,15 +1393,16 @@
   }
   function hubLaunchCfg(game) {
     var H = ensureHub(), c = H.cfg[game];
+    var pol = hubPolicy(c); // v1.85.0：道具總開關 AND 既有細項開關；hintOn 附加欄位同步全房
     if (game === 'sudoku') { var wt = Number(c.weaponStartTime); if (isNaN(wt)) wt = 60; wt = Math.max(0, Math.min(600, wt));
-      return { mode: c.mode, sizeId: Number(c.sizeId) || 9, diffId: c.diffId || 'medium',
-      brawl: { winnersCount: Number(c.winnersCount) || 3, allowWeapons: c.allowWeapons !== false, allowGifts: c.allowGifts !== false, allowYellowHint: !!c.allowYellowHint, showNumbersInGodMode: !!c.showNumbersInGodMode, allowOthersToPlayAgain: c.allowOthersToPlayAgain !== false, allowQuickFill: !!c.allowQuickFill, allowTraversal: !!c.allowTraversal, hideAnswers: true, weaponStartTime: wt } }; }
+      return { mode: c.mode, sizeId: Number(c.sizeId) || 9, diffId: c.diffId || 'medium', hintOn: pol.hint, itemsOn: pol.items,
+      brawl: { winnersCount: Number(c.winnersCount) || 3, allowWeapons: pol.items && c.allowWeapons !== false, allowGifts: pol.items && c.allowGifts !== false, hintOn: pol.hint, allowYellowHint: !!c.allowYellowHint, showNumbersInGodMode: !!c.showNumbersInGodMode, allowOthersToPlayAgain: c.allowOthersToPlayAgain !== false, allowQuickFill: !!c.allowQuickFill, allowTraversal: !!c.allowTraversal, hideAnswers: true, weaponStartTime: wt } }; }
     if (game === 'mines') { var wt2 = Number(c.itemStartTime); if (isNaN(wt2)) wt2 = 60; wt2 = Math.max(0, Math.min(600, wt2));
-      if (String(c.sizeId) === 'custom') return { mode: c.mode, sizeId: 'custom', custom: hubMinesCustom(c), allowItems: c.allowItems !== false, itemStartTime: wt2, brawl: {} }; // 自訂盤：sizeId 保持字串 'custom'（Number() 會變 NaN 被吞成 9），規格走 custom 欄位給遊戲註冊
-      return { mode: c.mode, sizeId: Number(c.sizeId) || 9, allowItems: c.allowItems !== false, itemStartTime: wt2, brawl: {} }; }
+      if (String(c.sizeId) === 'custom') return { mode: c.mode, sizeId: 'custom', custom: hubMinesCustom(c), allowItems: pol.items && c.allowItems !== false, itemStartTime: wt2, hintOn: pol.hint, itemsOn: pol.items, brawl: {} }; // 自訂盤：sizeId 保持字串 'custom'（Number() 會變 NaN 被吞成 9），規格走 custom 欄位給遊戲註冊
+      return { mode: c.mode, sizeId: Number(c.sizeId) || 9, allowItems: pol.items && c.allowItems !== false, itemStartTime: wt2, hintOn: pol.hint, itemsOn: pol.items, brawl: {} }; }
     if (game === 'akari') { var wt3 = Number(c.itemStartTime); if (isNaN(wt3)) wt3 = 60; wt3 = Math.max(0, Math.min(600, wt3));
-      return { mode: c.mode === 'coop' ? 'coop' : 'race', sizeId: [7, 10, 12].indexOf(Number(c.sizeId)) >= 0 ? Number(c.sizeId) : 10, allowItems: c.allowItems !== false, itemStartTime: wt3, brawl: {} }; }
-    return { mode: c.mode, sizeId: c.sizeId === 'custom' ? 'custom' : (Number(c.sizeId) || 2), customW: Math.max(5, Math.min(100, Number(c.customW) || 15)), customH: Math.max(5, Math.min(100, Number(c.customH) || 15)), brawl: { itemsEnabled: c.itemsEnabled !== false, godNumbers: c.godNumbers !== false } };
+      return { mode: c.mode === 'coop' ? 'coop' : 'race', sizeId: [7, 10, 12].indexOf(Number(c.sizeId)) >= 0 ? Number(c.sizeId) : 10, allowItems: pol.items && c.allowItems !== false, itemStartTime: wt3, hintOn: pol.hint, itemsOn: pol.items, brawl: {} }; }
+    return { mode: c.mode, sizeId: c.sizeId === 'custom' ? 'custom' : (Number(c.sizeId) || 2), customW: Math.max(5, Math.min(100, Number(c.customW) || 15)), customH: Math.max(5, Math.min(100, Number(c.customH) || 15)), hintOn: pol.hint, itemsOn: pol.items, brawl: { itemsEnabled: pol.items && c.itemsEnabled !== false, godNumbers: c.godNumbers !== false, hintOn: pol.hint } };
   }
   function hubRacers() { return Net.roster.slice(); } // 房間頁不分觀戰：進房的都是選手（觀戰是對局內的事）
   function hubSpec() {
@@ -1405,6 +1465,15 @@
     var dis = Net.isHost ? '' : ' disabled';
     return '<label class="flex items-center justify-between font-bold text-slate-700 text-sm py-0.5"><span>' + platIconify(label) + '</span><input type="checkbox" data-hub-key="' + key + '" data-hub-game="' + game + '"' + (val ? ' checked' : '') + dis + ' class="w-5 h-5 accent-purple-500"></label>';
   }
+  // v1.85.0 政策列（四款同形式）：道具（總開關）＋提示（每局每人 5 次、冷卻 20 秒）；合作道具恆關停用並註明
+  function hubPolicyHtml(game, c) {
+    var pol = hubPolicy(c), coop = c.mode === 'coop';
+    var dis = Net.isHost ? '' : ' disabled';
+    var h = '<div class="border-t-2 border-slate-200 pt-1 mt-0.5">';
+    h += '<label class="flex items-center justify-between font-bold text-slate-700 text-sm py-0.5"><span>' + platIconify('🎁 道具') + (coop ? '<span class="text-xs text-slate-400 font-bold">（合作模式沒有道具）</span>' : '') + '</span><input type="checkbox" data-hub-key="itemsOn" data-hub-game="' + game + '" data-policy="items"' + (pol.items ? ' checked' : '') + ((coop || !Net.isHost) ? ' disabled' : '') + ' class="w-5 h-5 accent-purple-500"></label>';
+    h += '<label class="flex items-center justify-between font-bold text-slate-700 text-sm py-0.5"><span>' + platIconify('💡 提示') + '<span class="text-xs text-slate-400 font-bold">（每人每局 5 次）</span></span><input type="checkbox" data-hub-key="hintOn" data-hub-game="' + game + '" data-policy="hint"' + (pol.hint ? ' checked' : '') + dis + ' class="w-5 h-5 accent-purple-500"></label>';
+    return h + '</div>';
+  }
   function hubNum(game, key, val, label, min, max) {
     var dis = Net.isHost ? '' : ' disabled';
     return '<label class="flex items-center justify-between font-bold text-slate-700 text-sm py-0.5"><span>' + label + '</span><input type="number" min="' + min + '" max="' + max + '" data-hub-key="' + key + '" data-hub-game="' + game + '" value="' + val + '"' + dis + ' class="w-20 bg-white border-2 border-slate-800 rounded p-1 font-black text-slate-700 outline-none"></label>';
@@ -1461,6 +1530,7 @@
         h += hubChk('hashi', 'godNumbers', c.godNumbers, '上帝視角顯示數字');
       }
     }
+    h += hubPolicyHtml(game, c); // v1.85.0：道具/提示開關四款都有（合作/對戰皆顯示、預設依模式）
     return h + '</div>';
   }
   function hubRenderSettings() {
@@ -1485,6 +1555,7 @@
     set('th-items', H.cfg.hashi.itemsEnabled, 1); set('th-god', H.cfg.hashi.godNumbers, 1);
     set('tm-size', H.cfg.mines.sizeId);
     set('ta-size', (H.cfg.akari || {}).sizeId);
+    var tpol = hubTournPolicy(); set('t-items', tpol.items, 1); set('t-hint', tpol.hint, 1); // v1.85.0 錦標賽政策（預設道具開/提示關）
   }
   function hubRender() {
     if (!window.PlatRoom) return;
@@ -1579,6 +1650,10 @@
         return;
       }
       var tid = t.id || '';
+      if (tid === 't-items' || tid === 't-hint') { // v1.85.0 錦標賽道具/提示（附加式同步，舊來賓忽略）
+        if (tid === 't-items') H2.tournItemsOn = !!t.checked; else H2.tournHintOn = !!t.checked;
+        hubSaveCfg(); hubPolicyBroadcast(); hubRender(); return;
+      }
       var TKEYS = { 'ts-size': ['sudoku', 'sizeId', 0], 'ts-diff': ['sudoku', 'diffId', 0], 'ts-weapons': ['sudoku', 'allowWeapons', 1], 'ts-gifts': ['sudoku', 'allowGifts', 1], 'ts-yellow': ['sudoku', 'allowYellowHint', 1], 'ts-god': ['sudoku', 'showNumbersInGodMode', 1], 'ts-quick': ['sudoku', 'allowQuickFill', 1], 'ts-trav': ['sudoku', 'allowTraversal', 1], 'ts-wtime': ['sudoku', 'weaponStartTime', 0], 'th-size': ['hashi', 'sizeId', 0], 'th-items': ['hashi', 'itemsEnabled', 1], 'th-god': ['hashi', 'godNumbers', 1], 'tm-size': ['mines', 'sizeId', 0], 'ta-size': ['akari', 'sizeId', 0] };
       if (TKEYS[tid]) {
         var tk = TKEYS[tid];
@@ -1591,6 +1666,7 @@
       if (!b || !Net.isHost) return;
       var H2 = ensureHub(), g = b.getAttribute('data-hub-game');
       H2.cfg[g].mode = b.getAttribute('data-hub-mode');
+      H2.cfg[g].itemsOn = null; H2.cfg[g].hintOn = null; // v1.85.0：換模式政策回該模式預設（合作提示開/道具關、對戰反之）
       Net.armedByGame[g] = H2.cfg[g].mode;
       hubSaveCfg(); hubCfgBroadcast(g); hubRender();
     });
@@ -1779,6 +1855,7 @@
         platSend(c, { kind: 'hubcfg', game: 'mines', cfg: ensureHub().cfg.mines });
         platSend(c, { kind: 'hubcfg', game: 'akari', cfg: ensureHub().cfg.akari });
         platSend(c, { kind: 'tournpick', pick: tournPickGet() });
+        platSend(c, { kind: 'hubpolicy', itemsOn: ensureHub().tournItemsOn, hintOn: ensureHub().tournHintOn }); // v1.85.0 附加式：舊來賓忽略
         // 進房同步房主目前選的遊戲/分頁：不送的話來賓只拿到三款設定、roomTab 停在預設數獨（房主在踩地雷、來賓看數獨）
         if (Net.roomTab === 'tourn' || Net.tourn) platSend(c, { kind: 'tab', tab: 'tourn' }); else platSend(c, { kind: 'arm', game: Net.armed.game });
         if (Net.tourn) { platSend(c, { kind: 'tourn-setup', cfg: tournPublicCfg() }); var tsm = tournStateMsg(); if (tsm) platSend(c, tsm); }
@@ -1861,6 +1938,7 @@
       }
       case 'hubstate': { if (!fromHost) break; var H10 = ensureHub(); H10.ready = d.ready || {}; H10.spec = d.spec || {}; renderLobby(); break; }
       case 'hubcfg': { if (!fromHost) break; var H11 = ensureHub(); if (d.game && d.cfg) H11.cfg[d.game] = d.cfg; if (hubVisible()) hubRender(); break; }
+      case 'hubpolicy': { if (!fromHost) break; var Hp = ensureHub(); Hp.tournItemsOn = (typeof d.itemsOn === 'boolean') ? d.itemsOn : null; Hp.tournHintOn = (typeof d.hintOn === 'boolean') ? d.hintOn : null; if (hubVisible()) hubRender(); break; } // v1.85.0 錦標賽政策同步（舊房主不送＝預設）
       case 'tournpick': { if (!fromHost) break; var H12 = ensureHub(); if (d.pick && d.pick.rounds && d.pick.rounds.length) { H12.tournPick = tournNormPick(d.pick); renderTournCards(); } break; } // v1.83.0：舊房主 pick 無 mode/specs→正規化為自訂＋跟隨下方，照舊跟賽程
       case 'identity': { // 房間頁改暱稱/代表色：來賓只能改自己（以寄件者 pid 為準，不信任訊息裡的 uid），房主驗證後套用到名單並廣播
         if (!Net.isHost) break;
@@ -2197,14 +2275,15 @@
     var S = t.sudoku || {}, Hh = t.hashi || {}, M = t.mines || {}, A = t.akari || {};
     var sp = tournStationSpec(t); // 每站規格烘進既有 settings/sizeId/diffId：舊版來賓不認 stations 也照本站規格開局
     var eff = sp || tournNormSpec(t.curGame, null, t[t.curGame]); // 全域值也正規化夾回支援範圍（跨版/損毀 cfg 不讓開局失敗）
+    var tpol = (t.policy && typeof t.policy === 'object') ? { items: t.policy.items !== false, hint: !!t.policy.hint } : hubTournPolicy(); // v1.85.0 錦標賽政策（舊房主 cfg 無 policy＝預設道具開/提示關；hintOn 附加欄位舊來賓忽略）
     var settings = null;
-    if (t.curGame === 'sudoku') settings = { mode: 'brawl', sizeId: eff.sizeId, diffId: eff.diffId,
-      brawl: { winnersCount: t.entrants.length, allowWeapons: S.allowWeapons !== false, allowGifts: S.allowGifts !== false, allowYellowHint: !!S.allowYellowHint, showNumbersInGodMode: !!S.showNumbersInGodMode, allowOthersToPlayAgain: true, allowQuickFill: !!S.allowQuickFill, allowTraversal: !!S.allowTraversal, hideAnswers: true, weaponStartTime: (S.weaponStartTime == null ? 60 : S.weaponStartTime) } };
-    else if (t.curGame === 'hashi') settings = { mode: 'brawl', sizeId: eff.sizeId,
-      brawl: { itemsEnabled: Hh.itemsEnabled !== false, godNumbers: Hh.godNumbers !== false } };
-    else if (t.curGame === 'mines') settings = { mode: 'brawl', sizeId: eff.sizeId, custom: eff.custom || undefined, allowItems: true, itemStartTime: 60, brawl: {} };
-    else if (t.curGame === 'akari') settings = { mode: 'race', sizeId: eff.sizeId, allowItems: true, itemStartTime: 60, brawl: {} };
-    return { round: t.round, total: t.totalRounds, playoff: t.phase === 'playoff', entrants: t.entrants.length,
+    if (t.curGame === 'sudoku') settings = { mode: 'brawl', sizeId: eff.sizeId, diffId: eff.diffId, hintOn: tpol.hint, itemsOn: tpol.items,
+      brawl: { winnersCount: t.entrants.length, allowWeapons: tpol.items && S.allowWeapons !== false, allowGifts: tpol.items && S.allowGifts !== false, allowYellowHint: !!S.allowYellowHint, showNumbersInGodMode: !!S.showNumbersInGodMode, allowOthersToPlayAgain: true, allowQuickFill: !!S.allowQuickFill, allowTraversal: !!S.allowTraversal, hideAnswers: true, weaponStartTime: (S.weaponStartTime == null ? 60 : S.weaponStartTime), hintOn: tpol.hint } };
+    else if (t.curGame === 'hashi') settings = { mode: 'brawl', sizeId: eff.sizeId, hintOn: tpol.hint, itemsOn: tpol.items,
+      brawl: { itemsEnabled: tpol.items && Hh.itemsEnabled !== false, godNumbers: Hh.godNumbers !== false, hintOn: tpol.hint } };
+    else if (t.curGame === 'mines') settings = { mode: 'brawl', sizeId: eff.sizeId, custom: eff.custom || undefined, allowItems: tpol.items && M.allowItems !== false, itemStartTime: (M.itemStartTime == null ? 60 : M.itemStartTime), hintOn: tpol.hint, itemsOn: tpol.items, brawl: {} };
+    else if (t.curGame === 'akari') settings = { mode: 'race', sizeId: eff.sizeId, allowItems: tpol.items && A.allowItems !== false, itemStartTime: (A.itemStartTime == null ? 60 : A.itemStartTime), hintOn: tpol.hint, itemsOn: tpol.items, brawl: {} };
+    return { round: t.round, total: t.totalRounds, playoff: t.phase === 'playoff', entrants: t.entrants.length, hintOn: tpol.hint, itemsOn: tpol.items,
       roster: t.entrants.map(function (e) { return { uid: e.uid, name: e.name, color: e.color }; }),
       sizeId: eff.sizeId, diffId: t.curGame === 'sudoku' ? eff.diffId : tournNormSpec('sudoku', null, S).diffId, roundSecs: t.roundSecs, settings: settings,
       station: sp ? { game: t.curGame, spec: sp } : undefined }; // station 為附加欄位（新版顯示/除錯用），舊版忽略
@@ -2222,7 +2301,7 @@
   // （v1.11.0 起錦標賽設定改讀房間框架的表單 hub cfg，不再讀各遊戲的等待室——遊戲在開賽前根本不載入）
   function tournPublicCfg() {
     var t = Net.tourn;
-    return { rounds: t.rounds, order: t.order, mode: t.mode, stations: t.stations, sudoku: t.sudoku, hashi: t.hashi, mines: t.mines, akari: t.akari, roundSecs: t.roundSecs, totalRounds: t.totalRounds, entrants: t.entrants }; // mode/stations 為 v1.83.0 附加欄位，舊版忽略、照 rounds＋全域設定跟賽程
+    return { rounds: t.rounds, order: t.order, mode: t.mode, stations: t.stations, sudoku: t.sudoku, hashi: t.hashi, mines: t.mines, akari: t.akari, roundSecs: t.roundSecs, totalRounds: t.totalRounds, entrants: t.entrants, policy: t.policy || hubTournPolicy() }; // mode/stations 為 v1.83.0、policy 為 v1.85.0 附加欄位，舊版忽略、照 rounds＋全域設定跟賽程
   }
   function tournNewState(cfg, phase) {
     Net._podiumKey = '';
@@ -2240,7 +2319,7 @@
     var mode = TOURN_MODES.indexOf(cfg.mode) >= 0 ? cfg.mode : (TOURN_MODES.indexOf(cfg.order) >= 0 ? cfg.order : 'custom');
     var secs = Number(cfg.roundSecs); if (isNaN(secs)) secs = 300;
     return { phase: phase, round: 1, totalRounds: total, order: cfg.order || mode, mode: mode, rounds: rounds, stations: stations,
-      sudoku: cfg.sudoku || { sizeId: 9, diffId: 'medium' }, hashi: cfg.hashi || { sizeId: 2 }, mines: cfg.mines || { sizeId: 9, custom: null }, akari: cfg.akari || { sizeId: 10 }, roundSecs: Math.max(0, secs), entrants: entrants,
+      sudoku: cfg.sudoku || { sizeId: 9, diffId: 'medium' }, hashi: cfg.hashi || { sizeId: 2 }, mines: cfg.mines || { sizeId: 9, custom: null }, akari: cfg.akari || { sizeId: 10 }, policy: (cfg.policy && typeof cfg.policy === 'object') ? { items: cfg.policy.items !== false, hint: !!cfg.policy.hint } : { items: true, hint: false }, roundSecs: Math.max(0, secs), entrants: entrants,
       totals: totals, wins: wins, history: [], curGame: null, settled: false, startedAt: 0, endsAt: 0,
       progress: {}, finishOrder: [], boom: {}, uidMap: {}, cellTrack: {}, totalBlanks: 0, disc: {}, acks: {}, timer: null, armTimer: null, tiedPids: null, champion: null, endNote: '' };
   }
@@ -2255,8 +2334,9 @@
     var cfg = { order: mode, mode: mode,
       sudoku: { sizeId: tournNormSpec('sudoku', sC, {}).sizeId, diffId: tournNormSpec('sudoku', sC, {}).diffId, allowWeapons: sC.allowWeapons !== false, allowGifts: sC.allowGifts !== false, allowYellowHint: !!sC.allowYellowHint, showNumbersInGodMode: !!sC.showNumbersInGodMode, allowQuickFill: !!sC.allowQuickFill, allowTraversal: !!sC.allowTraversal, weaponStartTime: (function () { var w = Number(sC.weaponStartTime); return isNaN(w) ? 60 : Math.max(0, Math.min(600, w)); })() },
       hashi: { sizeId: Number(hC.sizeId) || 2, itemsEnabled: hC.itemsEnabled !== false, godNumbers: hC.godNumbers !== false },
-      mines: { sizeId: String(mC.sizeId) === 'custom' ? 'custom' : tournNormSpec('mines', mC, {}).sizeId, custom: String(mC.sizeId) === 'custom' ? hubMinesCustom(mC) : null }, // 錦標賽地雷回合沿用對局設定的盤面（含自訂）
-      akari: { sizeId: tournNormSpec('akari', aC, {}).sizeId },
+      mines: { sizeId: String(mC.sizeId) === 'custom' ? 'custom' : tournNormSpec('mines', mC, {}).sizeId, custom: String(mC.sizeId) === 'custom' ? hubMinesCustom(mC) : null, allowItems: mC.allowItems !== false, itemStartTime: (function () { var w = Number(mC.itemStartTime); return isNaN(w) ? 60 : Math.max(0, Math.min(600, w)); })() }, // 錦標賽地雷回合沿用對局設定的盤面（含自訂）
+      akari: { sizeId: tournNormSpec('akari', aC, {}).sizeId, allowItems: aC.allowItems !== false, itemStartTime: (function () { var w = Number(aC.itemStartTime); return isNaN(w) ? 60 : Math.max(0, Math.min(600, w)); })() },
+      policy: hubTournPolicy(), // v1.85.0 開賽定版（附加欄位，舊來賓忽略、道具欄位已烘進各局 settings）
       roundSecs: Number(($('t-secs') || {}).value) || 300, totalRounds: pick.count, rounds: rounds,
       entrants: Net.roster.map(function (p) { return { pid: p.pid, uid: p.uid || p.pid, name: p.name, color: p.color }; }) };
     // 每站具體規格：逐站覆寫（標籤相符才生效）疊在四款全域設定上，開賽即定版同步；隨機站抽到不同遊戲時覆寫不生效、跟隨全域
@@ -2807,7 +2887,9 @@
     var ds = dock && dock.isActive() ? dock.getState() : null;
     var drawIdx = st.modes.length - 1;
     var h = '';
-    h += '<div class="plat-bar-inner bg-[#fffaf0] border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-nowrap items-center justify-between gap-x-2 gap-y-1 py-1 px-3 md:px-6" style="width:100%">'; // v1.78.0：實色紙面＋硬邊框（去 backdrop-blur/柔影，design_system 明禁 glassmorphism）
+    h += '<div class="plat-bar-inner relative bg-[#fffaf0] border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-nowrap items-center justify-between gap-x-2 gap-y-1 py-1 px-3 md:px-6" style="width:100%">'; // v1.78.0：實色紙面＋硬邊框（去 backdrop-blur/柔影，design_system 明禁 glassmorphism）
+    // v1.85.0 提示訊息泡（四款一致：確定步說明/「目前無確定步」/冷卻；只在本機顯示、不同步）
+    if (st.hint && st.hint.msg) h += '<div data-hint-msg="1" class="absolute left-1/2 bottom-full mb-2 -translate-x-1/2 z-50 bg-slate-800 text-white border-[3px] border-slate-800 rounded-full px-4 py-1.5 font-black text-sm shadow-[3px_3px_0px_rgba(30,41,59,1)] whitespace-nowrap pointer-events-none">' + pbEsc(st.hint.msg) + '</div>';
     // 縮放組
     h += '<div class="flex items-center gap-1.5 md:gap-3 bg-slate-100 p-1 rounded-xl border-2 border-slate-300 relative">';
     h += '<button data-pb="zoom-toggle" title="縮放（點開/收合）" class="plat-btn-hard plat-btn-hard-2 w-11 h-11 md:w-14 md:h-14 bg-white border-[3px] border-slate-800 rounded-lg shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none flex items-center justify-center text-base md:text-lg font-black transition-all" style="--pba:' + ac + '">' + (st.zoomLabel && st.zoomLabel !== '🔍' ? '<span class="text-xs md:text-sm">' + pbEsc(st.zoomLabel) + '</span>' : platIcon('search')) + '</button>';
@@ -2841,6 +2923,13 @@
       h += '</div>';
     }
     h += '</div>';
+    // v1.85.0 提示鈕（四款同位置同形式：模式組右側、dock 左側；SVG 燈泡＋剩餘次數，冷卻中顯示秒數）
+    if (st.hint) {
+      var hintCd = Math.max(0, Math.ceil(((st.hint.cdUntil || 0) - Date.now()) / 1000));
+      var hintOff = hintCd > 0 || !(st.hint.left > 0);
+      h += '<button data-pb="hint" data-hint-btn="1" title="提示：指出一步確定步（每局 5 次、冷卻 20 秒）" class="plat-btn-hard plat-btn-hard-2 h-11 md:h-14 px-2 md:px-3 bg-white border-[3px] border-slate-800 rounded-lg shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none flex items-center justify-center gap-1 font-black text-sm md:text-base text-slate-800 shrink-0' + (hintOff ? ' opacity-50' : '') + '">' + platIcon('bulb') + '<span class="hidden sm:inline">提示</span><span data-hint-left="1">' + (hintCd > 0 ? hintCd + 's' : '×' + st.hint.left) + '</span></button>';
+      if (hintCd > 0 && !PB._hintTimer) PB._hintTimer = setTimeout(function () { PB._hintTimer = null; pbRender(); }, 300); // 冷卻倒數自走（不靠遊戲 render）
+    }
     // 平台 dock capsule（連線中才出現）：列上只留 💬＋🎥；視訊相關控制（麥克風/喇叭/關閉）
     // 收進 🎥 的往上展開 popover（比照縮放/塗鴉），底部列永遠不換行成兩排。
     if (ds) {
@@ -2892,6 +2981,7 @@
     else if (k === 'draw-pen') pbAct('draw-tool', 'pen');
     else if (k === 'draw-eraser') pbAct('draw-tool', 'eraser');
     else if (k === 'draw-clear') pbAct('draw-clear');
+    else if (k === 'hint') pbAct('hint'); // v1.85.0：遊戲端跑確定步推理＋高亮（殼 PlatHint 管次數/冷卻）
     else if (k === 'dock-chat' && window.PlatDock) window.PlatDock.toggleChat();
     else if (k === 'dock-video' && window.PlatDock) {
       var ds2 = window.PlatDock.isActive() ? window.PlatDock.getState() : null;

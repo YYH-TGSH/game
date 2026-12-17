@@ -956,10 +956,22 @@ function MinesGame() {
     _useState42 = _slicedToArray(_useState41, 2),
     dailyDate = _useState42[0],
     setDailyDate = _useState42[1]; // 非 null = 每日一題模式（日期字串）
-  var _useState43 = useState(todayStr()),
+  // v1.85.0 提示政策：次數/冷卻由殼 PlatHint 持有（每局每人 5 次、冷卻 20 秒）；高亮只在本機、不同步
+  var _useState43 = useState(0),
     _useState44 = _slicedToArray(_useState43, 2),
-    dailySel = _useState44[0],
-    setDailySel = _useState44[1]; // 主畫面每日一題目前選取日期
+    hintVer = _useState44[0],
+    setHintVer = _useState44[1];
+  var hintRef = useRef(null);
+  var _useState45 = useState(true),
+    _useState46 = _slicedToArray(_useState45, 2),
+    hintPolicyOn = _useState46[0],
+    setHintPolicyOn = _useState46[1];
+  var hintPolicyRef = useRef(true);
+  hintPolicyRef.current = hintPolicyOn;
+  var _useState47 = useState(todayStr()),
+    _useState48 = _slicedToArray(_useState47, 2),
+    dailySel = _useState48[0],
+    setDailySel = _useState48[1]; // 主畫面每日一題目前選取日期
   var firstRef = useRef(true); // 本局是否還沒挖第一下（首點保護/計時起點）
   var statusRef = useRef('ready');
   statusRef.current = status;
@@ -988,38 +1000,38 @@ function MinesGame() {
     return cells ? countFlags(cells) : 0;
   }, [cells]);
   // ----- 競速道具/禮物狀態（v1.30：僅 race；經濟比照數獨/數橋定版）——必須宣告在 dbgRef 快照之前（快照在 render 期讀這些值，TDZ 會讓整個 root 掛掉） -----
-  var _useState45 = useState({
+  var _useState49 = useState({
       question: 0,
       backfill: 0,
       gift: 0
     }),
-    _useState46 = _slicedToArray(_useState45, 2),
-    myItems = _useState46[0],
-    setMyItems = _useState46[1];
+    _useState50 = _slicedToArray(_useState49, 2),
+    myItems = _useState50[0],
+    setMyItems = _useState50[1];
   var itemsRef = useRef({
     question: 0,
     backfill: 0,
     gift: 0
   });
-  var _useState47 = useState({}),
-    _useState48 = _slicedToArray(_useState47, 2),
-    questionFx = _useState48[0],
-    setQuestionFx = _useState48[1]; // idx -> 到期時間戳（問號干擾，本地渲染狀態、不同步）
-  var questionFxRef = useRef({});
-  var _useState49 = useState(null),
-    _useState50 = _slicedToArray(_useState49, 2),
-    itemToast = _useState50[0],
-    setItemToast = _useState50[1];
-  var itemToastTimerRef = useRef(null);
-  var _useState51 = useState(0),
+  var _useState51 = useState({}),
     _useState52 = _slicedToArray(_useState51, 2),
-    mistLeft = _useState52[0],
-    setMistLeft = _useState52[1]; // 競速容錯剩餘次數（顯示用）
-  var mistakesRef = useRef(0); // 競速已用掉的容錯次數
-  var _useState53 = useState(1),
+    questionFx = _useState52[0],
+    setQuestionFx = _useState52[1]; // idx -> 到期時間戳（問號干擾，本地渲染狀態、不同步）
+  var questionFxRef = useRef({});
+  var _useState53 = useState(null),
     _useState54 = _slicedToArray(_useState53, 2),
-    zoom = _useState54[0],
-    setZoom = _useState54[1];
+    itemToast = _useState54[0],
+    setItemToast = _useState54[1];
+  var itemToastTimerRef = useRef(null);
+  var _useState55 = useState(0),
+    _useState56 = _slicedToArray(_useState55, 2),
+    mistLeft = _useState56[0],
+    setMistLeft = _useState56[1]; // 競速容錯剩餘次數（顯示用）
+  var mistakesRef = useRef(0); // 競速已用掉的容錯次數
+  var _useState57 = useState(1),
+    _useState58 = _slicedToArray(_useState57, 2),
+    zoom = _useState58[0],
+    setZoom = _useState58[1];
   var pzRef = useRef(null); // 共用縮放持有（PlatZoom，v1.63.0）：1–2.5、0.25 步進（cleanup2dp 守恆舊 Math.round 淨化）；FLIP 動畫本體不動、僅狀態與上下限收編
   var pz = function pz() {
     if (!pzRef.current) pzRef.current = platZoomNew({
@@ -1030,15 +1042,15 @@ function MinesGame() {
     });
     return pzRef.current;
   }; // 盤面縮放（比照數獨：1=適應螢幕，展開後 －/＋/適應）——卡片內 🔍 與殼 PlatBar 左下角縮放組共用這一顆 state（單一真相）
-  var _useState55 = useState(false),
-    _useState56 = _slicedToArray(_useState55, 2),
-    zoomOpen = _useState56[0],
-    setZoomOpen = _useState56[1];
+  var _useState59 = useState(false),
+    _useState60 = _slicedToArray(_useState59, 2),
+    zoomOpen = _useState60[0],
+    setZoomOpen = _useState60[1];
   // 適應模式循環（2026-11-21 項2：比照數獨/數橋補齊；0=手動 1=適應寬度 2=適應高度 3=自動）。預設手動、地雷 zoom=1 適應基線不變（使用者拍板前不默默改起始行為）
-  var _useState57 = useState(0),
-    _useState58 = _slicedToArray(_useState57, 2),
-    zoomModeIdx = _useState58[0],
-    setZoomModeIdx = _useState58[1];
+  var _useState61 = useState(0),
+    _useState62 = _slicedToArray(_useState61, 2),
+    zoomModeIdx = _useState62[0],
+    setZoomModeIdx = _useState62[1];
   var zoomModeIdxRef = useRef(0);
   var ZOOM_GLYPHS = ['1X', '↔️', '↕️', '🔲'];
   function recalculateZoom(modeIdx) {
@@ -1110,7 +1122,7 @@ function MinesGame() {
       return window.removeEventListener('resize', onR);
     };
   }, []);
-  var _useState59 = useState(function () {
+  var _useState63 = useState(function () {
       var c0 = platSave().read('mines_custom_cfg', {
         fallback: null
       });
@@ -1121,24 +1133,24 @@ function MinesGame() {
         mines: 40
       };
     }),
-    _useState60 = _slicedToArray(_useState59, 2),
-    custCfg = _useState60[0],
-    setCustCfg = _useState60[1]; // 單機自訂盤面（寬/高/雷），持久化
+    _useState64 = _slicedToArray(_useState63, 2),
+    custCfg = _useState64[0],
+    setCustCfg = _useState64[1]; // 單機自訂盤面（寬/高/雷），持久化
   // ---------- 框架層 F2：PlatHome / PlatTopCard 掛載點（殼單一實作、本款只給 config 與內容） ----------
   var platHomeRef = useRef(null);
   var platFrameRef = useRef(null); // PlatFrame 掛載點（v1.71.0：對局外框改殼持有，比照美術燈 v1.70.0）
-  var _useState61 = useState(null),
-    _useState62 = _slicedToArray(_useState61, 2),
-    frameBody = _useState62[0],
-    setFrameBody = _useState62[1]; // PlatFrame 內容區節點（盤面/底部列 portal 用）
-  var _useState63 = useState(null),
-    _useState64 = _slicedToArray(_useState63, 2),
-    ptcEl = _useState64[0],
-    setPtcEl = _useState64[1]; // PlatTopCard 掛載點＝外框頂區節點
   var _useState65 = useState(null),
     _useState66 = _slicedToArray(_useState65, 2),
-    ptcSlot = _useState66[0],
-    setPtcSlot = _useState66[1]; // PlatTopCard 遊戲槽節點（portal 用）
+    frameBody = _useState66[0],
+    setFrameBody = _useState66[1]; // PlatFrame 內容區節點（盤面/底部列 portal 用）
+  var _useState67 = useState(null),
+    _useState68 = _slicedToArray(_useState67, 2),
+    ptcEl = _useState68[0],
+    setPtcEl = _useState68[1]; // PlatTopCard 掛載點＝外框頂區節點
+  var _useState69 = useState(null),
+    _useState70 = _slicedToArray(_useState69, 2),
+    ptcSlot = _useState70[0],
+    setPtcSlot = _useState70[1]; // PlatTopCard 遊戲槽節點（portal 用）
   var dailySelRef = useRef(dailySel);
   dailySelRef.current = dailySel;
   var boardScrollRef = useRef(null);
@@ -1962,34 +1974,34 @@ function MinesGame() {
 
   // ---------- 多人（平台模式）：星型拓撲（來賓只連房主、房主轉發全場） ----------
   var myId = myGameId();
-  var _useState67 = useState(false),
-    _useState68 = _slicedToArray(_useState67, 2),
-    mpOn = _useState68[0],
-    setMpOn = _useState68[1];
-  var _useState69 = useState('off'),
-    _useState70 = _slicedToArray(_useState69, 2),
-    mpPhase = _useState70[0],
-    setMpPhase = _useState70[1]; // off|waiting|countdown|playing|done
-  var _useState71 = useState([]),
+  var _useState71 = useState(false),
     _useState72 = _slicedToArray(_useState71, 2),
-    players = _useState72[0],
-    setPlayers = _useState72[1];
-  var _useState73 = useState(false),
+    mpOn = _useState72[0],
+    setMpOn = _useState72[1];
+  var _useState73 = useState('off'),
     _useState74 = _slicedToArray(_useState73, 2),
-    myReadySt = _useState74[0],
-    setMyReadySt = _useState74[1];
-  var _useState75 = useState({}),
+    mpPhase = _useState74[0],
+    setMpPhase = _useState74[1]; // off|waiting|countdown|playing|done
+  var _useState75 = useState([]),
     _useState76 = _slicedToArray(_useState75, 2),
-    godBoards = _useState76[0],
-    setGodBoards = _useState76[1];
-  var _useState77 = useState(null),
+    players = _useState76[0],
+    setPlayers = _useState76[1];
+  var _useState77 = useState(false),
     _useState78 = _slicedToArray(_useState77, 2),
-    godUid = _useState78[0],
-    setGodUid = _useState78[1];
-  var _useState79 = useState(null),
+    myReadySt = _useState78[0],
+    setMyReadySt = _useState78[1];
+  var _useState79 = useState({}),
     _useState80 = _slicedToArray(_useState79, 2),
-    raceFinal = _useState80[0],
-    setRaceFinal = _useState80[1];
+    godBoards = _useState80[0],
+    setGodBoards = _useState80[1];
+  var _useState81 = useState(null),
+    _useState82 = _slicedToArray(_useState81, 2),
+    godUid = _useState82[0],
+    setGodUid = _useState82[1];
+  var _useState83 = useState(null),
+    _useState84 = _slicedToArray(_useState83, 2),
+    raceFinal = _useState84[0],
+    setRaceFinal = _useState84[1];
   useEffect(function () {
     if (raceFinal && raceFinal.winnerUid && raceFinal.winnerUid === myId) {
       try {
@@ -1997,27 +2009,27 @@ function MinesGame() {
       } catch (e) {}
     }
   }, [raceFinal]); // 競速奪冠＝win（PlatAudio，v1.64.0）
-  var _useState81 = useState(null),
-    _useState82 = _slicedToArray(_useState81, 2),
-    myOutcome = _useState82[0],
-    setMyOutcome = _useState82[1]; // 'finished'|'boom'
-  var _useState83 = useState(false),
-    _useState84 = _slicedToArray(_useState83, 2),
-    leaveArm = _useState84[0],
-    setLeaveArm = _useState84[1];
-  // 離開選單與標頭規則開合已收編殼 PlatTopCard/PlatLeaveMenu（框架層 F2）：規則預設開合以 PlatTopCard.setRulesOpen 設定（單機/每日展開、多人收合）
-  var _useState85 = useState(''),
+  var _useState85 = useState(null),
     _useState86 = _slicedToArray(_useState85, 2),
-    coopBoomBy = _useState86[0],
-    setCoopBoomBy = _useState86[1];
-  var _useState87 = useState(null),
+    myOutcome = _useState86[0],
+    setMyOutcome = _useState86[1]; // 'finished'|'boom'
+  var _useState87 = useState(false),
     _useState88 = _slicedToArray(_useState87, 2),
-    cdNum = _useState88[0],
-    setCdNum = _useState88[1];
-  var _useState89 = useState(0),
+    leaveArm = _useState88[0],
+    setLeaveArm = _useState88[1];
+  // 離開選單與標頭規則開合已收編殼 PlatTopCard/PlatLeaveMenu（框架層 F2）：規則預設開合以 PlatTopCard.setRulesOpen 設定（單機/每日展開、多人收合）
+  var _useState89 = useState(''),
     _useState90 = _slicedToArray(_useState89, 2),
-    waitTick = _useState90[0],
-    setWaitTick = _useState90[1];
+    coopBoomBy = _useState90[0],
+    setCoopBoomBy = _useState90[1];
+  var _useState91 = useState(null),
+    _useState92 = _slicedToArray(_useState91, 2),
+    cdNum = _useState92[0],
+    setCdNum = _useState92[1];
+  var _useState93 = useState(0),
+    _useState94 = _slicedToArray(_useState93, 2),
+    waitTick = _useState94[0],
+    setWaitTick = _useState94[1];
   var mpRef = useRef({
     on: false,
     isHost: false,
@@ -3540,8 +3552,15 @@ function MinesGame() {
       startAt: 0,
       phase: 'waiting',
       itemsAllow: st.allowItems !== false,
-      itemDelay: itemDelayS
-    };
+      itemDelay: itemDelayS,
+      hintOn: typeof st.hintOn === 'boolean' ? st.hintOn : sess.mode === 'coop'
+    }; // v1.85.0 提示政策（附加欄位、舊房主依模式預設）
+    setHintPolicyOn(mpRef.current.hintOn);
+    hintPolicyRef.current = mpRef.current.hintOn;
+    hintRef.current = null;
+    setHintVer(function (v) {
+      return v + 1;
+    });
     setMpOn(true);
     setMpPhase('waiting');
     waitSinceRef.current = Date.now();
@@ -3642,9 +3661,104 @@ function MinesGame() {
   // ---------- 平台底部列（PlatBar）：挖開/插旗模式切換（與遊戲內切換鈕同步） ----------
   var platBarRef = useRef(null);
   var platBarCfgRef = useRef(null);
+  // v1.85.0 確定步推理（只讀已開數字與旗、不讀 layout 雷位）：數字約束剩餘雷數=0 → 鄰格確定安全；
+  // 子集約束差=0 → 差集確定安全；全盤剩餘雷數=0 → 未開格確定安全。矛盾（旗多於數字等）或無確定安全格 → null。
+  // 問號干擾遮住的數字不拿來推理（不繞過干擾）。只指出安全格、不自動開。
+  function findMinesHint(wIn, hIn, cellsIn, numsIn, totalIn) {
+    var w = wIn || spec.w,
+      h = hIn || spec.h;
+    var cs = cellsIn || cells,
+      ns = numsIn || nums;
+    var total = totalIn != null ? totalIn : spec.mines;
+    if (!cs || !ns || cs.length !== w * h) return null;
+    var now = Date.now();
+    var cons = [],
+      hidden = [],
+      flagCnt = 0;
+    for (var i = 0; i < w * h; i++) {
+      if (cs[i] === 'h') hidden.push(i);else if (cs[i] === 'f' || cs[i] === 'L' || cs[i] === 'x') flagCnt++;else if (cs[i] === 'o') {
+        if (questionFxRef.current && questionFxRef.current[i] > now) continue; // 被問號遮住：玩家看不到就不推理
+        var x = i % w,
+          y = i / w | 0,
+          unk = [],
+          fl = 0;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          var nx = x + dx,
+            ny = y + dy;
+          if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+          var j = ny * w + nx;
+          if (cs[j] === 'h') unk.push(j);else if (cs[j] === 'f' || cs[j] === 'L' || cs[j] === 'x') fl++;
+        }
+        var rem = (ns[i] || 0) - fl;
+        if (rem < 0 || rem > unk.length) return null; // 旗插錯/盤面矛盾
+        if (unk.length) cons.push({
+          unk: unk,
+          rem: rem
+        });
+      }
+    }
+    var remMines = total - flagCnt;
+    if (remMines < 0 || remMines > hidden.length) return null;
+    for (var a = 0; a < cons.length; a++) if (cons[a].rem === 0) return {
+      idx: cons[a].unk[0],
+      text: '高亮格確定安全，可以挖'
+    };
+    for (var a2 = 0; a2 < cons.length; a2++) for (var b2 = 0; b2 < cons.length; b2++) {
+      if (a2 === b2) continue;
+      var A = cons[a2],
+        B = cons[b2];
+      if (A.unk.length >= B.unk.length) continue;
+      var inA = {};
+      A.unk.forEach(function (j) {
+        inA[j] = 1;
+      });
+      if (!A.unk.every(function (j) {
+        return B.unk.indexOf(j) >= 0;
+      })) continue;
+      var diff = B.unk.filter(function (j) {
+        return !inA[j];
+      });
+      if (diff.length && B.rem - A.rem === 0) return {
+        idx: diff[0],
+        text: '高亮格確定安全，可以挖'
+      };
+      if (B.rem - A.rem < 0 || B.rem - A.rem > diff.length) return null;
+    }
+    if (remMines === 0 && hidden.length) return {
+      idx: hidden[0],
+      text: '雷都標完了，高亮格確定安全'
+    };
+    return null;
+  }
+  function hintKeyNow() {
+    return 'mines-' + (mpRef.current.on && mpRef.current.code || 'solo') + '-' + (mpRef.current.on && mpRef.current.startAt || startedAtRef.current || curSeed || 'pre');
+  }
+  function hintEnsure() {
+    if (typeof window !== 'undefined' && window.PlatHint) hintRef.current = window.PlatHint.ensure(hintRef.current, hintKeyNow());
+    return hintRef.current;
+  }
+  function hintEnabledNow() {
+    if (screen !== 'game' || dailyDate) return false;
+    if (mpRef.current.on) return mpPhase === 'playing' && !myOutcome && !iAmSpec() && hintPolicyOn;
+    return status === 'ready' || status === 'playing';
+  }
+  function onHintPress() {
+    if (typeof window === 'undefined' || !window.PlatHint || !hintEnabledNow()) return;
+    hintEnsure();
+    window.PlatHint.use(hintRef.current, function () {
+      return findMinesHint();
+    });
+    setHintVer(function (v) {
+      return v + 1;
+    });
+  }
   platBarCfgRef.current = {
     accent: ACCENT,
-    onAction: function onAction(name) {
+    onAction: function onAction(name, payload) {
+      if (name === 'hint') {
+        onHintPress();
+      }
       if (name === 'mode-press') {
         setInputMode(function (m) {
           return m === 'dig' ? 'flag' : m === 'flag' ? 'draw' : 'dig';
@@ -3748,7 +3862,8 @@ function MinesGame() {
       inputMode: 'num',
       showDraw: inputMode === 'draw',
       drawTool: drawTool,
-      showHostClear: !!(mpOn && mpRef.current.mode === 'coop' && mpRef.current.isHost)
+      showHostClear: !!(mpOn && mpRef.current.mode === 'coop' && mpRef.current.isHost),
+      hint: hintEnabledNow() && typeof window !== 'undefined' && window.PlatHint ? window.PlatHint.barState(hintEnsure(), true) : null
     });
   });
 
@@ -4291,7 +4406,10 @@ function MinesGame() {
           },
           players: playersRef.current,
           god: godRef.current,
-          "final": finalRef.current
+          "final": finalRef.current,
+          hint: typeof window !== 'undefined' && window.PlatHint ? window.PlatHint.debug(hintRef.current) : null,
+          hintPolicyOn: hintPolicyRef.current,
+          hintFind: findMinesHint
         });
       }
     };
@@ -4385,9 +4503,21 @@ function MinesGame() {
     } else {
       bg = 'linear-gradient(145deg,#fdba74,#fb923c)';
     }
+    var isHintCell = !!(hintRef.current && hintRef.current.hl && hintRef.current.hl.idx === i && st === 'h'); // v1.85.0 提示高亮（只在本機）
+    if (isHintCell) {
+      bg = '#fde68a';
+      extra = Object.assign({}, extra, {
+        boxShadow: 'inset 0 0 0 3px #f59e0b'
+      });
+      if (!content) {
+        content = '✓';
+        color = '#b45309';
+      }
+    }
     return /*#__PURE__*/React.createElement("button", {
       key: i,
       "data-cell": i,
+      "data-hint": isHintCell ? '1' : undefined,
       className: "mine-cell flex items-center justify-center font-black rounded-[4px] border border-[#1e293b]/25",
       style: Object.assign({
         width: zCellPx,

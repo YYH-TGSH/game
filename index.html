@@ -2721,6 +2721,11 @@ body.plat-room-on[data-view="mines"] {
                 <div id="t-cards" class="flex flex-col gap-1.5"></div>
                 <div class="text-xs text-slate-400 font-bold">每關規格預設跟隨下方四款設定，也可在卡片上逐關改（錦標賽以時間結束，不使用「去第幾名」）。</div>
                 <div class="room-subcard">
+                  <div class="font-black text-slate-700">道具／提示政策</div>
+                  <label class="flex items-center justify-between"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="4"/><path d="M6 14v7h12v-7M12 10v11M12 10a3 3 0 1 1 3-3c0 2-3 3-3 3zM12 10a3 3 0 1 0-3-3c0 2 3 3 3 3z"/></svg> 道具 <input type="checkbox" id="t-items" data-policy="items" class="w-5 h-5 accent-amber-500" checked></label>
+                  <label class="flex items-center justify-between"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.5 18h5M10.2 21h3.6"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.6.5-1 1.2-1.1 2.2h-5c-.1-1-.5-1.7-1.1-2.2A6 6 0 0 1 12 3z"/><path d="M12 6.5v3M9.8 8l1.4 1.4M14.2 8l-1.4 1.4"/></svg> 提示（每人每局 5 次） <input type="checkbox" id="t-hint" data-policy="hint" class="w-5 h-5 accent-amber-500"></label>
+                </div>
+                <div class="room-subcard">
                   <div class="font-black text-slate-700"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 7 20M17 4l-2 16M4 9h17M3 15h17"/></svg> 數獨大亂鬥設定</div>
                   <label class="flex items-center gap-2">尺寸
                     <select id="ts-size" class="flex-1 bg-white border-2 border-slate-800 rounded-lg px-2 py-1 font-black text-slate-800">
@@ -2767,7 +2772,7 @@ body.plat-room-on[data-view="mines"] {
                       <option value="custom">自訂盤面（用對局設定的自訂值）</option>
                     </select>
                   </label>
-                  <div class="text-xs text-slate-400 font-bold">純競速（無道具）：最快排完的人贏，踩到雷出局照當時進度排名。</div>
+                  <div class="text-xs text-slate-400 font-bold">競速：最快排完的人贏，踩到雷出局照當時進度排名。道具跟隨上方政策與對局設定。</div>
                 </div>
                 <div class="room-subcard">
                   <div class="font-black text-slate-700"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.5 18h5M10.2 21h3.6"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.6.5-1 1.2-1.1 2.2h-5c-.1-1-.5-1.7-1.1-2.2A6 6 0 0 1 12 3z"/><path d="M12 6.5v3M9.8 8l1.4 1.4M14.2 8l-1.4 1.4"/></svg> 美術燈競速設定</div>
@@ -2778,7 +2783,7 @@ body.plat-room-on[data-view="mines"] {
                       <option value="12">12×12・大</option>
                     </select>
                   </label>
-                  <div class="text-xs text-slate-400 font-bold">競速（道具固定開、延遲 60 秒）：最快點亮全盤的人贏。</div>
+                  <div class="text-xs text-slate-400 font-bold">競速：最快點亮全盤的人贏。道具跟隨上方政策與對局設定。</div>
                 </div>
                 <label class="flex items-center gap-2">每局時間
                   <select id="t-secs" class="flex-1 bg-white border-2 border-slate-800 rounded-lg px-2 py-1.5 font-black text-slate-800">
@@ -4197,15 +4202,27 @@ function SudokuGame() {
     _useState16 = _slicedToArray(_useState15, 2),
     ghostHints = _useState16[0],
     setGhostHints = _useState16[1];
-  var _useState17 = useState(false),
+  // v1.85.0 提示政策：次數/冷卻由殼 PlatHint 持有（每局每人 5 次、冷卻 20 秒）；高亮只在本機、不同步
+  var _useState17 = useState(0),
     _useState18 = _slicedToArray(_useState17, 2),
-    isBrawlMode = _useState18[0],
-    setIsBrawlMode = _useState18[1];
-  var _useState19 = useState([]),
+    hintVer = _useState18[0],
+    setHintVer = _useState18[1];
+  var hintRef = useRef(null);
+  var _useState19 = useState(true),
     _useState20 = _slicedToArray(_useState19, 2),
-    brawlWinners = _useState20[0],
-    setBrawlWinners = _useState20[1];
-  var _useState21 = useState({
+    hintPolicyOn = _useState20[0],
+    setHintPolicyOn = _useState20[1]; // 多人由房主政策帶入（enter）；單人恆開、每日恆關
+  var hintPolicyRef = useRef(true);
+  hintPolicyRef.current = hintPolicyOn;
+  var _useState21 = useState(false),
+    _useState22 = _slicedToArray(_useState21, 2),
+    isBrawlMode = _useState22[0],
+    setIsBrawlMode = _useState22[1];
+  var _useState23 = useState([]),
+    _useState24 = _slicedToArray(_useState23, 2),
+    brawlWinners = _useState24[0],
+    setBrawlWinners = _useState24[1];
+  var _useState25 = useState({
       winnersCount: 3,
       allowQuickFill: false,
       allowTraversal: false,
@@ -4217,55 +4234,55 @@ function SudokuGame() {
       allowWeapons: true,
       weaponStartTime: 60
     }),
-    _useState22 = _slicedToArray(_useState21, 2),
-    brawlSettings = _useState22[0],
-    setBrawlSettings = _useState22[1];
-  var _useState23 = useState(false),
-    _useState24 = _slicedToArray(_useState23, 2),
-    showBrawlSettings = _useState24[0],
-    setShowBrawlSettings = _useState24[1];
-  var _useState25 = useState(null),
     _useState26 = _slicedToArray(_useState25, 2),
-    winner = _useState26[0],
-    setWinner = _useState26[1];
+    brawlSettings = _useState26[0],
+    setBrawlSettings = _useState26[1];
+  var _useState27 = useState(false),
+    _useState28 = _slicedToArray(_useState27, 2),
+    showBrawlSettings = _useState28[0],
+    setShowBrawlSettings = _useState28[1];
+  var _useState29 = useState(null),
+    _useState30 = _slicedToArray(_useState29, 2),
+    winner = _useState30[0],
+    setWinner = _useState30[1];
   var isWinnerDeclaredRef = useRef(false);
   var lastWinInfoRef = useRef(null); // 最近一次完賽資訊（GHOST_I_WON 補送用）
   var winResentRef = useRef(0);
-  var _useState27 = useState('playing'),
-    _useState28 = _slicedToArray(_useState27, 2),
-    matchPhase = _useState28[0],
-    setMatchPhase = _useState28[1];
-  var _useState29 = useState(null),
-    _useState30 = _slicedToArray(_useState29, 2),
-    countdownTarget = _useState30[0],
-    setCountdownTarget = _useState30[1];
-  var _useState31 = useState(null),
+  var _useState31 = useState('playing'),
     _useState32 = _slicedToArray(_useState31, 2),
-    countdownValue = _useState32[0],
-    setCountdownValue = _useState32[1];
-  var _useState33 = useState(false),
+    matchPhase = _useState32[0],
+    setMatchPhase = _useState32[1];
+  var _useState33 = useState(null),
     _useState34 = _slicedToArray(_useState33, 2),
-    isSpectator = _useState34[0],
-    setIsSpectator = _useState34[1];
-  var _useState35 = useState([]),
+    countdownTarget = _useState34[0],
+    setCountdownTarget = _useState34[1];
+  var _useState35 = useState(null),
     _useState36 = _slicedToArray(_useState35, 2),
-    strokes = _useState36[0],
-    setStrokes = _useState36[1];
-  var _useState37 = useState([]),
+    countdownValue = _useState36[0],
+    setCountdownValue = _useState36[1];
+  var _useState37 = useState(false),
     _useState38 = _slicedToArray(_useState37, 2),
-    history = _useState38[0],
-    setHistory = _useState38[1];
+    isSpectator = _useState38[0],
+    setIsSpectator = _useState38[1];
   var _useState39 = useState([]),
     _useState40 = _slicedToArray(_useState39, 2),
-    future = _useState40[0],
-    setFuture = _useState40[1]; // redo 堆疊（v1.75.0，比照美術燈）
+    strokes = _useState40[0],
+    setStrokes = _useState40[1];
+  var _useState41 = useState([]),
+    _useState42 = _slicedToArray(_useState41, 2),
+    history = _useState42[0],
+    setHistory = _useState42[1];
+  var _useState43 = useState([]),
+    _useState44 = _slicedToArray(_useState43, 2),
+    future = _useState44[0],
+    setFuture = _useState44[1]; // redo 堆疊（v1.75.0，比照美術燈）
   var coopHistRef = useRef([]); // 合作模式專用歷史：只記自己的動作（逐格 prev/next 群組），undo 只撤自己的（比照美術燈合作語意）
   var coopFutureRef = useRef([]);
   var coopApplyingRef = useRef(false); // 自己 undo/redo 套用中：syncState diff hook 不重記
-  var _useState41 = useState(0),
-    _useState42 = _slicedToArray(_useState41, 2),
-    coopHistLen = _useState42[0],
-    setCoopHistLen = _useState42[1];
+  var _useState45 = useState(0),
+    _useState46 = _slicedToArray(_useState45, 2),
+    coopHistLen = _useState46[0],
+    setCoopHistLen = _useState46[1];
   var dbgRef = useRef({
     hist: 0,
     future: 0,
@@ -4273,79 +4290,79 @@ function SudokuGame() {
     isWon: false,
     isSpectator: false
   }); // debug 鏡像：hooks 以 [] 註冊、閉包凍結，state 一律經 ref 讀（v1.75.0 套件抓到）
-  var _useState43 = useState(0),
-    _useState44 = _slicedToArray(_useState43, 2),
-    coopFutureLen = _useState44[0],
-    setCoopFutureLen = _useState44[1];
-  var _useState45 = useState(false),
-    _useState46 = _slicedToArray(_useState45, 2),
-    isWon = _useState46[0],
-    setIsWon = _useState46[1];
-  var _useState47 = useState(false),
+  var _useState47 = useState(0),
     _useState48 = _slicedToArray(_useState47, 2),
-    hideVictoryModal = _useState48[0],
-    setHideVictoryModal = _useState48[1];
-  var resultsDismissRef = useRef(null); // PlatResults 關閉標記（記 matchPhase：同 phase 內關了不再彈，phase 變了——如結算——再彈）
+    coopFutureLen = _useState48[0],
+    setCoopFutureLen = _useState48[1];
   var _useState49 = useState(false),
     _useState50 = _slicedToArray(_useState49, 2),
-    resultsDismissedUi = _useState50[0],
-    setResultsDismissedUi = _useState50[1]; // 結果卡被「看盤面」關掉後，畫面留一顆🏆結果鈕可隨時叫回
+    isWon = _useState50[0],
+    setIsWon = _useState50[1];
   var _useState51 = useState(false),
     _useState52 = _slicedToArray(_useState51, 2),
-    leaveArm = _useState52[0],
-    setLeaveArm = _useState52[1]; // 結果卡「離開」兩段確認（防誤按就拆連線退場、結果再也叫不回）
-  var leaveArmTimerRef = useRef(null);
-  var _useState53 = useState(""),
+    hideVictoryModal = _useState52[0],
+    setHideVictoryModal = _useState52[1];
+  var resultsDismissRef = useRef(null); // PlatResults 關閉標記（記 matchPhase：同 phase 內關了不再彈，phase 變了——如結算——再彈）
+  var _useState53 = useState(false),
     _useState54 = _slicedToArray(_useState53, 2),
-    toastMsg = _useState54[0],
-    setToastMsg = _useState54[1];
-  var _useState55 = useState(Date.now()),
+    resultsDismissedUi = _useState54[0],
+    setResultsDismissedUi = _useState54[1]; // 結果卡被「看盤面」關掉後，畫面留一顆🏆結果鈕可隨時叫回
+  var _useState55 = useState(false),
     _useState56 = _slicedToArray(_useState55, 2),
-    startTime = _useState56[0],
-    setStartTime = _useState56[1];
-  var _useState57 = useState(null),
+    leaveArm = _useState56[0],
+    setLeaveArm = _useState56[1]; // 結果卡「離開」兩段確認（防誤按就拆連線退場、結果再也叫不回）
+  var leaveArmTimerRef = useRef(null);
+  var _useState57 = useState(""),
     _useState58 = _slicedToArray(_useState57, 2),
-    endTime = _useState58[0],
-    setEndTime = _useState58[1];
-  var _useState59 = useState(null),
+    toastMsg = _useState58[0],
+    setToastMsg = _useState58[1];
+  var _useState59 = useState(Date.now()),
     _useState60 = _slicedToArray(_useState59, 2),
-    matchStartTime = _useState60[0],
-    setMatchStartTime = _useState60[1];
-  var _useState61 = useState(1),
+    startTime = _useState60[0],
+    setStartTime = _useState60[1];
+  var _useState61 = useState(null),
     _useState62 = _slicedToArray(_useState61, 2),
-    zoomLevel = _useState62[0],
-    setZoomLevel = _useState62[1];
-  var _useState63 = useState(false),
+    endTime = _useState62[0],
+    setEndTime = _useState62[1];
+  var _useState63 = useState(null),
     _useState64 = _slicedToArray(_useState63, 2),
-    showSaveModal = _useState64[0],
-    setShowSaveModal = _useState64[1];
-  var _useState65 = useState(""),
+    matchStartTime = _useState64[0],
+    setMatchStartTime = _useState64[1];
+  var _useState65 = useState(1),
     _useState66 = _slicedToArray(_useState65, 2),
-    saveCode = _useState66[0],
-    setSaveCode = _useState66[1];
-  var _useState67 = useState(0),
+    zoomLevel = _useState66[0],
+    setZoomLevel = _useState66[1];
+  var _useState67 = useState(false),
     _useState68 = _slicedToArray(_useState67, 2),
-    interactionMode = _useState68[0],
-    setInteractionMode = _useState68[1];
-  var _useState69 = useState('pen'),
+    showSaveModal = _useState68[0],
+    setShowSaveModal = _useState68[1];
+  var _useState69 = useState(""),
     _useState70 = _slicedToArray(_useState69, 2),
-    drawSubMode = _useState70[0],
-    setDrawSubMode = _useState70[1];
-  var _useState71 = useState(null),
+    saveCode = _useState70[0],
+    setSaveCode = _useState70[1];
+  var _useState71 = useState(0),
     _useState72 = _slicedToArray(_useState71, 2),
-    selectedChar = _useState72[0],
-    setSelectedChar = _useState72[1];
-  // 輸入方式：'num' 數字先行（先點數字再點格子）｜'cell' 格子先行（先點格子再點數字）— 玩家可切換、記住選擇
-  var _useState73 = useState(function () {
-      return platSave().getStr('sudoku_input_mode', '') === 'cell' ? 'cell' : 'num';
-    }),
+    interactionMode = _useState72[0],
+    setInteractionMode = _useState72[1];
+  var _useState73 = useState('pen'),
     _useState74 = _slicedToArray(_useState73, 2),
-    inputMode = _useState74[0],
-    setInputMode = _useState74[1];
+    drawSubMode = _useState74[0],
+    setDrawSubMode = _useState74[1];
   var _useState75 = useState(null),
     _useState76 = _slicedToArray(_useState75, 2),
-    selectedCellId = _useState76[0],
-    setSelectedCellId = _useState76[1];
+    selectedChar = _useState76[0],
+    setSelectedChar = _useState76[1];
+  // 輸入方式：'num' 數字先行（先點數字再點格子）｜'cell' 格子先行（先點格子再點數字）— 玩家可切換、記住選擇
+  var _useState77 = useState(function () {
+      return platSave().getStr('sudoku_input_mode', '') === 'cell' ? 'cell' : 'num';
+    }),
+    _useState78 = _slicedToArray(_useState77, 2),
+    inputMode = _useState78[0],
+    setInputMode = _useState78[1];
+  var _useState79 = useState(null),
+    _useState80 = _slicedToArray(_useState79, 2),
+    selectedCellId = _useState80[0],
+    setSelectedCellId = _useState80[1];
   useEffect(function () {
     platSave().setStr('sudoku_input_mode', inputMode);
   }, [inputMode]);
@@ -4363,27 +4380,27 @@ function SudokuGame() {
     if (typeof window !== 'undefined' && window.PlatTopCard) window.PlatTopCard.setRulesOpen(false);
   };
   var platHomeRef = useRef(null);
-  var _useState77 = useState(false),
-    _useState78 = _slicedToArray(_useState77, 2),
-    platHomeMounted = _useState78[0],
-    setPlatHomeMounted = _useState78[1];
-  var _useState79 = useState(true),
-    _useState80 = _slicedToArray(_useState79, 2),
-    rulesOpenUi = _useState80[0],
-    setRulesOpenUi = _useState80[1]; // 規則開合的 React 鏡像（僅供對局說明列 {!rulesOpenUi 隱藏} 用；真值在殼 PlatTopCard，PTC update effect 每 render 同步）
-  var platFrameRef = useRef(null);
-  var _useState81 = useState(null),
+  var _useState81 = useState(false),
     _useState82 = _slicedToArray(_useState81, 2),
-    frameBody = _useState82[0],
-    setFrameBody = _useState82[1];
-  var _useState83 = useState(null),
+    platHomeMounted = _useState82[0],
+    setPlatHomeMounted = _useState82[1];
+  var _useState83 = useState(true),
     _useState84 = _slicedToArray(_useState83, 2),
-    ptcSlot = _useState84[0],
-    setPtcSlot = _useState84[1];
-  var _useState85 = useState(0),
+    rulesOpenUi = _useState84[0],
+    setRulesOpenUi = _useState84[1]; // 規則開合的 React 鏡像（僅供對局說明列 {!rulesOpenUi 隱藏} 用；真值在殼 PlatTopCard，PTC update effect 每 render 同步）
+  var platFrameRef = useRef(null);
+  var _useState85 = useState(null),
     _useState86 = _slicedToArray(_useState85, 2),
-    ptcTick = _useState86[0],
-    setPtcTick = _useState86[1]; // 頂欄計時字 1 秒跳字（取代 GameTimer 元件自帶 interval）
+    frameBody = _useState86[0],
+    setFrameBody = _useState86[1];
+  var _useState87 = useState(null),
+    _useState88 = _slicedToArray(_useState87, 2),
+    ptcSlot = _useState88[0],
+    setPtcSlot = _useState88[1];
+  var _useState89 = useState(0),
+    _useState90 = _slicedToArray(_useState89, 2),
+    ptcTick = _useState90[0],
+    setPtcTick = _useState90[1]; // 頂欄計時字 1 秒跳字（取代 GameTimer 元件自帶 interval）
   useEffect(function () {
     if (screen !== 'game') return;
     var t = setInterval(function () {
@@ -4396,18 +4413,18 @@ function SudokuGame() {
     };
   }, [screen]);
   // 靜音偏好（與全域音效引擎同步，同數橋）
-  var _useState87 = useState(function () {
+  var _useState91 = useState(function () {
       return platAudio().isMuted();
     }),
-    _useState88 = _slicedToArray(_useState87, 2),
-    muted = _useState88[0],
-    setMuted = _useState88[1]; // 靜音統一殼級 plat_muted（PlatAudio，v1.64.0）
+    _useState92 = _slicedToArray(_useState91, 2),
+    muted = _useState92[0],
+    setMuted = _useState92[1]; // 靜音統一殼級 plat_muted（PlatAudio，v1.64.0）
 
   // 平台 dock 按鈕（💬/🎥/🎤/🔈）：平台模式＋連線中時畫進自己的底部列，與遊戲按鈕同排同款
-  var _useState89 = useState(0),
-    _useState90 = _slicedToArray(_useState89, 2),
-    dockTick = _useState90[0],
-    setDockTick = _useState90[1];
+  var _useState93 = useState(0),
+    _useState94 = _slicedToArray(_useState93, 2),
+    dockTick = _useState94[0],
+    setDockTick = _useState94[1];
   useEffect(function () {
     if (window.PlatDock) return window.PlatDock.subscribe(function () {
       return setDockTick(function (t) {
@@ -4460,44 +4477,44 @@ function SudokuGame() {
   };
 
   // 禮物與反擊機制 (盤面直接覆蓋)
-  var _useState91 = useState({}),
-    _useState92 = _slicedToArray(_useState91, 2),
-    unopenedGifts = _useState92[0],
-    setUnopenedGifts = _useState92[1];
-  var _useState93 = useState(initialDataRef.current.sizeDef.chars),
-    _useState94 = _slicedToArray(_useState93, 2),
-    keyMapping = _useState94[0],
-    setKeyMapping = _useState94[1];
-  var _useState95 = useState([]),
+  var _useState95 = useState({}),
     _useState96 = _slicedToArray(_useState95, 2),
-    flippedKeys = _useState96[0],
-    setFlippedKeys = _useState96[1];
-  var _useState97 = useState([]),
+    unopenedGifts = _useState96[0],
+    setUnopenedGifts = _useState96[1];
+  var _useState97 = useState(initialDataRef.current.sizeDef.chars),
     _useState98 = _slicedToArray(_useState97, 2),
-    flares = _useState98[0],
-    setFlares = _useState98[1];
-
-  // === 道具系統：水球霧化 + 格子清除 ===
+    keyMapping = _useState98[0],
+    setKeyMapping = _useState98[1];
   var _useState99 = useState([]),
     _useState100 = _slicedToArray(_useState99, 2),
-    myWeapons = _useState100[0],
-    setMyWeapons = _useState100[1]; // ['balloon','eraser',...]
-  var _useState101 = useState({}),
+    flippedKeys = _useState100[0],
+    setFlippedKeys = _useState100[1];
+  var _useState101 = useState([]),
     _useState102 = _slicedToArray(_useState101, 2),
-    foggedBoxes = _useState102[0],
-    setFoggedBoxes = _useState102[1]; // { boxId: expiryTimestamp }
-  var _useState103 = useState({}),
+    flares = _useState102[0],
+    setFlares = _useState102[1];
+
+  // === 道具系統：水球霧化 + 格子清除 ===
+  var _useState103 = useState([]),
     _useState104 = _slicedToArray(_useState103, 2),
-    erasingCells = _useState104[0],
-    setErasingCells = _useState104[1]; // { cellId: { value, timestamp } }
-  var _useState105 = useState('my'),
+    myWeapons = _useState104[0],
+    setMyWeapons = _useState104[1]; // ['balloon','eraser',...]
+  var _useState105 = useState({}),
     _useState106 = _slicedToArray(_useState105, 2),
-    finishViewMode = _useState106[0],
-    setFinishViewMode = _useState106[1]; // 'my' | 'god'
-  var _useState107 = useState(null),
+    foggedBoxes = _useState106[0],
+    setFoggedBoxes = _useState106[1]; // { boxId: expiryTimestamp }
+  var _useState107 = useState({}),
     _useState108 = _slicedToArray(_useState107, 2),
-    godUid = _useState108[0],
-    setGodUid = _useState108[1]; // 上帝視角正在看的選手（v1.44 Q5：觀戰改單盤＋選手切換，比照數橋/地雷）
+    erasingCells = _useState108[0],
+    setErasingCells = _useState108[1]; // { cellId: { value, timestamp } }
+  var _useState109 = useState('my'),
+    _useState110 = _slicedToArray(_useState109, 2),
+    finishViewMode = _useState110[0],
+    setFinishViewMode = _useState110[1]; // 'my' | 'god'
+  var _useState111 = useState(null),
+    _useState112 = _slicedToArray(_useState111, 2),
+    godUid = _useState112[0],
+    setGodUid = _useState112[1]; // 上帝視角正在看的選手（v1.44 Q5：觀戰改單盤＋選手切換，比照數橋/地雷）
   var lastMilestoneRef = useRef(0); // 已跨越的 5% 里程碑數量（0~19，逐格補報不跳過）
   var giftCreditRef = useRef(0); // 禮物計量額度：每完成一個行/列/宮/數字 +0.5，湊滿 1 才送出
 
@@ -4506,49 +4523,49 @@ function SudokuGame() {
   var scrambledCharsRef = useRef(new Set());
   var modeIcons = ['🖋️', '✏️', '🖌️'];
   var modeTitles = ['填答模式', '草稿模式', '畫筆作記號'];
-  var _useState109 = useState(3),
-    _useState110 = _slicedToArray(_useState109, 2),
-    zoomModeIdx = _useState110[0],
-    setZoomModeIdx = _useState110[1];
-  var _useState111 = useState({
+  var _useState113 = useState(3),
+    _useState114 = _slicedToArray(_useState113, 2),
+    zoomModeIdx = _useState114[0],
+    setZoomModeIdx = _useState114[1];
+  var _useState115 = useState({
       value: 1.0,
       visible: false
     }),
-    _useState112 = _slicedToArray(_useState111, 2),
-    zoomIndicator = _useState112[0],
-    setZoomIndicator = _useState112[1];
+    _useState116 = _slicedToArray(_useState115, 2),
+    zoomIndicator = _useState116[0],
+    setZoomIndicator = _useState116[1];
   var zoomIndicatorTimer = useRef(null);
-  var _useState113 = useState(false),
-    _useState114 = _slicedToArray(_useState113, 2),
-    isClosingModal = _useState114[0],
-    setIsClosingModal = _useState114[1];
+  var _useState117 = useState(false),
+    _useState118 = _slicedToArray(_useState117, 2),
+    isClosingModal = _useState118[0],
+    setIsClosingModal = _useState118[1];
 
   // --- 漂浮選單分身術 (Zoom 與 Mode 獨立系統) ---
-  var _useState115 = useState(false),
-    _useState116 = _slicedToArray(_useState115, 2),
-    zoomMenuOpen = _useState116[0],
-    setZoomMenuOpen = _useState116[1];
-  var _useState117 = useState({
+  var _useState119 = useState(false),
+    _useState120 = _slicedToArray(_useState119, 2),
+    zoomMenuOpen = _useState120[0],
+    setZoomMenuOpen = _useState120[1];
+  var _useState121 = useState({
       x: -1,
       y: -1
     }),
-    _useState118 = _slicedToArray(_useState117, 2),
-    zoomMenuPos = _useState118[0],
-    setZoomMenuPos = _useState118[1];
-  var _useState119 = useState(false),
-    _useState120 = _slicedToArray(_useState119, 2),
-    isDraggingZoom = _useState120[0],
-    setIsDraggingZoom = _useState120[1];
-  var wasZoomDragged = useRef(false);
-  var zoomDragTimer = useRef(null);
-  var _useState121 = useState(false),
     _useState122 = _slicedToArray(_useState121, 2),
-    modeSubOpen = _useState122[0],
-    setModeSubOpen = _useState122[1];
+    zoomMenuPos = _useState122[0],
+    setZoomMenuPos = _useState122[1];
   var _useState123 = useState(false),
     _useState124 = _slicedToArray(_useState123, 2),
-    zoomOpen = _useState124[0],
-    setZoomOpen = _useState124[1];
+    isDraggingZoom = _useState124[0],
+    setIsDraggingZoom = _useState124[1];
+  var wasZoomDragged = useRef(false);
+  var zoomDragTimer = useRef(null);
+  var _useState125 = useState(false),
+    _useState126 = _slicedToArray(_useState125, 2),
+    modeSubOpen = _useState126[0],
+    setModeSubOpen = _useState126[1];
+  var _useState127 = useState(false),
+    _useState128 = _slicedToArray(_useState127, 2),
+    zoomOpen = _useState128[0],
+    setZoomOpen = _useState128[1];
   var advanceInteractionMode = function advanceInteractionMode() {
     var next = (interactionMode + 1) % 3;
     setInteractionMode(next);
@@ -4562,61 +4579,61 @@ function SudokuGame() {
     }
     advanceInteractionMode();
   };
-  var _useState125 = useState({
+  var _useState129 = useState({
       x: -1,
       y: -1
     }),
-    _useState126 = _slicedToArray(_useState125, 2),
-    modeMenuPos = _useState126[0],
-    setModeMenuPos = _useState126[1];
-  var _useState127 = useState(false),
-    _useState128 = _slicedToArray(_useState127, 2),
-    isDraggingMode = _useState128[0],
-    setIsDraggingMode = _useState128[1];
-  var wasModeDragged = useRef(false);
-  var modeDragTimer = useRef(null);
-  var _useState129 = useState(true),
     _useState130 = _slicedToArray(_useState129, 2),
-    menuVertical = _useState130[0],
-    setMenuVertical = _useState130[1]; // 共用排列方向偏好
+    modeMenuPos = _useState130[0],
+    setModeMenuPos = _useState130[1];
   var _useState131 = useState(false),
     _useState132 = _slicedToArray(_useState131, 2),
-    isGenerating = _useState132[0],
-    setIsGenerating = _useState132[1];
-  var _useState133 = useState(""),
+    isDraggingMode = _useState132[0],
+    setIsDraggingMode = _useState132[1];
+  var wasModeDragged = useRef(false);
+  var modeDragTimer = useRef(null);
+  var _useState133 = useState(true),
     _useState134 = _slicedToArray(_useState133, 2),
-    genProgress = _useState134[0],
-    setGenProgress = _useState134[1];
-  var isAutoFillingRef = useRef(false);
-  var _useState135 = useState(null),
+    menuVertical = _useState134[0],
+    setMenuVertical = _useState134[1]; // 共用排列方向偏好
+  var _useState135 = useState(false),
     _useState136 = _slicedToArray(_useState135, 2),
-    colorPickerTarget = _useState136[0],
-    setColorPickerTarget = _useState136[1];
-  var _useState137 = useState([]),
+    isGenerating = _useState136[0],
+    setIsGenerating = _useState136[1];
+  var _useState137 = useState(""),
     _useState138 = _slicedToArray(_useState137, 2),
-    colorSeq = _useState138[0],
-    setColorSeq = _useState138[1];
-  var _useState139 = useState(""),
+    genProgress = _useState138[0],
+    setGenProgress = _useState138[1];
+  var isAutoFillingRef = useRef(false);
+  var _useState139 = useState(null),
     _useState140 = _slicedToArray(_useState139, 2),
-    editName = _useState140[0],
-    setEditName = _useState140[1];
-  var _useState141 = useState(""),
+    colorPickerTarget = _useState140[0],
+    setColorPickerTarget = _useState140[1];
+  var _useState141 = useState([]),
     _useState142 = _slicedToArray(_useState141, 2),
-    roomId = _useState142[0],
-    setRoomId = _useState142[1];
-  var _useState143 = useState(false),
+    colorSeq = _useState142[0],
+    setColorSeq = _useState142[1];
+  var _useState143 = useState(""),
     _useState144 = _slicedToArray(_useState143, 2),
-    isHost = _useState144[0],
-    setIsHost = _useState144[1];
-  var isHostRef = useRef(false);
+    editName = _useState144[0],
+    setEditName = _useState144[1];
   var _useState145 = useState(""),
     _useState146 = _slicedToArray(_useState145, 2),
-    tempRoomId = _useState146[0],
-    setTempRoomId = _useState146[1];
-  var _useState147 = useState(""),
+    roomId = _useState146[0],
+    setRoomId = _useState146[1];
+  var _useState147 = useState(false),
     _useState148 = _slicedToArray(_useState147, 2),
-    tempPlayerName = _useState148[0],
-    setTempPlayerName = _useState148[1];
+    isHost = _useState148[0],
+    setIsHost = _useState148[1];
+  var isHostRef = useRef(false);
+  var _useState149 = useState(""),
+    _useState150 = _slicedToArray(_useState149, 2),
+    tempRoomId = _useState150[0],
+    setTempRoomId = _useState150[1];
+  var _useState151 = useState(""),
+    _useState152 = _slicedToArray(_useState151, 2),
+    tempPlayerName = _useState152[0],
+    setTempPlayerName = _useState152[1];
   // ===== 每日一題（比照數橋） =====
   var dailyTodayStr = function dailyTodayStr() {
     var d = new Date();
@@ -4627,27 +4644,27 @@ function SudokuGame() {
     d.setDate(d.getDate() + delta);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   };
-  var _useState149 = useState(function () {
+  var _useState153 = useState(function () {
       return dailyTodayStr();
     }),
-    _useState150 = _slicedToArray(_useState149, 2),
-    dailyPickDate = _useState150[0],
-    setDailyPickDate = _useState150[1];
-  var _useState151 = useState(null),
-    _useState152 = _slicedToArray(_useState151, 2),
-    dailyDate = _useState152[0],
-    setDailyDate = _useState152[1]; // 進行中的每日題日期（null=非每日模式）
+    _useState154 = _slicedToArray(_useState153, 2),
+    dailyPickDate = _useState154[0],
+    setDailyPickDate = _useState154[1];
+  var _useState155 = useState(null),
+    _useState156 = _slicedToArray(_useState155, 2),
+    dailyDate = _useState156[0],
+    setDailyDate = _useState156[1]; // 進行中的每日題日期（null=非每日模式）
   var dailyRef = useRef(null);
   var dailyRecordedRef = useRef(false);
-  var _useState153 = useState(function () {
+  var _useState157 = useState(function () {
       return platSave().read('sudoku_daily_records', {
         fallback: {}
       });
     }),
-    _useState154 = _slicedToArray(_useState153, 2),
-    dailyRecords = _useState154[0],
-    setDailyRecords = _useState154[1];
-  var _useState155 = useState(function () {
+    _useState158 = _slicedToArray(_useState157, 2),
+    dailyRecords = _useState158[0],
+    setDailyRecords = _useState158[1];
+  var _useState159 = useState(function () {
       return platSave().read('sudoku_daily_streak', {
         fallback: {
           count: 0,
@@ -4655,10 +4672,10 @@ function SudokuGame() {
         }
       });
     }),
-    _useState156 = _slicedToArray(_useState155, 2),
-    dailyStreak = _useState156[0],
-    setDailyStreak = _useState156[1];
-  var _useState157 = useState([{
+    _useState160 = _slicedToArray(_useState159, 2),
+    dailyStreak = _useState160[0],
+    setDailyStreak = _useState160[1];
+  var _useState161 = useState([{
       id: myId,
       name: "單機玩家",
       isHost: true,
@@ -4666,41 +4683,41 @@ function SudokuGame() {
       isReady: false,
       isSpectator: false
     }]),
-    _useState158 = _slicedToArray(_useState157, 2),
-    playersList = _useState158[0],
-    setPlayersList = _useState158[1];
-  var _useState159 = useState(false),
-    _useState160 = _slicedToArray(_useState159, 2),
-    isConnecting = _useState160[0],
-    setIsConnecting = _useState160[1];
-  var _useState161 = useState(""),
     _useState162 = _slicedToArray(_useState161, 2),
-    connectionStatus = _useState162[0],
-    setConnectionStatus = _useState162[1];
+    playersList = _useState162[0],
+    setPlayersList = _useState162[1];
   var _useState163 = useState(false),
     _useState164 = _slicedToArray(_useState163, 2),
-    showCancelButton = _useState164[0],
-    setShowCancelButton = _useState164[1];
-  var _useState165 = useState(true),
+    isConnecting = _useState164[0],
+    setIsConnecting = _useState164[1];
+  var _useState165 = useState(""),
     _useState166 = _slicedToArray(_useState165, 2),
-    showOtherCursors = _useState166[0],
-    setShowOtherCursors = _useState166[1];
-  var _useState167 = useState(true),
+    connectionStatus = _useState166[0],
+    setConnectionStatus = _useState166[1];
+  var _useState167 = useState(false),
     _useState168 = _slicedToArray(_useState167, 2),
-    showGhostProgress = _useState168[0],
-    setShowGhostProgress = _useState168[1];
-  var _useState169 = useState({}),
+    showCancelButton = _useState168[0],
+    setShowCancelButton = _useState168[1];
+  var _useState169 = useState(true),
     _useState170 = _slicedToArray(_useState169, 2),
-    cursors = _useState170[0],
-    setCursors = _useState170[1];
-  var _useState171 = useState([]),
+    showOtherCursors = _useState170[0],
+    setShowOtherCursors = _useState170[1];
+  var _useState171 = useState(true),
     _useState172 = _slicedToArray(_useState171, 2),
-    ripples = _useState172[0],
-    setRipples = _useState172[1];
-  var _useState173 = useState(null),
+    showGhostProgress = _useState172[0],
+    setShowGhostProgress = _useState172[1];
+  var _useState173 = useState({}),
     _useState174 = _slicedToArray(_useState173, 2),
-    pressedCellId = _useState174[0],
-    setPressedCellId = _useState174[1]; // C 類按壓回饋（v1.54.0）：純顯示層覆蓋，不碰選格/輸入/長按邏輯
+    cursors = _useState174[0],
+    setCursors = _useState174[1];
+  var _useState175 = useState([]),
+    _useState176 = _slicedToArray(_useState175, 2),
+    ripples = _useState176[0],
+    setRipples = _useState176[1];
+  var _useState177 = useState(null),
+    _useState178 = _slicedToArray(_useState177, 2),
+    pressedCellId = _useState178[0],
+    setPressedCellId = _useState178[1]; // C 類按壓回饋（v1.54.0）：純顯示層覆蓋，不碰選格/輸入/長按邏輯
 
   var isMultiplayer = engine === 'peerjs';
   var svgRef = useRef(null);
@@ -8604,9 +8621,153 @@ function SudokuGame() {
       return clearInterval(t);
     };
   }, []);
+  // v1.85.0 確定步推理（只讀當前盤面、不讀 solutionGrid 解答鍵）：唯一候選（naked single）→ 行/列/宮唯一位置（hidden single）。
+  // 盤面矛盾（同單位重複、空格零候選）或無確定步 → null（殼顯示「目前無確定步」且不扣次數）。
+  var findSudokuHint = function findSudokuHint(cellsIn, sizeDefIn) {
+    // 預設走 stateRef（debug/舊閉包呼叫時 cSizeDef/activeCells 可能是上一局的）
+    var sd = sizeDefIn || stateRef.current.levelData && stateRef.current.levelData.sizeDef || cSizeDef;
+    var list = cellsIn || (stateRef.current.isBrawlMode ? stateRef.current.localCells : stateRef.current.cells) || activeCells;
+    if (!sd || !list || !list.length) return null;
+    var size = sd.size,
+      chars = sd.chars;
+    var at = {};
+    list.forEach(function (c) {
+      if (c && c.x >= 0 && c.x < size && c.y >= 0 && c.y < size) at[c.y * size + c.x] = c;
+    });
+    var units = [];
+    for (var y = 0; y < size; y++) {
+      var u = [];
+      for (var x = 0; x < size; x++) u.push(y * size + x);
+      units.push(u);
+    }
+    for (var _x7 = 0; _x7 < size; _x7++) {
+      var _u = [];
+      for (var _y = 0; _y < size; _y++) _u.push(_y * size + _x7);
+      units.push(_u);
+    }
+    for (var by = 0; by < size; by += sd.boxH) for (var bx = 0; bx < size; bx += sd.boxW) {
+      var _u2 = [];
+      for (var _y2 = by; _y2 < by + sd.boxH; _y2++) for (var _x8 = bx; _x8 < bx + sd.boxW; _x8++) _u2.push(_y2 * size + _x8);
+      units.push(_u2);
+    }
+    var cand = {};
+    for (var _i4 = 0, _units = units; _i4 < _units.length; _i4++) {
+      var _u3 = _units[_i4];
+      var seen = {};
+      var _iterator8 = _createForOfIteratorHelper(_u3),
+        _step8;
+      try {
+        for (_iterator8.s(); !(_step8 = _iterator8.n()).done;) {
+          var i = _step8.value;
+          var c = at[i];
+          if (c && c.value != null) {
+            if (seen[c.value]) return null;
+            seen[c.value] = 1;
+          }
+        }
+      } catch (err) {
+        _iterator8.e(err);
+      } finally {
+        _iterator8.f();
+      }
+    }
+    var naked = null;
+    var _loop16 = function _loop16() {
+        var c = at[_i5];
+        if (!c || c.value != null) return 0; // continue
+        var used = {};
+        list.forEach(function (o) {
+          if (o && o.value != null && (o.x === c.x || o.y === c.y || Math.floor(o.x / sd.boxW) === Math.floor(c.x / sd.boxW) && Math.floor(o.y / sd.boxH) === Math.floor(c.y / sd.boxH))) used[o.value] = 1;
+        });
+        var cs = chars.filter(function (ch) {
+          return !used[ch];
+        });
+        if (!cs.length) return {
+          v: null
+        }; // 空格零候選＝盤面矛盾
+        cand[_i5] = cs;
+        if (cs.length === 1 && !naked) naked = {
+          cellId: c.id != null ? c.id : _i5,
+          x: c.x,
+          y: c.y,
+          "char": cs[0],
+          text: '高亮格只能填 ' + cs[0]
+        };
+      },
+      _ret2;
+    for (var _i5 = 0; _i5 < size * size; _i5++) {
+      _ret2 = _loop16();
+      if (_ret2 === 0) continue;
+      if (_ret2) return _ret2.v;
+    }
+    if (naked) return naked;
+    for (var _i6 = 0, _units2 = units; _i6 < _units2.length; _i6++) {
+      var _u4 = _units2[_i6];
+      var _iterator9 = _createForOfIteratorHelper(chars),
+        _step9;
+      try {
+        var _loop17 = function _loop17() {
+            var ch = _step9.value;
+            if (_u4.some(function (i) {
+              return at[i] && at[i].value === ch;
+            })) return 0; // continue
+            var spots = _u4.filter(function (i) {
+              return cand[i] && cand[i].indexOf(ch) >= 0;
+            });
+            if (spots.length === 1) {
+              var _c2 = at[spots[0]];
+              return {
+                v: {
+                  cellId: _c2.id != null ? _c2.id : spots[0],
+                  x: _c2.x,
+                  y: _c2.y,
+                  "char": ch,
+                  text: '這一列/行/宮的 ' + ch + ' 只能填高亮格'
+                }
+              };
+            }
+            if (spots.length === 0) return {
+              v: null
+            }; // 某單位某字無處可放＝矛盾
+          },
+          _ret3;
+        for (_iterator9.s(); !(_step9 = _iterator9.n()).done;) {
+          _ret3 = _loop17();
+          if (_ret3 === 0) continue;
+          if (_ret3) return _ret3.v;
+        }
+      } catch (err) {
+        _iterator9.e(err);
+      } finally {
+        _iterator9.f();
+      }
+    }
+    return null;
+  };
+  var hintKeyNow = function hintKeyNow() {
+    return 'sudoku-' + (platSessRef.current && platSessRef.current.code || 'solo') + '-' + (stateRef.current.startTime || startTime);
+  };
+  var hintEnsure = function hintEnsure() {
+    if (typeof window !== 'undefined' && window.PlatHint) hintRef.current = window.PlatHint.ensure(hintRef.current, hintKeyNow());
+    return hintRef.current;
+  };
+  var hintEnabledNow = function hintEnabledNow() {
+    return screen === 'game' && !dailyDate && !isSpectator && !isWon && matchPhase === 'playing' && (!isMultiplayer || hintPolicyOn);
+  };
+  var onHintPress = function onHintPress() {
+    if (typeof window === 'undefined' || !window.PlatHint || !hintEnabledNow()) return;
+    hintEnsure();
+    window.PlatHint.use(hintRef.current, function () {
+      return findSudokuHint();
+    });
+    setHintVer(function (v) {
+      return v + 1;
+    });
+  };
   platBarCfgRef.current = {
     accent: '#ffcc00',
     onAction: function onAction(name, payload) {
+      if (name === 'hint') onHintPress();
       if (name === 'zoom-in') handleZoomIn();else if (name === 'zoom-out') handleZoomOut();else if (name === 'zoom-cycle') handleCycleZoom();else if (name === 'input-set') setInputMode(payload);else if (name === 'mode-press') advanceInteractionMode();else if (name === 'draw-tool') setDrawSubMode(payload);else if (name === 'draw-erase-dbl') clearOwnStrokes();else if (name === 'draw-clear') clearAllStrokes();
     }
   };
@@ -8652,7 +8813,8 @@ function SudokuGame() {
       inputMode: inputMode,
       showDraw: interactionMode === 2,
       drawTool: drawSubMode,
-      showHostClear: !!(isHostRef.current && !isBrawlMode)
+      showHostClear: !!(isHostRef.current && !isBrawlMode),
+      hint: hintEnabledNow() && typeof window !== 'undefined' && window.PlatHint ? window.PlatHint.barState(hintEnsure(), true) : null // v1.85.0 每日/觀戰/對戰預設關＝無提示鈕
     };
     window.PlatBar.update(st);
   });
@@ -9285,14 +9447,14 @@ function SudokuGame() {
   handleRegenerateRandomRef.current = function () {
     return generateAndSync(sizeId, diffId);
   };
-  var _useState175 = useState(false),
-    _useState176 = _slicedToArray(_useState175, 2),
-    platTournLock = _useState176[0],
-    setPlatTournLock = _useState176[1];
-  var _useState177 = useState(false),
-    _useState178 = _slicedToArray(_useState177, 2),
-    platHub = _useState178[0],
-    setPlatHub = _useState178[1]; // v1.11.0：本局由殼房間框架啟動（等待室改在殼端，本遊戲不顯示自己的等待室）
+  var _useState179 = useState(false),
+    _useState180 = _slicedToArray(_useState179, 2),
+    platTournLock = _useState180[0],
+    setPlatTournLock = _useState180[1];
+  var _useState181 = useState(false),
+    _useState182 = _slicedToArray(_useState181, 2),
+    platHub = _useState182[0],
+    setPlatHub = _useState182[1]; // v1.11.0：本局由殼房間框架啟動（等待室改在殼端，本遊戲不顯示自己的等待室）
   var platHubRef = useRef(false);
   var platSessRef = useRef(null); // 殼 launch 的原始 sess（hub 判斷與代表色 sess.color 的來源；exit 時清空）
   var isShellColor = function isShellColor(c) {
@@ -9300,14 +9462,14 @@ function SudokuGame() {
   }; // 殼代表色合法值：20 色之一或彩虹
   var hubStartTimerRef = useRef(null);
   var joinRetryRef = useRef(null); // 來賓 JOIN 重送計時器：JOIN 只送一次時，訊息一掉就永遠進不了局（2026-10-31 卡死案）
-  var _useState179 = useState(null),
-    _useState180 = _slicedToArray(_useState179, 2),
-    tournRoundInfo = _useState180[0],
-    setTournRoundInfo = _useState180[1]; // 錦標賽本局資訊（第幾局/共幾局/加賽/應到人數），每局等待卡顯示與門檻用
+  var _useState183 = useState(null),
+    _useState184 = _slicedToArray(_useState183, 2),
+    tournRoundInfo = _useState184[0],
+    setTournRoundInfo = _useState184[1]; // 錦標賽本局資訊（第幾局/共幾局/加賽/應到人數），每局等待卡顯示與門檻用
   var tournWaitSinceRef = useRef(null); // 本局等待起點（等滿 1 分鐘房主可強制開始）
-  var _useState181 = useState(0),
-    _useState182 = _slicedToArray(_useState181, 2),
-    setTournTick = _useState182[1];
+  var _useState185 = useState(0),
+    _useState186 = _slicedToArray(_useState185, 2),
+    setTournTick = _useState186[1];
   useEffect(function () {
     if (!(platHub && platTournLock)) return;
     var t = setInterval(function () {
@@ -9378,6 +9540,14 @@ function SudokuGame() {
         });
         setPlatTournLock(!!sess.tourn);
         platTournLockRef.current = !!sess.tourn;
+        // v1.85.0 提示政策（房主設定同步全房、附加欄位）：缺欄位（舊房主）依模式預設——合作開、對戰/錦標賽關
+        var hintPol = sess.settings && typeof sess.settings.hintOn === 'boolean' ? sess.settings.hintOn : sess.settings && sess.settings.brawl && typeof sess.settings.brawl.hintOn === 'boolean' ? sess.settings.brawl.hintOn : sess.tourn && typeof sess.tourn.hintOn === 'boolean' ? sess.tourn.hintOn : sess.mode !== 'brawl' && sess.mode !== 'race';
+        setHintPolicyOn(hintPol);
+        hintPolicyRef.current = hintPol;
+        hintRef.current = null;
+        setHintVer(function (v) {
+          return v + 1;
+        }); // 新局提示次數重置（同局回座由 PlatHint key 讀回）
         tournRosterRef.current = sess.tourn && sess.tourn.roster || null;
         setPlatHub(!!sess.hub);
         platHubRef.current = !!sess.hub;
@@ -9489,7 +9659,12 @@ function SudokuGame() {
           players: playersListRef.current,
           isWon: dbgRef.current.isWon,
           isSpectator: dbgRef.current.isSpectator,
-          brawlWinners: stateRef.current.brawlWinners
+          brawlWinners: stateRef.current.brawlWinners,
+          hint: typeof window !== 'undefined' && window.PlatHint ? window.PlatHint.debug(hintRef.current) : null,
+          hintPolicyOn: hintPolicyRef.current,
+          hintFind: function hintFind(cellsIn, sdIn) {
+            return findSudokuHint(cellsIn, sdIn);
+          }
         };
       },
       exit: function exit() {
@@ -9661,20 +9836,20 @@ function SudokuGame() {
         return s.id === stateRef.current.sizeId;
       }) || SIZES[1]).size;
       var maxDim = 0;
-      var _iterator8 = _createForOfIteratorHelper(savedProg.d),
-        _step8;
+      var _iterator10 = _createForOfIteratorHelper(savedProg.d),
+        _step10;
       try {
-        for (_iterator8.s(); !(_step8 = _iterator8.n()).done;) {
-          var c = _step8.value;
+        for (_iterator10.s(); !(_step10 = _iterator10.n()).done;) {
+          var c = _step10.value;
           if (c && typeof c.x === 'number' && typeof c.y === 'number') {
             if (c.x + 1 > maxDim) maxDim = c.x + 1;
             if (c.y + 1 > maxDim) maxDim = c.y + 1;
           }
         }
       } catch (err) {
-        _iterator8.e(err);
+        _iterator10.e(err);
       } finally {
-        _iterator8.f();
+        _iterator10.f();
       }
       if (maxDim !== targetSize) {
         platSave().remove("sudoku_prog_".concat(rId, "_").concat(myId));
@@ -11164,7 +11339,8 @@ function SudokuGame() {
     var isHighlightZone = yellowAllowed && highlightZones.has(cell.id);
     var isFilledWithOther = yellowAllowed && selectedChar !== null && cell.value !== null && cell.value !== selectedChar && interactionMode < 2;
     var fillColor = '#ffffff';
-    if (hasConflict) fillColor = '#fee2e2';else if (inputMode === 'cell' && selectedCellId === cell.id) fillColor = '#dbeafe'; // v1.80.0：選取格走 --plat-akari-soft 淺藍
+    var isHintCell = !!(hintRef.current && hintRef.current.hl && hintRef.current.hl.cellId === cell.id && !cell.value); // v1.85.0 提示高亮（只在本機）
+    if (isHintCell) fillColor = '#fde68a';else if (hasConflict) fillColor = '#fee2e2';else if (inputMode === 'cell' && selectedCellId === cell.id) fillColor = '#dbeafe'; // v1.80.0：選取格走 --plat-akari-soft 淺藍
     else if (isExactMatch) fillColor = '#ffcc00'; // v1.80.0：同值高亮走主題金 --plat-sudoku
     else if (isHighlightZone || isFilledWithOther) fillColor = '#fef3c7';else if (isSpectator && cell.isGiven) fillColor = '#f1f5f9'; // 上帝視角下的題目背景：淺灰色 (v3.10.12)
 
@@ -11267,6 +11443,7 @@ function SudokuGame() {
     return /*#__PURE__*/React.createElement("g", {
       key: "cell-".concat(cell.id),
       id: "cell-".concat(cell.id),
+      "data-hint": hintRef.current && hintRef.current.hl && hintRef.current.hl.cellId === cell.id && !cell.value ? '1' : undefined,
       onClick: function onClick() {
         if (supTrk().shouldSuppressClick(Date.now())) return;
         handleCellClick(cell.id);
@@ -11334,6 +11511,20 @@ function SudokuGame() {
           fill: isRainbow ? undefined : valColor,
           className: "pointer-events-none select-none ".concat(isRainbow ? 'rainbow-fill' : '')
         }, cell.value);
+      }
+      if (hintRef.current && hintRef.current.hl && hintRef.current.hl.cellId === cell.id) {
+        return /*#__PURE__*/React.createElement("text", {
+          "data-hint-char": "1",
+          x: cx + CELL_SIZE / 2,
+          y: cy + CELL_SIZE / 2 + 2,
+          textAnchor: "middle",
+          dominantBaseline: "central",
+          fontSize: CELL_SIZE * 0.6,
+          fontWeight: "900",
+          fill: "#b45309",
+          opacity: "0.55",
+          className: "pointer-events-none select-none"
+        }, hintRef.current.hl["char"]);
       }
       return cell.drafts.map(function (d) {
         var idx = cSizeDef.chars.indexOf(d);
@@ -12692,98 +12883,113 @@ function HashiGame() {
       setAutoMarkOn = _useState38[1];
 
   var chkRef = useRef({ connOn: false, autoMarkOn: true, groupCount: 0, over: [], under: [], done: [] }); // debug 鏡像（boardCheck 在元件後段才算，debug 經 ref 讀）
+  // v1.85.0 提示政策：次數/冷卻由殼 PlatHint 持有（每局每人 5 次、冷卻 20 秒）；高亮只在本機、不同步
 
-  var _useState39 = useState(false),
+  var _useState39 = useState(0),
       _useState40 = _slicedToArray(_useState39, 2),
-      showSaveModal = _useState40[0],
-      setShowSaveModal = _useState40[1];
+      hintVer = _useState40[0],
+      setHintVer = _useState40[1];
 
-  var _useState41 = useState(false),
+  var hintRef = useRef(null);
+
+  var _useState41 = useState(true),
       _useState42 = _slicedToArray(_useState41, 2),
-      soloPick = _useState42[0],
-      setSoloPick = _useState42[1]; // 單機入口先選難度（v1.58.0 使用者要求，比照數獨設定畫面／地雷 setup）：由主畫面「單機挑戰」開 modal 時為 true，取消＝回主畫面、選定才開局
+      hintPolicyOn = _useState42[0],
+      setHintPolicyOn = _useState42[1];
+
+  var hintPolicyRef = useRef(true);hintPolicyRef.current = hintPolicyOn;
+
+  var _useState43 = useState(false),
+      _useState44 = _slicedToArray(_useState43, 2),
+      showSaveModal = _useState44[0],
+      setShowSaveModal = _useState44[1];
+
+  var _useState45 = useState(false),
+      _useState46 = _slicedToArray(_useState45, 2),
+      soloPick = _useState46[0],
+      setSoloPick = _useState46[1]; // 單機入口先選難度（v1.58.0 使用者要求，比照數獨設定畫面／地雷 setup）：由主畫面「單機挑戰」開 modal 時為 true，取消＝回主畫面、選定才開局
 
 
   var soloPickRef = useRef(false); // soloPick 的 ref 鏡像：startSinglePlayer 同步 setState 後立刻 openHashiSetup，cfg 閉包讀 state 會拿到舊值（F3 施工抓到：副標/存檔/取消回主畫面全失效），故 cfg 一律讀 ref
 
-  var _useState43 = useState(""),
-      _useState44 = _slicedToArray(_useState43, 2),
-      saveCode = _useState44[0],
-      setSaveCode = _useState44[1];
-
-  var _useState45 = useState(30),
-      _useState46 = _slicedToArray(_useState45, 2),
-      tempWidth = _useState46[0],
-      setTempWidth = _useState46[1];
-
-  var _useState47 = useState(30),
+  var _useState47 = useState(""),
       _useState48 = _slicedToArray(_useState47, 2),
-      tempHeight = _useState48[0],
-      setTempHeight = _useState48[1];
+      saveCode = _useState48[0],
+      setSaveCode = _useState48[1];
 
-  var _useState49 = useState(0),
+  var _useState49 = useState(30),
       _useState50 = _slicedToArray(_useState49, 2),
-      interactionMode = _useState50[0],
-      setInteractionMode = _useState50[1];
+      tempWidth = _useState50[0],
+      setTempWidth = _useState50[1];
 
-  var _useState51 = useState('pen'),
+  var _useState51 = useState(30),
       _useState52 = _slicedToArray(_useState51, 2),
-      drawSubMode = _useState52[0],
-      setDrawSubMode = _useState52[1];
+      tempHeight = _useState52[0],
+      setTempHeight = _useState52[1];
+
+  var _useState53 = useState(0),
+      _useState54 = _slicedToArray(_useState53, 2),
+      interactionMode = _useState54[0],
+      setInteractionMode = _useState54[1];
+
+  var _useState55 = useState('pen'),
+      _useState56 = _slicedToArray(_useState55, 2),
+      drawSubMode = _useState56[0],
+      setDrawSubMode = _useState56[1];
 
   var modeIcons = ['🖋️', '✏️', '🖌️'];
   var modeTitles = ['實線模式', '草稿模式', '繪圖作記號'];
 
-  var _useState53 = useState(0),
-      _useState54 = _slicedToArray(_useState53, 2),
-      zoomModeIdx = _useState54[0],
-      setZoomModeIdx = _useState54[1];
-
-  var _useState55 = useState(false),
-      _useState56 = _slicedToArray(_useState55, 2),
-      isClosingModal = _useState56[0],
-      setIsClosingModal = _useState56[1];
-
-  var _useState57 = useState(false),
+  var _useState57 = useState(0),
       _useState58 = _slicedToArray(_useState57, 2),
-      isGenerating = _useState58[0],
-      setIsGenerating = _useState58[1];
+      zoomModeIdx = _useState58[0],
+      setZoomModeIdx = _useState58[1];
 
-  var _useState59 = useState(0),
+  var _useState59 = useState(false),
       _useState60 = _slicedToArray(_useState59, 2),
-      boardFadeKey = _useState60[0],
-      setBoardFadeKey = _useState60[1]; // 新題目時棋盤淡入
+      isClosingModal = _useState60[0],
+      setIsClosingModal = _useState60[1];
 
-  var _useState61 = useState(null),
+  var _useState61 = useState(false),
       _useState62 = _slicedToArray(_useState61, 2),
-      hoveredBridgeId = _useState62[0],
-      setHoveredBridgeId = _useState62[1];
+      isGenerating = _useState62[0],
+      setIsGenerating = _useState62[1];
 
-  var _useState63 = useState(null),
+  var _useState63 = useState(0),
       _useState64 = _slicedToArray(_useState63, 2),
-      hoveredIslandId = _useState64[0],
-      setHoveredIslandId = _useState64[1];
+      boardFadeKey = _useState64[0],
+      setBoardFadeKey = _useState64[1]; // 新題目時棋盤淡入
 
   var _useState65 = useState(null),
       _useState66 = _slicedToArray(_useState65, 2),
-      colorPickerTarget = _useState66[0],
-      setColorPickerTarget = _useState66[1];
+      hoveredBridgeId = _useState66[0],
+      setHoveredBridgeId = _useState66[1];
 
-  var _useState67 = useState([]),
+  var _useState67 = useState(null),
       _useState68 = _slicedToArray(_useState67, 2),
-      colorSeq = _useState68[0],
-      setColorSeq = _useState68[1];
+      hoveredIslandId = _useState68[0],
+      setHoveredIslandId = _useState68[1];
 
   var _useState69 = useState(null),
       _useState70 = _slicedToArray(_useState69, 2),
-      editTarget = _useState70[0],
-      setEditTarget = _useState70[1]; // 個人設定 modal（改名/改色，比照數獨進度條）：點自己（或房主點任何人）的選手晶片開啟
+      colorPickerTarget = _useState70[0],
+      setColorPickerTarget = _useState70[1];
 
-
-  var _useState71 = useState(''),
+  var _useState71 = useState([]),
       _useState72 = _slicedToArray(_useState71, 2),
-      editName = _useState72[0],
-      setEditName = _useState72[1];
+      colorSeq = _useState72[0],
+      setColorSeq = _useState72[1];
+
+  var _useState73 = useState(null),
+      _useState74 = _slicedToArray(_useState73, 2),
+      editTarget = _useState74[0],
+      setEditTarget = _useState74[1]; // 個人設定 modal（改名/改色，比照數獨進度條）：點自己（或房主點任何人）的選手晶片開啟
+
+
+  var _useState75 = useState(''),
+      _useState76 = _slicedToArray(_useState75, 2),
+      editName = _useState76[0],
+      setEditName = _useState76[1];
 
   // 💾 記住暱稱與房號（同一裝置下次免重打；房主代碼固定不變）
 
@@ -12810,52 +13016,52 @@ function HashiGame() {
     return platSave().remove('hashi_host_room');
   };
 
-  var _useState73 = useState(""),
-      _useState74 = _slicedToArray(_useState73, 2),
-      roomId = _useState74[0],
-      setRoomId = _useState74[1];
-
-  var _useState75 = useState(false),
-      _useState76 = _slicedToArray(_useState75, 2),
-      isHost = _useState76[0],
-      setIsHost = _useState76[1];
-
-  var _useState77 = useState(function () {
-    return loadLastRoom();
-  }),
+  var _useState77 = useState(""),
       _useState78 = _slicedToArray(_useState77, 2),
-      tempRoomId = _useState78[0],
-      setTempRoomId = _useState78[1];
+      roomId = _useState78[0],
+      setRoomId = _useState78[1];
 
-  var _useState79 = useState(""),
+  var _useState79 = useState(false),
       _useState80 = _slicedToArray(_useState79, 2),
-      tempPlayerName = _useState80[0],
-      setTempPlayerName = _useState80[1];
+      isHost = _useState80[0],
+      setIsHost = _useState80[1];
 
   var _useState81 = useState(function () {
+    return loadLastRoom();
+  }),
+      _useState82 = _slicedToArray(_useState81, 2),
+      tempRoomId = _useState82[0],
+      setTempRoomId = _useState82[1];
+
+  var _useState83 = useState(""),
+      _useState84 = _slicedToArray(_useState83, 2),
+      tempPlayerName = _useState84[0],
+      setTempPlayerName = _useState84[1];
+
+  var _useState85 = useState(function () {
     return ANIMAL_NAMES[Math.random() * ANIMAL_NAMES.length | 0];
   }),
-      _useState82 = _slicedToArray(_useState81, 1),
-      namePlaceholderAnimal = _useState82[0];
+      _useState86 = _slicedToArray(_useState85, 1),
+      namePlaceholderAnimal = _useState86[0];
 
   var nameInputRef = useRef(null);
 
-  var _useState83 = useState('choose'),
-      _useState84 = _slicedToArray(_useState83, 2),
-      joinStep = _useState84[0],
-      setJoinStep = _useState84[1]; // 'choose' | 'hostSetup' | 'guestSetup' | 'connecting' | 'nick'
-
-
-  var _useState85 = useState([]),
-      _useState86 = _slicedToArray(_useState85, 2),
-      takenNames = _useState86[0],
-      setTakenNames = _useState86[1]; // 來賓：房主回傳的已用名單快照
-
-
-  var _useState87 = useState(""),
+  var _useState87 = useState('choose'),
       _useState88 = _slicedToArray(_useState87, 2),
-      nickError = _useState88[0],
-      setNickError = _useState88[1]; // nick 步輸入框下方 inline 錯誤
+      joinStep = _useState88[0],
+      setJoinStep = _useState88[1]; // 'choose' | 'hostSetup' | 'guestSetup' | 'connecting' | 'nick'
+
+
+  var _useState89 = useState([]),
+      _useState90 = _slicedToArray(_useState89, 2),
+      takenNames = _useState90[0],
+      setTakenNames = _useState90[1]; // 來賓：房主回傳的已用名單快照
+
+
+  var _useState91 = useState(""),
+      _useState92 = _slicedToArray(_useState91, 2),
+      nickError = _useState92[0],
+      setNickError = _useState92[1]; // nick 步輸入框下方 inline 錯誤
 
 
   var joinRoleRef = useRef(null); // 'host' | 'guest'
@@ -12867,45 +13073,45 @@ function HashiGame() {
   var hostRoomRetryRef = useRef(false); // 房主固定代碼衝突時只自動重試一次
   // 🎰 暱稱拉霸機
 
-  var _useState89 = useState(false),
-      _useState90 = _slicedToArray(_useState89, 2),
-      showSlotMachine = _useState90[0],
-      setShowSlotMachine = _useState90[1];
-
-  var _useState91 = useState('host'),
-      _useState92 = _slicedToArray(_useState91, 2),
-      slotMode = _useState92[0],
-      setSlotMode = _useState92[1];
-
-  var _useState93 = useState(ANIMAL_NAMES),
+  var _useState93 = useState(false),
       _useState94 = _slicedToArray(_useState93, 2),
-      slotPool = _useState94[0],
-      setSlotPool = _useState94[1];
+      showSlotMachine = _useState94[0],
+      setShowSlotMachine = _useState94[1];
 
-  var _useState95 = useState(""),
+  var _useState95 = useState('host'),
       _useState96 = _slicedToArray(_useState95, 2),
-      slotName = _useState96[0],
-      setSlotName = _useState96[1];
+      slotMode = _useState96[0],
+      setSlotMode = _useState96[1];
 
-  var _useState97 = useState(false),
+  var _useState97 = useState(ANIMAL_NAMES),
       _useState98 = _slicedToArray(_useState97, 2),
-      slotSpinning = _useState98[0],
-      setSlotSpinning = _useState98[1];
+      slotPool = _useState98[0],
+      setSlotPool = _useState98[1];
 
   var _useState99 = useState(""),
       _useState100 = _slicedToArray(_useState99, 2),
-      slotFinalName = _useState100[0],
-      setSlotFinalName = _useState100[1];
+      slotName = _useState100[0],
+      setSlotName = _useState100[1];
 
   var _useState101 = useState(false),
       _useState102 = _slicedToArray(_useState101, 2),
-      slotWaiting = _useState102[0],
-      setSlotWaiting = _useState102[1];
+      slotSpinning = _useState102[0],
+      setSlotSpinning = _useState102[1];
 
-  var _useState103 = useState(0),
+  var _useState103 = useState(""),
       _useState104 = _slicedToArray(_useState103, 2),
-      slotRound = _useState104[0],
-      setSlotRound = _useState104[1];
+      slotFinalName = _useState104[0],
+      setSlotFinalName = _useState104[1];
+
+  var _useState105 = useState(false),
+      _useState106 = _slicedToArray(_useState105, 2),
+      slotWaiting = _useState106[0],
+      setSlotWaiting = _useState106[1];
+
+  var _useState107 = useState(0),
+      _useState108 = _slicedToArray(_useState107, 2),
+      slotRound = _useState108[0],
+      setSlotRound = _useState108[1];
 
   var slotPoolRef = useRef(ANIMAL_NAMES);
   var slotFinalNameRef = useRef("");
@@ -12915,62 +13121,62 @@ function HashiGame() {
   var guestNamesResolvedRef = useRef(false);
   var guestNamesTimeoutRef = useRef(null);
 
-  var _useState105 = useState([]),
-      _useState106 = _slicedToArray(_useState105, 2),
-      playersList = _useState106[0],
-      setPlayersList = _useState106[1];
-
-  var _useState107 = useState(false),
-      _useState108 = _slicedToArray(_useState107, 2),
-      isConnecting = _useState108[0],
-      setIsConnecting = _useState108[1];
-
-  var _useState109 = useState(true),
+  var _useState109 = useState([]),
       _useState110 = _slicedToArray(_useState109, 2),
-      showOtherCursors = _useState110[0],
-      setShowOtherCursors = _useState110[1];
+      playersList = _useState110[0],
+      setPlayersList = _useState110[1];
 
-  var _useState111 = useState({}),
+  var _useState111 = useState(false),
       _useState112 = _slicedToArray(_useState111, 2),
-      cursors = _useState112[0],
-      setCursors = _useState112[1];
+      isConnecting = _useState112[0],
+      setIsConnecting = _useState112[1];
 
-  var _useState113 = useState([]),
+  var _useState113 = useState(true),
       _useState114 = _slicedToArray(_useState113, 2),
-      ripples = _useState114[0],
-      setRipples = _useState114[1];
+      showOtherCursors = _useState114[0],
+      setShowOtherCursors = _useState114[1];
+
+  var _useState115 = useState({}),
+      _useState116 = _slicedToArray(_useState115, 2),
+      cursors = _useState116[0],
+      setCursors = _useState116[1];
+
+  var _useState117 = useState([]),
+      _useState118 = _slicedToArray(_useState117, 2),
+      ripples = _useState118[0],
+      setRipples = _useState118[1];
 
   // 💬 聊天室
 
 
-  var _useState115 = useState([]),
-      _useState116 = _slicedToArray(_useState115, 2),
-      chatMsgs = _useState116[0],
-      setChatMsgs = _useState116[1]; // {id, uid, name, color, text, ts, mine}
-
-
-  var _useState117 = useState(false),
-      _useState118 = _slicedToArray(_useState117, 2),
-      chatOpen = _useState118[0],
-      setChatOpen = _useState118[1];
-
-  var _useState119 = useState(''),
+  var _useState119 = useState([]),
       _useState120 = _slicedToArray(_useState119, 2),
-      chatInput = _useState120[0],
-      setChatInput = _useState120[1];
+      chatMsgs = _useState120[0],
+      setChatMsgs = _useState120[1]; // {id, uid, name, color, text, ts, mine}
 
-  var _useState121 = useState(0),
+
+  var _useState121 = useState(false),
       _useState122 = _slicedToArray(_useState121, 2),
-      unreadChat = _useState122[0],
-      setUnreadChat = _useState122[1];
+      chatOpen = _useState122[0],
+      setChatOpen = _useState122[1];
+
+  var _useState123 = useState(''),
+      _useState124 = _slicedToArray(_useState123, 2),
+      chatInput = _useState124[0],
+      setChatInput = _useState124[1];
+
+  var _useState125 = useState(0),
+      _useState126 = _slicedToArray(_useState125, 2),
+      unreadChat = _useState126[0],
+      setUnreadChat = _useState126[1];
 
   var chatOpenRef = useRef(false);
   var chatListRef = useRef(null);
 
-  var _useState123 = useState(false),
-      _useState124 = _slicedToArray(_useState123, 2),
-      chatMin = _useState124[0],
-      setChatMin = _useState124[1]; // 💬 聊天室收合
+  var _useState127 = useState(false),
+      _useState128 = _slicedToArray(_useState127, 2),
+      chatMin = _useState128[0],
+      setChatMin = _useState128[1]; // 💬 聊天室收合
 
   // 💬 聊天室邏輯
 
@@ -13011,25 +13217,25 @@ function HashiGame() {
 
   // 📹 圓形視訊（PeerJS MediaConnection，走 WebRTC 不經伺服器）
 
-  var _useState125 = useState(false),
-      _useState126 = _slicedToArray(_useState125, 2),
-      videoOn = _useState126[0],
-      setVideoOn = _useState126[1];
-
-  var _useState127 = useState(false),
-      _useState128 = _slicedToArray(_useState127, 2),
-      micMuted = _useState128[0],
-      setMicMuted = _useState128[1];
-
-  var _useState129 = useState(null),
+  var _useState129 = useState(false),
       _useState130 = _slicedToArray(_useState129, 2),
-      localStream = _useState130[0],
-      setLocalStream = _useState130[1];
+      videoOn = _useState130[0],
+      setVideoOn = _useState130[1];
 
-  var _useState131 = useState({}),
+  var _useState131 = useState(false),
       _useState132 = _slicedToArray(_useState131, 2),
-      remoteVideos = _useState132[0],
-      setRemoteVideos = _useState132[1]; // uid -> MediaStream
+      micMuted = _useState132[0],
+      setMicMuted = _useState132[1];
+
+  var _useState133 = useState(null),
+      _useState134 = _slicedToArray(_useState133, 2),
+      localStream = _useState134[0],
+      setLocalStream = _useState134[1];
+
+  var _useState135 = useState({}),
+      _useState136 = _slicedToArray(_useState135, 2),
+      remoteVideos = _useState136[0],
+      setRemoteVideos = _useState136[1]; // uid -> MediaStream
 
 
   var localStreamRef = useRef(null);
@@ -13040,21 +13246,21 @@ function HashiGame() {
   }, [videoOn]);
   // 🔊 喇叭預設關閉；有人開麥發言時提示是否開音效
 
-  var _useState133 = useState(false),
-      _useState134 = _slicedToArray(_useState133, 2),
-      speakerOn = _useState134[0],
-      setSpeakerOn = _useState134[1];
-
-  var _useState135 = useState({}),
-      _useState136 = _slicedToArray(_useState135, 2),
-      remoteMic = _useState136[0],
-      setRemoteMic = _useState136[1]; // uid -> muted(bool)
-
-
-  var _useState137 = useState(null),
+  var _useState137 = useState(false),
       _useState138 = _slicedToArray(_useState137, 2),
-      speakPrompt = _useState138[0],
-      setSpeakPrompt = _useState138[1]; // {uid, name}
+      speakerOn = _useState138[0],
+      setSpeakerOn = _useState138[1];
+
+  var _useState139 = useState({}),
+      _useState140 = _slicedToArray(_useState139, 2),
+      remoteMic = _useState140[0],
+      setRemoteMic = _useState140[1]; // uid -> muted(bool)
+
+
+  var _useState141 = useState(null),
+      _useState142 = _slicedToArray(_useState141, 2),
+      speakPrompt = _useState142[0],
+      setSpeakPrompt = _useState142[1]; // {uid, name}
 
 
   var speakerOnRef = useRef(false);
@@ -13256,39 +13462,39 @@ function HashiGame() {
 
   // 靜音偏好（與全域音效引擎同步）
 
-  var _useState139 = useState(function () {
+  var _useState143 = useState(function () {
     return platAudio().isMuted();
   }),
-      _useState140 = _slicedToArray(_useState139, 2),
-      muted = _useState140[0],
-      setMuted = _useState140[1]; // 靜音統一殼級 plat_muted（PlatAudio，v1.64.0）
+      _useState144 = _slicedToArray(_useState143, 2),
+      muted = _useState144[0],
+      setMuted = _useState144[1]; // 靜音統一殼級 plat_muted（PlatAudio，v1.64.0）
 
   // 🏁 競速模式
 
 
-  var _useState141 = useState('coop'),
-      _useState142 = _slicedToArray(_useState141, 2),
-      mpMode = _useState142[0],
-      setMpMode = _useState142[1]; // 'coop' | 'race'
-
-
-  var _useState143 = useState('idle'),
-      _useState144 = _slicedToArray(_useState143, 2),
-      raceState = _useState144[0],
-      setRaceState = _useState144[1]; // idle | lobby | countdown | racing | finished
-
-
-  var _useState145 = useState({}),
+  var _useState145 = useState('coop'),
       _useState146 = _slicedToArray(_useState145, 2),
-      raceProgress = _useState146[0],
-      setRaceProgress = _useState146[1];
+      mpMode = _useState146[0],
+      setMpMode = _useState146[1]; // 'coop' | 'race'
+
+
+  var _useState147 = useState('idle'),
+      _useState148 = _slicedToArray(_useState147, 2),
+      raceState = _useState148[0],
+      setRaceState = _useState148[1]; // idle | lobby | countdown | racing | finished
+
+
+  var _useState149 = useState({}),
+      _useState150 = _slicedToArray(_useState149, 2),
+      raceProgress = _useState150[0],
+      setRaceProgress = _useState150[1];
   // ⚔️ 大亂鬥擴充：盤面快照（上帝視角）+ 道具 + 特效
 
 
-  var _useState147 = useState({}),
-      _useState148 = _slicedToArray(_useState147, 2),
-      brawlBoards = _useState148[0],
-      setBrawlBoards = _useState148[1];
+  var _useState151 = useState({}),
+      _useState152 = _slicedToArray(_useState151, 2),
+      brawlBoards = _useState152[0],
+      setBrawlBoards = _useState152[1];
 
   var brawlBoardsRef = useRef({});
   useEffect(function () {
@@ -13299,57 +13505,57 @@ function HashiGame() {
   }, [history, future, coopHistLen, coopFutureLen, raceProgress, isWon, screen]); // debug 鏡像（元件頂層、所有 state 宣告之後）
   // 🎮 統一多人框架：等待室 + 大亂鬥設定 + 本局選手名單
 
-  var _useState149 = useState(false),
-      _useState150 = _slicedToArray(_useState149, 2),
-      roomOpen = _useState150[0],
-      setRoomOpen = _useState150[1];
-
-  var _useState151 = useState({ sizeId: 2, itemsEnabled: true, godNumbers: true }),
-      _useState152 = _slicedToArray(_useState151, 2),
-      brawlSettings = _useState152[0],
-      setBrawlSettings = _useState152[1];
-
-  var _useState153 = useState([]),
+  var _useState153 = useState(false),
       _useState154 = _slicedToArray(_useState153, 2),
-      raceRacers = _useState154[0],
-      setRaceRacers = _useState154[1];
+      roomOpen = _useState154[0],
+      setRoomOpen = _useState154[1];
 
-  var _useState155 = useState(null),
+  var _useState155 = useState({ sizeId: 2, itemsEnabled: true, godNumbers: true }),
       _useState156 = _slicedToArray(_useState155, 2),
-      godViewUid = _useState156[0],
-      setGodViewUid = _useState156[1];
+      brawlSettings = _useState156[0],
+      setBrawlSettings = _useState156[1];
 
   var _useState157 = useState([]),
       _useState158 = _slicedToArray(_useState157, 2),
-      myItems = _useState158[0],
-      setMyItems = _useState158[1];
+      raceRacers = _useState158[0],
+      setRaceRacers = _useState158[1];
 
-  var _useState159 = useState({}),
+  var _useState159 = useState(null),
       _useState160 = _slicedToArray(_useState159, 2),
-      fxFog = _useState160[0],
-      setFxFog = _useState160[1];
+      godViewUid = _useState160[0],
+      setGodViewUid = _useState160[1];
 
   var _useState161 = useState([]),
       _useState162 = _slicedToArray(_useState161, 2),
-      fxFogBoxes = _useState162[0],
-      setFxFogBoxes = _useState162[1]; // 雲霧：[{id,minX,minY,maxX,maxY,until,cx,cy,R,puffs}]（命中島嶼外接矩形＋命中時算好的雲團幾何）
+      myItems = _useState162[0],
+      setMyItems = _useState162[1];
 
-
-  var _useState163 = useState([]),
+  var _useState163 = useState({}),
       _useState164 = _slicedToArray(_useState163, 2),
-      fxMarks = _useState164[0],
-      setFxMarks = _useState164[1]; // 短暫特效標記：[{id,gx,gy,icon,until}]（💥炸橋／✨禮物補橋，格坐標中心）
+      fxFog = _useState164[0],
+      setFxFog = _useState164[1];
 
-
-  var _useState165 = useState(Date.now()),
+  var _useState165 = useState([]),
       _useState166 = _slicedToArray(_useState165, 2),
-      fxNow = _useState166[0],
-      setFxNow = _useState166[1];
+      fxFogBoxes = _useState166[0],
+      setFxFogBoxes = _useState166[1]; // 雲霧：[{id,minX,minY,maxX,maxY,until,cx,cy,R,puffs}]（命中島嶼外接矩形＋命中時算好的雲團幾何）
 
-  var _useState167 = useState(null),
+
+  var _useState167 = useState([]),
       _useState168 = _slicedToArray(_useState167, 2),
-      raceResult = _useState168[0],
-      setRaceResult = _useState168[1];
+      fxMarks = _useState168[0],
+      setFxMarks = _useState168[1]; // 短暫特效標記：[{id,gx,gy,icon,until}]（💥炸橋／✨禮物補橋，格坐標中心）
+
+
+  var _useState169 = useState(Date.now()),
+      _useState170 = _slicedToArray(_useState169, 2),
+      fxNow = _useState170[0],
+      setFxNow = _useState170[1];
+
+  var _useState171 = useState(null),
+      _useState172 = _slicedToArray(_useState171, 2),
+      raceResult = _useState172[0],
+      setRaceResult = _useState172[1];
 
   useEffect(function () {
     if (raceResult && raceResult.winnerUid && raceResult.winnerUid === myId) {
@@ -13359,91 +13565,91 @@ function HashiGame() {
     }
   }, [raceResult]); // 奪冠（競速/大亂鬥冠軍是我）＝win（PlatAudio，v1.64.0）
 
-  var _useState169 = useState(false),
-      _useState170 = _slicedToArray(_useState169, 2),
-      raceWaiting = _useState170[0],
-      setRaceWaiting = _useState170[1];
+  var _useState173 = useState(false),
+      _useState174 = _slicedToArray(_useState173, 2),
+      raceWaiting = _useState174[0],
+      setRaceWaiting = _useState174[1];
 
   var resultsDismissRef = useRef(null); // PlatResults 關閉標記（記 raceState：同 state 內關了不再彈，state 變了——如結算——再彈）
 
-  var _useState171 = useState(false),
-      _useState172 = _slicedToArray(_useState171, 2),
-      resultsDismissedUi = _useState172[0],
-      setResultsDismissedUi = _useState172[1]; // 結果卡被「看盤面」關掉後，畫面留一顆🏆結果鈕可隨時叫回
+  var _useState175 = useState(false),
+      _useState176 = _slicedToArray(_useState175, 2),
+      resultsDismissedUi = _useState176[0],
+      setResultsDismissedUi = _useState176[1]; // 結果卡被「看盤面」關掉後，畫面留一顆🏆結果鈕可隨時叫回
 
 
-  var _useState173 = useState(false),
-      _useState174 = _slicedToArray(_useState173, 2),
-      leaveArm = _useState174[0],
-      setLeaveArm = _useState174[1]; // 結果卡「離開」兩段確認（防誤按就拆連線退場、結果再也叫不回）
+  var _useState177 = useState(false),
+      _useState178 = _slicedToArray(_useState177, 2),
+      leaveArm = _useState178[0],
+      setLeaveArm = _useState178[1]; // 結果卡「離開」兩段確認（防誤按就拆連線退場、結果再也叫不回）
 
 
   var leaveArmTimerRef = useRef(null);
 
-  var _useState175 = useState(null),
-      _useState176 = _slicedToArray(_useState175, 2),
-      raceCountdown = _useState176[0],
-      setRaceCountdown = _useState176[1];
+  var _useState179 = useState(null),
+      _useState180 = _slicedToArray(_useState179, 2),
+      raceCountdown = _useState180[0],
+      setRaceCountdown = _useState180[1];
 
   // ⭐ 星級評分
 
 
-  var _useState177 = useState(0),
-      _useState178 = _slicedToArray(_useState177, 2),
-      stars = _useState178[0],
-      setStars = _useState178[1];
+  var _useState181 = useState(0),
+      _useState182 = _slicedToArray(_useState181, 2),
+      stars = _useState182[0],
+      setStars = _useState182[1];
 
-  var _useState179 = useState(false),
-      _useState180 = _slicedToArray(_useState179, 2),
-      isNewBest = _useState180[0],
-      setIsNewBest = _useState180[1];
+  var _useState183 = useState(false),
+      _useState184 = _slicedToArray(_useState183, 2),
+      isNewBest = _useState184[0],
+      setIsNewBest = _useState184[1];
 
   // ✨ 爽感：粒子與撒花
 
 
-  var _useState181 = useState([]),
-      _useState182 = _slicedToArray(_useState181, 2),
-      bursts = _useState182[0],
-      setBursts = _useState182[1];
+  var _useState185 = useState([]),
+      _useState186 = _slicedToArray(_useState185, 2),
+      bursts = _useState186[0],
+      setBursts = _useState186[1];
 
-  var _useState183 = useState([]),
-      _useState184 = _slicedToArray(_useState183, 2),
-      confetti = _useState184[0],
-      setConfetti = _useState184[1];
+  var _useState187 = useState([]),
+      _useState188 = _slicedToArray(_useState187, 2),
+      confetti = _useState188[0],
+      setConfetti = _useState188[1];
 
   // 每日一題
 
 
-  var _useState185 = useState(false),
-      _useState186 = _slicedToArray(_useState185, 2),
-      isDailyMode = _useState186[0],
-      setIsDailyMode = _useState186[1];
-
-  var _useState187 = useState(""),
-      _useState188 = _slicedToArray(_useState187, 2),
-      dailyDateStr = _useState188[0],
-      setDailyDateStr = _useState188[1];
-
-  var _useState189 = useState(0),
+  var _useState189 = useState(false),
       _useState190 = _slicedToArray(_useState189, 2),
-      dailyStreak = _useState190[0],
-      setDailyStreak = _useState190[1];
+      isDailyMode = _useState190[0],
+      setIsDailyMode = _useState190[1];
 
-  var _useState191 = useState(null),
+  var _useState191 = useState(""),
       _useState192 = _slicedToArray(_useState191, 2),
-      dailyDone = _useState192[0],
-      setDailyDone = _useState192[1];
+      dailyDateStr = _useState192[0],
+      setDailyDateStr = _useState192[1];
+
+  var _useState193 = useState(0),
+      _useState194 = _slicedToArray(_useState193, 2),
+      dailyStreak = _useState194[0],
+      setDailyStreak = _useState194[1];
+
+  var _useState195 = useState(null),
+      _useState196 = _slicedToArray(_useState195, 2),
+      dailyDone = _useState196[0],
+      setDailyDone = _useState196[1];
 
   var isDailyModeRef = useRef(false);
   var dailyDateStrRef = useRef("");
   // 主選單選擇的每日題目日期（預設今天，可往前選以前的題目）
 
-  var _useState193 = useState(function () {
+  var _useState197 = useState(function () {
     return HASHI_PUZZLE.getDailyDateStr();
   }),
-      _useState194 = _slicedToArray(_useState193, 2),
-      dailyMenuDate = _useState194[0],
-      setDailyMenuDate = _useState194[1];
+      _useState198 = _slicedToArray(_useState197, 2),
+      dailyMenuDate = _useState198[0],
+      setDailyMenuDate = _useState198[1];
 
   var dailyStatus = useMemo(function () {
     if (screen !== 'home') return null;
@@ -13476,22 +13682,22 @@ function HashiGame() {
   var peerRef = useRef(null);
   var PLAT_MODE = typeof window !== 'undefined' && !!window.__PLAT_PLATFORM;
 
-  var _useState195 = useState(false),
-      _useState196 = _slicedToArray(_useState195, 2),
-      zoomOpen = _useState196[0],
-      setZoomOpen = _useState196[1];
+  var _useState199 = useState(false),
+      _useState200 = _slicedToArray(_useState199, 2),
+      zoomOpen = _useState200[0],
+      setZoomOpen = _useState200[1];
 
-  var _useState197 = useState(false),
-      _useState198 = _slicedToArray(_useState197, 2),
-      drawSubOpen = _useState198[0],
-      setDrawSubOpen = _useState198[1];
+  var _useState201 = useState(false),
+      _useState202 = _slicedToArray(_useState201, 2),
+      drawSubOpen = _useState202[0],
+      setDrawSubOpen = _useState202[1];
   // 平台 dock 按鈕（💬/🎥/🎤/🔈）：平台模式＋連線中時畫進自己的底部列，與遊戲按鈕同排同款
 
 
-  var _useState199 = useState(0),
-      _useState200 = _slicedToArray(_useState199, 2),
-      dockTick = _useState200[0],
-      setDockTick = _useState200[1];
+  var _useState203 = useState(0),
+      _useState204 = _slicedToArray(_useState203, 2),
+      dockTick = _useState204[0],
+      setDockTick = _useState204[1];
 
   useEffect(function () {
     if (window.PlatDock) return window.PlatDock.subscribe(function () {
@@ -15364,9 +15570,92 @@ function HashiGame() {
   // === 共用底部列 PlatBar（平台模式由殼渲染單一元件；獨立版走舊列） ===
   var platBarRef = useRef(null);
   var platBarCfgRef = useRef(null);
+  // v1.85.0 確定步推理（只讀當前盤面實線、不讀 level.solution 解答鍵、不算草稿）：
+  // 每島還差 need、每座候選橋上限 cap（≤2、交叉橋已有實線則 0、兩端 need 封頂）；
+  // 某橋下界 = need −（該島其他橋 cap 總和），下界 >0 即「至少要再加這麼多座」。矛盾（超額/交叉同存/need 超過總 cap）→ null。
+  var findHashiHint = function findHashiHint(islandsIn, bridgesIn) {
+    var islands = islandsIn || stateRef.current.randomLevelData && stateRef.current.randomLevelData.islands || [];
+    var blist = bridgesIn || stateRef.current.bridges || [];
+    if (!islands.length || !blist.length) return null;
+    var islMap = {};islands.forEach(function (i) {
+      islMap[i.id] = i;
+    });
+    var need = {};islands.forEach(function (i) {
+      need[i.id] = i.req;
+    });
+    for (var bi = 0; bi < blist.length; bi++) {
+      var b = blist[bi];
+      if (!islMap[b.from] || !islMap[b.to] || !(b.count >= 0) || b.count > 2) return null;
+      need[b.from] -= b.count;need[b.to] -= b.count;
+    }
+    for (var ii = 0; ii < islands.length; ii++) {
+      if (need[islands[ii].id] < 0) return null;
+    } // 超額＝矛盾
+    var crosses = function crosses(a, b) {
+      var h = a.type === 'h' ? a : b.type === 'h' ? b : null;
+      var v = a.type === 'v' ? a : b.type === 'v' ? b : null;
+      if (!h || !v) return false;
+      var hf = islMap[h.from],
+          ht = islMap[h.to],
+          vf = islMap[v.from],
+          vt = islMap[v.to];
+      var vx = vf.x,
+          hy = hf.y;
+      return vx > Math.min(hf.x, ht.x) && vx < Math.max(hf.x, ht.x) && hy > Math.min(vf.y, vt.y) && hy < Math.max(vf.y, vt.y);
+    };
+    var cap = {};
+    blist.forEach(function (b) {
+      var blocked = false;
+      blist.forEach(function (o) {
+        if (o !== b && o.count > 0 && crosses(b, o)) {
+          if (b.count > 0) blocked = 'contra';else blocked = true;
+        }
+      });
+      if (blocked === 'contra') cap[b.id] = -1;else cap[b.id] = blocked ? 0 : Math.min(2 - b.count, need[b.from], need[b.to]);
+    });
+    var totalCap = {};islands.forEach(function (i) {
+      totalCap[i.id] = 0;
+    });
+    var contra = false;
+    blist.forEach(function (b) {
+      if (cap[b.id] < 0) contra = true;else {
+        totalCap[b.from] += cap[b.id];totalCap[b.to] += cap[b.id];
+      }
+    });
+    if (contra) return null;
+    for (var _ii = 0; _ii < islands.length; _ii++) {
+      if (need[islands[_ii].id] > totalCap[islands[_ii].id]) return null;
+    }var best = null;
+    blist.forEach(function (b) {
+      if (cap[b.id] <= 0) return;
+      var lower = Math.max(need[b.from] - (totalCap[b.from] - cap[b.id]), need[b.to] - (totalCap[b.to] - cap[b.id]));
+      if (lower > 0 && (!best || lower > best.lower)) best = { bridgeId: b.id, from: b.from, to: b.to, target: b.count + lower, lower: lower, text: '高亮兩島之間至少 ' + (b.count + lower) + ' 座橋' };
+    });
+    return best;
+  };
+  var hintKeyNow = function hintKeyNow() {
+    return 'hashi-' + (platSessRef.current && platSessRef.current.code || 'solo') + '-' + (stateRef.current.startTime || startTime);
+  };
+  var hintEnsure = function hintEnsure() {
+    if (typeof window !== 'undefined' && window.PlatHint) hintRef.current = window.PlatHint.ensure(hintRef.current, hintKeyNow());return hintRef.current;
+  };
+  var hintEnabledNow = function hintEnabledNow() {
+    return screen === 'game' && !isDailyMode && !isWon && (engine === 'none' || mpMode === 'coop' || raceState === 'racing') && (engine === 'none' || hintPolicyOn);
+  };
+  var onHintPress = function onHintPress() {
+    if (typeof window === 'undefined' || !window.PlatHint || !hintEnabledNow()) return;
+    hintEnsure();
+    window.PlatHint.use(hintRef.current, function () {
+      return findHashiHint();
+    });
+    setHintVer(function (v) {
+      return v + 1;
+    });
+  };
   platBarCfgRef.current = {
     accent: '#4ade80',
     onAction: function onAction(name, payload) {
+      if (name === 'hint') onHintPress();
       if (name === 'zoom-in') handleZoomIn();else if (name === 'zoom-out') handleZoomOut();else if (name === 'zoom-cycle') handleCycleZoom();else if (name === 'mode-press') advanceHashiMode();else if (name === 'draw-tool') setDrawSubMode(payload);else if (name === 'draw-erase-dbl') clearOwnStrokes();else if (name === 'draw-clear') clearAllStrokes();
     }
   };
@@ -15397,7 +15686,8 @@ function HashiGame() {
       zoomGlyph: zoomModeIdx === 0 ? '1x' : zoomModeIdx === 1 ? '↔️' : zoomModeIdx === 2 ? '↕️' : '🔲',
       showInput: false, inputMode: 'num',
       showDraw: engine === 'peerjs', drawTool: drawSubMode,
-      showHostClear: !!isHostRef.current
+      showHostClear: !!isHostRef.current,
+      hint: hintEnabledNow() && typeof window !== 'undefined' && window.PlatHint ? window.PlatHint.barState(hintEnsure(), true) : null
     };
     window.PlatBar.update(st);
   });
@@ -15416,33 +15706,33 @@ function HashiGame() {
   };
   var platHomeRef = useRef(null);
 
-  var _useState201 = useState(false),
-      _useState202 = _slicedToArray(_useState201, 2),
-      platHomeMounted = _useState202[0],
-      setPlatHomeMounted = _useState202[1];
+  var _useState205 = useState(false),
+      _useState206 = _slicedToArray(_useState205, 2),
+      platHomeMounted = _useState206[0],
+      setPlatHomeMounted = _useState206[1];
 
-  var _useState203 = useState(false),
-      _useState204 = _slicedToArray(_useState203, 2),
-      rulesOpenUi = _useState204[0],
-      setRulesOpenUi = _useState204[1]; // 規則開合 React 鏡像（供對局說明列；真值在殼、PTC update effect 同步）
+  var _useState207 = useState(false),
+      _useState208 = _slicedToArray(_useState207, 2),
+      rulesOpenUi = _useState208[0],
+      setRulesOpenUi = _useState208[1]; // 規則開合 React 鏡像（供對局說明列；真值在殼、PTC update effect 同步）
 
 
   var platFrameRef = useRef(null);
 
-  var _useState205 = useState(null),
-      _useState206 = _slicedToArray(_useState205, 2),
-      frameBody = _useState206[0],
-      setFrameBody = _useState206[1];
-
-  var _useState207 = useState(null),
-      _useState208 = _slicedToArray(_useState207, 2),
-      ptcSlot = _useState208[0],
-      setPtcSlot = _useState208[1];
-
-  var _useState209 = useState(0),
+  var _useState209 = useState(null),
       _useState210 = _slicedToArray(_useState209, 2),
-      ptcTick = _useState210[0],
-      setPtcTick = _useState210[1];
+      frameBody = _useState210[0],
+      setFrameBody = _useState210[1];
+
+  var _useState211 = useState(null),
+      _useState212 = _slicedToArray(_useState211, 2),
+      ptcSlot = _useState212[0],
+      setPtcSlot = _useState212[1];
+
+  var _useState213 = useState(0),
+      _useState214 = _slicedToArray(_useState213, 2),
+      ptcTick = _useState214[0],
+      setPtcTick = _useState214[1];
 
   useEffect(function () {
     if (screen !== 'game') return;var t = setInterval(function () {
@@ -16392,31 +16682,31 @@ function HashiGame() {
     });
   }, [playersList]);
 
-  var _useState211 = useState(false),
-      _useState212 = _slicedToArray(_useState211, 2),
-      platTournLock = _useState212[0],
-      setPlatTournLock = _useState212[1];
+  var _useState215 = useState(false),
+      _useState216 = _slicedToArray(_useState215, 2),
+      platTournLock = _useState216[0],
+      setPlatTournLock = _useState216[1];
 
-  var _useState213 = useState(false),
-      _useState214 = _slicedToArray(_useState213, 2),
-      platHub = _useState214[0],
-      setPlatHub = _useState214[1]; // v1.11.0：本局由殼房間框架啟動（等待室改在殼端，本遊戲不顯示自己的等待室）
+  var _useState217 = useState(false),
+      _useState218 = _slicedToArray(_useState217, 2),
+      platHub = _useState218[0],
+      setPlatHub = _useState218[1]; // v1.11.0：本局由殼房間框架啟動（等待室改在殼端，本遊戲不顯示自己的等待室）
 
 
   var platHubRef = useRef(false);
   var hubStartTimerRef = useRef(null);
 
-  var _useState215 = useState(null),
-      _useState216 = _slicedToArray(_useState215, 2),
-      tournRoundInfo = _useState216[0],
-      setTournRoundInfo = _useState216[1]; // 錦標賽本局資訊（第幾局/共幾局/加賽/應到人數），每局等待卡顯示與門檻用
+  var _useState219 = useState(null),
+      _useState220 = _slicedToArray(_useState219, 2),
+      tournRoundInfo = _useState220[0],
+      setTournRoundInfo = _useState220[1]; // 錦標賽本局資訊（第幾局/共幾局/加賽/應到人數），每局等待卡顯示與門檻用
 
 
   var tournWaitSinceRef = useRef(null); // 本局等待起點（等滿 1 分鐘房主可強制開始）
 
-  var _useState217 = useState(0),
-      _useState218 = _slicedToArray(_useState217, 2),
-      setTournTick = _useState218[1];
+  var _useState221 = useState(0),
+      _useState222 = _slicedToArray(_useState221, 2),
+      setTournTick = _useState222[1];
 
   useEffect(function () {
     if (!(platHub && platTournLock)) return;
@@ -16447,6 +16737,12 @@ function HashiGame() {
         setBrawlBoards({});setGodViewUid(null);
         setIsWon(false);setEndTime(null);resetWinMeta();
         setPlatTournLock(!!sess.tourn);
+        // v1.85.0 提示政策（附加欄位、舊房主缺欄位依模式預設：合作開、對戰/錦標賽關）
+        var hintPolH = sess.settings && typeof sess.settings.hintOn === 'boolean' ? sess.settings.hintOn : sess.settings && sess.settings.brawl && typeof sess.settings.brawl.hintOn === 'boolean' ? sess.settings.brawl.hintOn : sess.tourn && typeof sess.tourn.hintOn === 'boolean' ? sess.tourn.hintOn : sess.mode !== 'brawl' && sess.mode !== 'race';
+        setHintPolicyOn(hintPolH);hintPolicyRef.current = hintPolH;
+        hintRef.current = null;setHintVer(function (v) {
+          return v + 1;
+        });
         tournRosterRef.current = sess.tourn && sess.tourn.roster || null;
         setPlatHub(!!sess.hub);platHubRef.current = !!sess.hub;
         setTournRoundInfo(sess.tourn ? { round: sess.tourn.round, total: sess.tourn.total, playoff: !!sess.tourn.playoff, entrants: sess.tourn.entrants } : null);
@@ -16519,7 +16815,9 @@ function HashiGame() {
         }
       },
       debug: function debug() {
-        return { engine: engineRef.current, mpMode: mpModeRef.current, raceState: raceStateRef.current, bridges: stateRef.current.bridges, hist: dbgRef.current.hist, future: dbgRef.current.future, coopHist: dbgRef.current.coopHist, coopFuture: dbgRef.current.coopFuture, milestones: Object.assign({}, milestonesRef.current), giftCredit: hashiGiftCreditRef.current, giftUnits: hashiGiftUnitsRef.current, myItems: (myItemsRef.current || []).slice(), raceProgress: dbgRef.current.raceProgress, isWon: dbgRef.current.isWon, screen: dbgRef.current.screen, level: stateRef.current.randomLevelData, conn: chkRef.current };
+        return { engine: engineRef.current, mpMode: mpModeRef.current, raceState: raceStateRef.current, bridges: stateRef.current.bridges, hist: dbgRef.current.hist, future: dbgRef.current.future, coopHist: dbgRef.current.coopHist, coopFuture: dbgRef.current.coopFuture, milestones: Object.assign({}, milestonesRef.current), giftCredit: hashiGiftCreditRef.current, giftUnits: hashiGiftUnitsRef.current, myItems: (myItemsRef.current || []).slice(), raceProgress: dbgRef.current.raceProgress, isWon: dbgRef.current.isWon, screen: dbgRef.current.screen, level: stateRef.current.randomLevelData, conn: chkRef.current, hint: typeof window !== 'undefined' && window.PlatHint ? window.PlatHint.debug(hintRef.current) : null, hintPolicyOn: hintPolicyRef.current, hintFind: function hintFind(isl, br) {
+            return findHashiHint(isl, br);
+          } };
       },
       exit: function exit() {
         platSessRef.current = null;setPlatTournLock(false);tournRosterRef.current = null;setPlatHub(false);platHubRef.current = false;setTournRoundInfo(null);tournWaitSinceRef.current = null;if (hubStartTimerRef.current) {
@@ -18841,6 +19139,7 @@ function HashiGame() {
                 } // 禮物橋：黑色實線鎖定
 
                 var isCrossed = crossedBridgeIds.has(b.id);
+                var isHintBridge = !!(hintRef.current && hintRef.current.hl && hintRef.current.hl.bridgeId === b.id && b.count < hintRef.current.hl.target); // v1.85.0 提示高亮（只在本機）
                 var isIslandHovered = (hoveredIslandId === b.from || hoveredIslandId === b.to) && interactionMode < 2;
 
                 var bridgeGroupClass = interactionMode >= 2 || isCrossed && totalLines === 0 ? "pointer-events-none" : "cursor-pointer group";
@@ -18851,7 +19150,7 @@ function HashiGame() {
                 if (totalLines === 0) {
                   return React.createElement(
                     'g',
-                    { key: b.id,
+                    { key: b.id, 'data-hint': isHintBridge ? '1' : undefined,
                       onPointerDown: function onPointerDown(e) {
                         return handleBridgePointerDown(e, b);
                       },
@@ -18864,6 +19163,7 @@ function HashiGame() {
                       },
                       className: bridgeGroupClass },
                     b.type === 'h' ? React.createElement('rect', { x: Math.min(x1, x2) + ISLAND_RADIUS, y: y1 - 20, width: Math.abs(x1 - x2) - ISLAND_RADIUS * 2, height: 40, className: isCrossed ? 'fill-transparent' : bridgeRectClass }) : React.createElement('rect', { x: x1 - 20, y: Math.min(y1, y2) + ISLAND_RADIUS, width: 40, height: Math.abs(y1 - y2) - ISLAND_RADIUS * 2, className: isCrossed ? 'fill-transparent' : bridgeRectClass }),
+                    isHintBridge && React.createElement('line', { x1: x1, y1: y1, x2: x2, y2: y2, stroke: '#f59e0b', strokeWidth: '10', strokeOpacity: '0.55', strokeDasharray: '10,7', strokeLinecap: 'round', className: 'pointer-events-none' }),
                     isCrossed && isIslandHovered && (b.type === 'h' ? React.createElement('rect', { x: Math.min(x1, x2) + ISLAND_RADIUS, y: y1 - 8, width: Math.abs(x1 - x2) - ISLAND_RADIUS * 2, height: 16, fill: 'url(#warningStripe)', className: 'pointer-events-none animate-fadeIn' }) : React.createElement('rect', { x: x1 - 8, y: Math.min(y1, y2) + ISLAND_RADIUS, width: 16, height: Math.abs(y1 - y2) - ISLAND_RADIUS * 2, fill: 'url(#warningStripe)', className: 'pointer-events-none animate-fadeIn' }))
                   );
                 }
@@ -18886,7 +19186,7 @@ function HashiGame() {
 
                 return React.createElement(
                   'g',
-                  { key: b.id,
+                  { key: b.id, 'data-hint': isHintBridge ? '1' : undefined,
                     onPointerDown: function onPointerDown(e) {
                       return handleBridgePointerDown(e, b);
                     },
@@ -18899,6 +19199,7 @@ function HashiGame() {
                     },
                     className: bridgeGroupClass },
                   b.type === 'h' ? React.createElement('rect', { x: Math.min(x1, x2) + ISLAND_RADIUS, y: y1 - 20, width: Math.abs(x1 - x2) - ISLAND_RADIUS * 2, height: 40, className: bridgeRectClass }) : React.createElement('rect', { x: x1 - 20, y: Math.min(y1, y2) + ISLAND_RADIUS, width: 40, height: Math.abs(y1 - y2) - ISLAND_RADIUS * 2, className: bridgeRectClass }),
+                  isHintBridge && React.createElement('line', { x1: x1, y1: y1, x2: x2, y2: y2, stroke: '#f59e0b', strokeWidth: '12', strokeOpacity: '0.45', strokeDasharray: '10,7', strokeLinecap: 'round', className: 'pointer-events-none' }),
                   linesToDraw.map(function (lineObj, lIdx) {
                     var isDraft = lineObj.isDraft;
                     var off = lineObj.offset;
@@ -18961,7 +19262,7 @@ function HashiGame() {
 
                 return React.createElement(
                   'g',
-                  { key: 'island-' + island.id, className: 'hashi-island', 'data-island-id': island.id, 'data-auto-done': autoDone ? '1' : undefined, 'data-conn-group': connGroup != null ? connGroup : undefined, 'data-conn-state': connState || undefined,
+                  { key: 'island-' + island.id, className: 'hashi-island', 'data-island-id': island.id, 'data-hint-island': hintRef.current && hintRef.current.hl && (hintRef.current.hl.from === island.id || hintRef.current.hl.to === island.id) ? '1' : undefined, 'data-auto-done': autoDone ? '1' : undefined, 'data-conn-group': connGroup != null ? connGroup : undefined, 'data-conn-state': connState || undefined,
                     onPointerEnter: function onPointerEnter(e) {
                       if (e.pointerType === 'mouse' && interactionMode < 2) setHoveredIslandId(island.id);
                     },
@@ -20769,10 +21070,22 @@ function MinesGame() {
     _useState42 = _slicedToArray(_useState41, 2),
     dailyDate = _useState42[0],
     setDailyDate = _useState42[1]; // 非 null = 每日一題模式（日期字串）
-  var _useState43 = useState(todayStr()),
+  // v1.85.0 提示政策：次數/冷卻由殼 PlatHint 持有（每局每人 5 次、冷卻 20 秒）；高亮只在本機、不同步
+  var _useState43 = useState(0),
     _useState44 = _slicedToArray(_useState43, 2),
-    dailySel = _useState44[0],
-    setDailySel = _useState44[1]; // 主畫面每日一題目前選取日期
+    hintVer = _useState44[0],
+    setHintVer = _useState44[1];
+  var hintRef = useRef(null);
+  var _useState45 = useState(true),
+    _useState46 = _slicedToArray(_useState45, 2),
+    hintPolicyOn = _useState46[0],
+    setHintPolicyOn = _useState46[1];
+  var hintPolicyRef = useRef(true);
+  hintPolicyRef.current = hintPolicyOn;
+  var _useState47 = useState(todayStr()),
+    _useState48 = _slicedToArray(_useState47, 2),
+    dailySel = _useState48[0],
+    setDailySel = _useState48[1]; // 主畫面每日一題目前選取日期
   var firstRef = useRef(true); // 本局是否還沒挖第一下（首點保護/計時起點）
   var statusRef = useRef('ready');
   statusRef.current = status;
@@ -20801,38 +21114,38 @@ function MinesGame() {
     return cells ? countFlags(cells) : 0;
   }, [cells]);
   // ----- 競速道具/禮物狀態（v1.30：僅 race；經濟比照數獨/數橋定版）——必須宣告在 dbgRef 快照之前（快照在 render 期讀這些值，TDZ 會讓整個 root 掛掉） -----
-  var _useState45 = useState({
+  var _useState49 = useState({
       question: 0,
       backfill: 0,
       gift: 0
     }),
-    _useState46 = _slicedToArray(_useState45, 2),
-    myItems = _useState46[0],
-    setMyItems = _useState46[1];
+    _useState50 = _slicedToArray(_useState49, 2),
+    myItems = _useState50[0],
+    setMyItems = _useState50[1];
   var itemsRef = useRef({
     question: 0,
     backfill: 0,
     gift: 0
   });
-  var _useState47 = useState({}),
-    _useState48 = _slicedToArray(_useState47, 2),
-    questionFx = _useState48[0],
-    setQuestionFx = _useState48[1]; // idx -> 到期時間戳（問號干擾，本地渲染狀態、不同步）
-  var questionFxRef = useRef({});
-  var _useState49 = useState(null),
-    _useState50 = _slicedToArray(_useState49, 2),
-    itemToast = _useState50[0],
-    setItemToast = _useState50[1];
-  var itemToastTimerRef = useRef(null);
-  var _useState51 = useState(0),
+  var _useState51 = useState({}),
     _useState52 = _slicedToArray(_useState51, 2),
-    mistLeft = _useState52[0],
-    setMistLeft = _useState52[1]; // 競速容錯剩餘次數（顯示用）
-  var mistakesRef = useRef(0); // 競速已用掉的容錯次數
-  var _useState53 = useState(1),
+    questionFx = _useState52[0],
+    setQuestionFx = _useState52[1]; // idx -> 到期時間戳（問號干擾，本地渲染狀態、不同步）
+  var questionFxRef = useRef({});
+  var _useState53 = useState(null),
     _useState54 = _slicedToArray(_useState53, 2),
-    zoom = _useState54[0],
-    setZoom = _useState54[1];
+    itemToast = _useState54[0],
+    setItemToast = _useState54[1];
+  var itemToastTimerRef = useRef(null);
+  var _useState55 = useState(0),
+    _useState56 = _slicedToArray(_useState55, 2),
+    mistLeft = _useState56[0],
+    setMistLeft = _useState56[1]; // 競速容錯剩餘次數（顯示用）
+  var mistakesRef = useRef(0); // 競速已用掉的容錯次數
+  var _useState57 = useState(1),
+    _useState58 = _slicedToArray(_useState57, 2),
+    zoom = _useState58[0],
+    setZoom = _useState58[1];
   var pzRef = useRef(null); // 共用縮放持有（PlatZoom，v1.63.0）：1–2.5、0.25 步進（cleanup2dp 守恆舊 Math.round 淨化）；FLIP 動畫本體不動、僅狀態與上下限收編
   var pz = function pz() {
     if (!pzRef.current) pzRef.current = platZoomNew({
@@ -20843,15 +21156,15 @@ function MinesGame() {
     });
     return pzRef.current;
   }; // 盤面縮放（比照數獨：1=適應螢幕，展開後 －/＋/適應）——卡片內 🔍 與殼 PlatBar 左下角縮放組共用這一顆 state（單一真相）
-  var _useState55 = useState(false),
-    _useState56 = _slicedToArray(_useState55, 2),
-    zoomOpen = _useState56[0],
-    setZoomOpen = _useState56[1];
+  var _useState59 = useState(false),
+    _useState60 = _slicedToArray(_useState59, 2),
+    zoomOpen = _useState60[0],
+    setZoomOpen = _useState60[1];
   // 適應模式循環（2026-11-21 項2：比照數獨/數橋補齊；0=手動 1=適應寬度 2=適應高度 3=自動）。預設手動、地雷 zoom=1 適應基線不變（使用者拍板前不默默改起始行為）
-  var _useState57 = useState(0),
-    _useState58 = _slicedToArray(_useState57, 2),
-    zoomModeIdx = _useState58[0],
-    setZoomModeIdx = _useState58[1];
+  var _useState61 = useState(0),
+    _useState62 = _slicedToArray(_useState61, 2),
+    zoomModeIdx = _useState62[0],
+    setZoomModeIdx = _useState62[1];
   var zoomModeIdxRef = useRef(0);
   var ZOOM_GLYPHS = ['1X', '↔️', '↕️', '🔲'];
   function recalculateZoom(modeIdx) {
@@ -20923,7 +21236,7 @@ function MinesGame() {
       return window.removeEventListener('resize', onR);
     };
   }, []);
-  var _useState59 = useState(function () {
+  var _useState63 = useState(function () {
       var c0 = platSave().read('mines_custom_cfg', {
         fallback: null
       });
@@ -20934,24 +21247,24 @@ function MinesGame() {
         mines: 40
       };
     }),
-    _useState60 = _slicedToArray(_useState59, 2),
-    custCfg = _useState60[0],
-    setCustCfg = _useState60[1]; // 單機自訂盤面（寬/高/雷），持久化
+    _useState64 = _slicedToArray(_useState63, 2),
+    custCfg = _useState64[0],
+    setCustCfg = _useState64[1]; // 單機自訂盤面（寬/高/雷），持久化
   // ---------- 框架層 F2：PlatHome / PlatTopCard 掛載點（殼單一實作、本款只給 config 與內容） ----------
   var platHomeRef = useRef(null);
   var platFrameRef = useRef(null); // PlatFrame 掛載點（v1.71.0：對局外框改殼持有，比照美術燈 v1.70.0）
-  var _useState61 = useState(null),
-    _useState62 = _slicedToArray(_useState61, 2),
-    frameBody = _useState62[0],
-    setFrameBody = _useState62[1]; // PlatFrame 內容區節點（盤面/底部列 portal 用）
-  var _useState63 = useState(null),
-    _useState64 = _slicedToArray(_useState63, 2),
-    ptcEl = _useState64[0],
-    setPtcEl = _useState64[1]; // PlatTopCard 掛載點＝外框頂區節點
   var _useState65 = useState(null),
     _useState66 = _slicedToArray(_useState65, 2),
-    ptcSlot = _useState66[0],
-    setPtcSlot = _useState66[1]; // PlatTopCard 遊戲槽節點（portal 用）
+    frameBody = _useState66[0],
+    setFrameBody = _useState66[1]; // PlatFrame 內容區節點（盤面/底部列 portal 用）
+  var _useState67 = useState(null),
+    _useState68 = _slicedToArray(_useState67, 2),
+    ptcEl = _useState68[0],
+    setPtcEl = _useState68[1]; // PlatTopCard 掛載點＝外框頂區節點
+  var _useState69 = useState(null),
+    _useState70 = _slicedToArray(_useState69, 2),
+    ptcSlot = _useState70[0],
+    setPtcSlot = _useState70[1]; // PlatTopCard 遊戲槽節點（portal 用）
   var dailySelRef = useRef(dailySel);
   dailySelRef.current = dailySel;
   var boardScrollRef = useRef(null);
@@ -21775,34 +22088,34 @@ function MinesGame() {
 
   // ---------- 多人（平台模式）：星型拓撲（來賓只連房主、房主轉發全場） ----------
   var myId = myGameId();
-  var _useState67 = useState(false),
-    _useState68 = _slicedToArray(_useState67, 2),
-    mpOn = _useState68[0],
-    setMpOn = _useState68[1];
-  var _useState69 = useState('off'),
-    _useState70 = _slicedToArray(_useState69, 2),
-    mpPhase = _useState70[0],
-    setMpPhase = _useState70[1]; // off|waiting|countdown|playing|done
-  var _useState71 = useState([]),
+  var _useState71 = useState(false),
     _useState72 = _slicedToArray(_useState71, 2),
-    players = _useState72[0],
-    setPlayers = _useState72[1];
-  var _useState73 = useState(false),
+    mpOn = _useState72[0],
+    setMpOn = _useState72[1];
+  var _useState73 = useState('off'),
     _useState74 = _slicedToArray(_useState73, 2),
-    myReadySt = _useState74[0],
-    setMyReadySt = _useState74[1];
-  var _useState75 = useState({}),
+    mpPhase = _useState74[0],
+    setMpPhase = _useState74[1]; // off|waiting|countdown|playing|done
+  var _useState75 = useState([]),
     _useState76 = _slicedToArray(_useState75, 2),
-    godBoards = _useState76[0],
-    setGodBoards = _useState76[1];
-  var _useState77 = useState(null),
+    players = _useState76[0],
+    setPlayers = _useState76[1];
+  var _useState77 = useState(false),
     _useState78 = _slicedToArray(_useState77, 2),
-    godUid = _useState78[0],
-    setGodUid = _useState78[1];
-  var _useState79 = useState(null),
+    myReadySt = _useState78[0],
+    setMyReadySt = _useState78[1];
+  var _useState79 = useState({}),
     _useState80 = _slicedToArray(_useState79, 2),
-    raceFinal = _useState80[0],
-    setRaceFinal = _useState80[1];
+    godBoards = _useState80[0],
+    setGodBoards = _useState80[1];
+  var _useState81 = useState(null),
+    _useState82 = _slicedToArray(_useState81, 2),
+    godUid = _useState82[0],
+    setGodUid = _useState82[1];
+  var _useState83 = useState(null),
+    _useState84 = _slicedToArray(_useState83, 2),
+    raceFinal = _useState84[0],
+    setRaceFinal = _useState84[1];
   useEffect(function () {
     if (raceFinal && raceFinal.winnerUid && raceFinal.winnerUid === myId) {
       try {
@@ -21810,27 +22123,27 @@ function MinesGame() {
       } catch (e) {}
     }
   }, [raceFinal]); // 競速奪冠＝win（PlatAudio，v1.64.0）
-  var _useState81 = useState(null),
-    _useState82 = _slicedToArray(_useState81, 2),
-    myOutcome = _useState82[0],
-    setMyOutcome = _useState82[1]; // 'finished'|'boom'
-  var _useState83 = useState(false),
-    _useState84 = _slicedToArray(_useState83, 2),
-    leaveArm = _useState84[0],
-    setLeaveArm = _useState84[1];
-  // 離開選單與標頭規則開合已收編殼 PlatTopCard/PlatLeaveMenu（框架層 F2）：規則預設開合以 PlatTopCard.setRulesOpen 設定（單機/每日展開、多人收合）
-  var _useState85 = useState(''),
+  var _useState85 = useState(null),
     _useState86 = _slicedToArray(_useState85, 2),
-    coopBoomBy = _useState86[0],
-    setCoopBoomBy = _useState86[1];
-  var _useState87 = useState(null),
+    myOutcome = _useState86[0],
+    setMyOutcome = _useState86[1]; // 'finished'|'boom'
+  var _useState87 = useState(false),
     _useState88 = _slicedToArray(_useState87, 2),
-    cdNum = _useState88[0],
-    setCdNum = _useState88[1];
-  var _useState89 = useState(0),
+    leaveArm = _useState88[0],
+    setLeaveArm = _useState88[1];
+  // 離開選單與標頭規則開合已收編殼 PlatTopCard/PlatLeaveMenu（框架層 F2）：規則預設開合以 PlatTopCard.setRulesOpen 設定（單機/每日展開、多人收合）
+  var _useState89 = useState(''),
     _useState90 = _slicedToArray(_useState89, 2),
-    waitTick = _useState90[0],
-    setWaitTick = _useState90[1];
+    coopBoomBy = _useState90[0],
+    setCoopBoomBy = _useState90[1];
+  var _useState91 = useState(null),
+    _useState92 = _slicedToArray(_useState91, 2),
+    cdNum = _useState92[0],
+    setCdNum = _useState92[1];
+  var _useState93 = useState(0),
+    _useState94 = _slicedToArray(_useState93, 2),
+    waitTick = _useState94[0],
+    setWaitTick = _useState94[1];
   var mpRef = useRef({
     on: false,
     isHost: false,
@@ -23353,8 +23666,15 @@ function MinesGame() {
       startAt: 0,
       phase: 'waiting',
       itemsAllow: st.allowItems !== false,
-      itemDelay: itemDelayS
-    };
+      itemDelay: itemDelayS,
+      hintOn: typeof st.hintOn === 'boolean' ? st.hintOn : sess.mode === 'coop'
+    }; // v1.85.0 提示政策（附加欄位、舊房主依模式預設）
+    setHintPolicyOn(mpRef.current.hintOn);
+    hintPolicyRef.current = mpRef.current.hintOn;
+    hintRef.current = null;
+    setHintVer(function (v) {
+      return v + 1;
+    });
     setMpOn(true);
     setMpPhase('waiting');
     waitSinceRef.current = Date.now();
@@ -23455,9 +23775,104 @@ function MinesGame() {
   // ---------- 平台底部列（PlatBar）：挖開/插旗模式切換（與遊戲內切換鈕同步） ----------
   var platBarRef = useRef(null);
   var platBarCfgRef = useRef(null);
+  // v1.85.0 確定步推理（只讀已開數字與旗、不讀 layout 雷位）：數字約束剩餘雷數=0 → 鄰格確定安全；
+  // 子集約束差=0 → 差集確定安全；全盤剩餘雷數=0 → 未開格確定安全。矛盾（旗多於數字等）或無確定安全格 → null。
+  // 問號干擾遮住的數字不拿來推理（不繞過干擾）。只指出安全格、不自動開。
+  function findMinesHint(wIn, hIn, cellsIn, numsIn, totalIn) {
+    var w = wIn || spec.w,
+      h = hIn || spec.h;
+    var cs = cellsIn || cells,
+      ns = numsIn || nums;
+    var total = totalIn != null ? totalIn : spec.mines;
+    if (!cs || !ns || cs.length !== w * h) return null;
+    var now = Date.now();
+    var cons = [],
+      hidden = [],
+      flagCnt = 0;
+    for (var i = 0; i < w * h; i++) {
+      if (cs[i] === 'h') hidden.push(i);else if (cs[i] === 'f' || cs[i] === 'L' || cs[i] === 'x') flagCnt++;else if (cs[i] === 'o') {
+        if (questionFxRef.current && questionFxRef.current[i] > now) continue; // 被問號遮住：玩家看不到就不推理
+        var x = i % w,
+          y = i / w | 0,
+          unk = [],
+          fl = 0;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          var nx = x + dx,
+            ny = y + dy;
+          if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+          var j = ny * w + nx;
+          if (cs[j] === 'h') unk.push(j);else if (cs[j] === 'f' || cs[j] === 'L' || cs[j] === 'x') fl++;
+        }
+        var rem = (ns[i] || 0) - fl;
+        if (rem < 0 || rem > unk.length) return null; // 旗插錯/盤面矛盾
+        if (unk.length) cons.push({
+          unk: unk,
+          rem: rem
+        });
+      }
+    }
+    var remMines = total - flagCnt;
+    if (remMines < 0 || remMines > hidden.length) return null;
+    for (var a = 0; a < cons.length; a++) if (cons[a].rem === 0) return {
+      idx: cons[a].unk[0],
+      text: '高亮格確定安全，可以挖'
+    };
+    for (var a2 = 0; a2 < cons.length; a2++) for (var b2 = 0; b2 < cons.length; b2++) {
+      if (a2 === b2) continue;
+      var A = cons[a2],
+        B = cons[b2];
+      if (A.unk.length >= B.unk.length) continue;
+      var inA = {};
+      A.unk.forEach(function (j) {
+        inA[j] = 1;
+      });
+      if (!A.unk.every(function (j) {
+        return B.unk.indexOf(j) >= 0;
+      })) continue;
+      var diff = B.unk.filter(function (j) {
+        return !inA[j];
+      });
+      if (diff.length && B.rem - A.rem === 0) return {
+        idx: diff[0],
+        text: '高亮格確定安全，可以挖'
+      };
+      if (B.rem - A.rem < 0 || B.rem - A.rem > diff.length) return null;
+    }
+    if (remMines === 0 && hidden.length) return {
+      idx: hidden[0],
+      text: '雷都標完了，高亮格確定安全'
+    };
+    return null;
+  }
+  function hintKeyNow() {
+    return 'mines-' + (mpRef.current.on && mpRef.current.code || 'solo') + '-' + (mpRef.current.on && mpRef.current.startAt || startedAtRef.current || curSeed || 'pre');
+  }
+  function hintEnsure() {
+    if (typeof window !== 'undefined' && window.PlatHint) hintRef.current = window.PlatHint.ensure(hintRef.current, hintKeyNow());
+    return hintRef.current;
+  }
+  function hintEnabledNow() {
+    if (screen !== 'game' || dailyDate) return false;
+    if (mpRef.current.on) return mpPhase === 'playing' && !myOutcome && !iAmSpec() && hintPolicyOn;
+    return status === 'ready' || status === 'playing';
+  }
+  function onHintPress() {
+    if (typeof window === 'undefined' || !window.PlatHint || !hintEnabledNow()) return;
+    hintEnsure();
+    window.PlatHint.use(hintRef.current, function () {
+      return findMinesHint();
+    });
+    setHintVer(function (v) {
+      return v + 1;
+    });
+  }
   platBarCfgRef.current = {
     accent: ACCENT,
-    onAction: function onAction(name) {
+    onAction: function onAction(name, payload) {
+      if (name === 'hint') {
+        onHintPress();
+      }
       if (name === 'mode-press') {
         setInputMode(function (m) {
           return m === 'dig' ? 'flag' : m === 'flag' ? 'draw' : 'dig';
@@ -23561,7 +23976,8 @@ function MinesGame() {
       inputMode: 'num',
       showDraw: inputMode === 'draw',
       drawTool: drawTool,
-      showHostClear: !!(mpOn && mpRef.current.mode === 'coop' && mpRef.current.isHost)
+      showHostClear: !!(mpOn && mpRef.current.mode === 'coop' && mpRef.current.isHost),
+      hint: hintEnabledNow() && typeof window !== 'undefined' && window.PlatHint ? window.PlatHint.barState(hintEnsure(), true) : null
     });
   });
 
@@ -24104,7 +24520,10 @@ function MinesGame() {
           },
           players: playersRef.current,
           god: godRef.current,
-          "final": finalRef.current
+          "final": finalRef.current,
+          hint: typeof window !== 'undefined' && window.PlatHint ? window.PlatHint.debug(hintRef.current) : null,
+          hintPolicyOn: hintPolicyRef.current,
+          hintFind: findMinesHint
         });
       }
     };
@@ -24198,9 +24617,21 @@ function MinesGame() {
     } else {
       bg = 'linear-gradient(145deg,#fdba74,#fb923c)';
     }
+    var isHintCell = !!(hintRef.current && hintRef.current.hl && hintRef.current.hl.idx === i && st === 'h'); // v1.85.0 提示高亮（只在本機）
+    if (isHintCell) {
+      bg = '#fde68a';
+      extra = Object.assign({}, extra, {
+        boxShadow: 'inset 0 0 0 3px #f59e0b'
+      });
+      if (!content) {
+        content = '✓';
+        color = '#b45309';
+      }
+    }
     return /*#__PURE__*/React.createElement("button", {
       key: i,
       "data-cell": i,
+      "data-hint": isHintCell ? '1' : undefined,
       className: "mine-cell flex items-center justify-center font-black rounded-[4px] border border-[#1e293b]/25",
       style: Object.assign({
         width: zCellPx,
@@ -25464,27 +25895,39 @@ function AkariGame() {
     _useState14 = _slicedToArray(_useState13, 2),
     dailyDate = _useState14[0],
     setDailyDate = _useState14[1];
-  var _useState15 = useState(todayStr()),
+  // v1.85.0 提示政策：次數/冷卻由殼 PlatHint 持有（每局每人 5 次、冷卻 20 秒）；高亮只在本機、不同步
+  var _useState15 = useState(0),
     _useState16 = _slicedToArray(_useState15, 2),
-    dailySel = _useState16[0],
-    setDailySel = _useState16[1];
-  var _useState17 = useState(0),
+    hintVer = _useState16[0],
+    setHintVer = _useState16[1];
+  var hintRef = useRef(null);
+  var _useState17 = useState(true),
     _useState18 = _slicedToArray(_useState17, 2),
-    elapsed = _useState18[0],
-    setElapsed = _useState18[1];
-  var _useState19 = useState('tap'),
+    hintPolicyOn = _useState18[0],
+    setHintPolicyOn = _useState18[1];
+  var hintPolicyRef = useRef(true);
+  hintPolicyRef.current = hintPolicyOn;
+  var _useState19 = useState(todayStr()),
     _useState20 = _slicedToArray(_useState19, 2),
-    mode = _useState20[0],
-    setMode = _useState20[1]; // tap 鉛筆 | draft 草稿 | cross 塗叉（PlatBar 模式循環，比照數橋三模式）
-  var _useState21 = useState(1),
+    dailySel = _useState20[0],
+    setDailySel = _useState20[1];
+  var _useState21 = useState(0),
     _useState22 = _slicedToArray(_useState21, 2),
-    zoom = _useState22[0],
-    setZoom = _useState22[1];
-  // 適應模式循環（2026-11-21 項2：比照數獨/數橋補齊；0=手動 1=適應寬度 2=適應高度 3=自動）。預設手動、zoom=1 基線不變
-  var _useState23 = useState(0),
+    elapsed = _useState22[0],
+    setElapsed = _useState22[1];
+  var _useState23 = useState('tap'),
     _useState24 = _slicedToArray(_useState23, 2),
-    zoomModeIdx = _useState24[0],
-    setZoomModeIdx = _useState24[1];
+    mode = _useState24[0],
+    setMode = _useState24[1]; // tap 鉛筆 | draft 草稿 | cross 塗叉（PlatBar 模式循環，比照數橋三模式）
+  var _useState25 = useState(1),
+    _useState26 = _slicedToArray(_useState25, 2),
+    zoom = _useState26[0],
+    setZoom = _useState26[1];
+  // 適應模式循環（2026-11-21 項2：比照數獨/數橋補齊；0=手動 1=適應寬度 2=適應高度 3=自動）。預設手動、zoom=1 基線不變
+  var _useState27 = useState(0),
+    _useState28 = _slicedToArray(_useState27, 2),
+    zoomModeIdx = _useState28[0],
+    setZoomModeIdx = _useState28[1];
   var zoomModeIdxRef = useRef(0);
   var boardScrollRef = useRef(null);
   var ZOOM_GLYPHS = ['1X', '↔️', '↕️', '🔲'];
@@ -25561,26 +26004,26 @@ function AkariGame() {
       return window.removeEventListener('resize', onR);
     };
   }, []);
-  var _useState25 = useState(null),
-    _useState26 = _slicedToArray(_useState25, 2),
-    winInfo = _useState26[0],
-    setWinInfo = _useState26[1]; // {secs, isDaily, dateStr}
-  var _useState27 = useState(function () {
+  var _useState29 = useState(null),
+    _useState30 = _slicedToArray(_useState29, 2),
+    winInfo = _useState30[0],
+    setWinInfo = _useState30[1]; // {secs, isDaily, dateStr}
+  var _useState31 = useState(function () {
       try {
         return platAudio().isMuted();
       } catch (e) {
         return false;
       }
     }),
-    _useState28 = _slicedToArray(_useState27, 2),
-    muted = _useState28[0],
-    setMuted = _useState28[1];
-  var _useState29 = useState(function () {
+    _useState32 = _slicedToArray(_useState31, 2),
+    muted = _useState32[0],
+    setMuted = _useState32[1];
+  var _useState33 = useState(function () {
       return readDailyStreak();
     }),
-    _useState30 = _slicedToArray(_useState29, 2),
-    streakInfo = _useState30[0],
-    setStreakInfo = _useState30[1];
+    _useState34 = _slicedToArray(_useState33, 2),
+    streakInfo = _useState34[0],
+    setStreakInfo = _useState34[1];
   var screenRef = useRef(screen);
   screenRef.current = screen;
   var sizeIdRef = useRef(sizeId);
@@ -25620,31 +26063,31 @@ function AkariGame() {
     past: [],
     future: []
   });
-  var _useState31 = useState(0),
-    _useState32 = _slicedToArray(_useState31, 2),
-    histVer = _useState32[0],
-    setHistVer = _useState32[1];
-  // ---------- 合作模式（v1.74.0 項5，比照地雷 ACT/DO 房主權威）：共用盤面、owners 標記者、本地草稿不外同步 ----------
-  var ownersRef = useRef([]);
-  var _useState33 = useState([]),
-    _useState34 = _slicedToArray(_useState33, 2),
-    owners = _useState34[0],
-    setOwners = _useState34[1];
-  var coopDraftRef = useRef(new Set());
   var _useState35 = useState(0),
     _useState36 = _slicedToArray(_useState35, 2),
-    coopDraftVer = _useState36[0],
-    setCoopDraftVer = _useState36[1];
+    histVer = _useState36[0],
+    setHistVer = _useState36[1];
+  // ---------- 合作模式（v1.74.0 項5，比照地雷 ACT/DO 房主權威）：共用盤面、owners 標記者、本地草稿不外同步 ----------
+  var ownersRef = useRef([]);
+  var _useState37 = useState([]),
+    _useState38 = _slicedToArray(_useState37, 2),
+    owners = _useState38[0],
+    setOwners = _useState38[1];
+  var coopDraftRef = useRef(new Set());
+  var _useState39 = useState(0),
+    _useState40 = _slicedToArray(_useState39, 2),
+    coopDraftVer = _useState40[0],
+    setCoopDraftVer = _useState40[1];
   var coopHistRef = useRef({
     past: [],
     future: []
   }); // 條目 {gid, idx, prev, v} 或 {gid, draft:true, idx, prev}；同 gid＝一手勢一步
   var actGidRef = useRef(0);
   var coopWonRef = useRef(0);
-  var _useState37 = useState(0),
-    _useState38 = _slicedToArray(_useState37, 2),
-    coopWonMs = _useState38[0],
-    setCoopWonMs = _useState38[1];
+  var _useState41 = useState(0),
+    _useState42 = _slicedToArray(_useState41, 2),
+    coopWonMs = _useState42[0],
+    setCoopWonMs = _useState42[1];
   function isCoop() {
     return mpRef.current.on && mpRef.current.mode === 'coop';
   }
@@ -25718,79 +26161,79 @@ function AkariGame() {
   var platBarRef = useRef(null);
   var platHomeRef = useRef(null); // PlatHome 掛載點（框架層 F1）
   var platFrameRef = useRef(null); // PlatFrame 掛載點（框架修正批 v1.70.0：對局外框改殼持有）
-  var _useState39 = useState(null),
-    _useState40 = _slicedToArray(_useState39, 2),
-    frameBody = _useState40[0],
-    setFrameBody = _useState40[1]; // PlatFrame 內容區節點（盤面 portal 用）
-  var _useState41 = useState(null),
-    _useState42 = _slicedToArray(_useState41, 2),
-    ptcEl = _useState42[0],
-    setPtcEl = _useState42[1]; // PlatTopCard 掛載點＝外框頂區節點
   var _useState43 = useState(null),
     _useState44 = _slicedToArray(_useState43, 2),
-    ptcSlot = _useState44[0],
-    setPtcSlot = _useState44[1]; // PlatTopCard 遊戲槽節點（portal 用）
+    frameBody = _useState44[0],
+    setFrameBody = _useState44[1]; // PlatFrame 內容區節點（盤面 portal 用）
+  var _useState45 = useState(null),
+    _useState46 = _slicedToArray(_useState45, 2),
+    ptcEl = _useState46[0],
+    setPtcEl = _useState46[1]; // PlatTopCard 掛載點＝外框頂區節點
+  var _useState47 = useState(null),
+    _useState48 = _slicedToArray(_useState47, 2),
+    ptcSlot = _useState48[0],
+    setPtcSlot = _useState48[1]; // PlatTopCard 遊戲槽節點（portal 用）
   var newBulbRef = useRef(-1);
   // ---------- 多人狀態 ----------
   var myId = akariUid();
-  var _useState45 = useState(false),
-    _useState46 = _slicedToArray(_useState45, 2),
-    mpOn = _useState46[0],
-    setMpOn = _useState46[1];
-  var _useState47 = useState('waiting'),
-    _useState48 = _slicedToArray(_useState47, 2),
-    mpPhase = _useState48[0],
-    setMpPhase = _useState48[1]; // waiting | countdown | playing | done
-  var _useState49 = useState([]),
+  var _useState49 = useState(false),
     _useState50 = _slicedToArray(_useState49, 2),
-    players = _useState50[0],
-    setPlayers = _useState50[1];
-  var _useState51 = useState({}),
+    mpOn = _useState50[0],
+    setMpOn = _useState50[1];
+  var _useState51 = useState('waiting'),
     _useState52 = _slicedToArray(_useState51, 2),
-    godBoards = _useState52[0],
-    setGodBoards = _useState52[1];
-  var _useState53 = useState(null),
+    mpPhase = _useState52[0],
+    setMpPhase = _useState52[1]; // waiting | countdown | playing | done
+  var _useState53 = useState([]),
     _useState54 = _slicedToArray(_useState53, 2),
-    raceFinal = _useState54[0],
-    setRaceFinal = _useState54[1];
-  var _useState55 = useState(null),
+    players = _useState54[0],
+    setPlayers = _useState54[1];
+  var _useState55 = useState({}),
     _useState56 = _slicedToArray(_useState55, 2),
-    myOutcome = _useState56[0],
-    setMyOutcome = _useState56[1]; // 'finished'
+    godBoards = _useState56[0],
+    setGodBoards = _useState56[1];
   var _useState57 = useState(null),
     _useState58 = _slicedToArray(_useState57, 2),
-    cdNum = _useState58[0],
-    setCdNum = _useState58[1];
+    raceFinal = _useState58[0],
+    setRaceFinal = _useState58[1];
   var _useState59 = useState(null),
     _useState60 = _slicedToArray(_useState59, 2),
-    itemToast = _useState60[0],
-    setItemToast = _useState60[1];
-  var _useState61 = useState({
+    myOutcome = _useState60[0],
+    setMyOutcome = _useState60[1]; // 'finished'
+  var _useState61 = useState(null),
+    _useState62 = _slicedToArray(_useState61, 2),
+    cdNum = _useState62[0],
+    setCdNum = _useState62[1];
+  var _useState63 = useState(null),
+    _useState64 = _slicedToArray(_useState63, 2),
+    itemToast = _useState64[0],
+    setItemToast = _useState64[1];
+  var _useState65 = useState({
       trap: 0
     }),
-    _useState62 = _slicedToArray(_useState61, 2),
-    myItems = _useState62[0],
-    setMyItems = _useState62[1];
-  var _useState63 = useState(0),
-    _useState64 = _slicedToArray(_useState63, 2),
-    outageUntil = _useState64[0],
-    setOutageUntil = _useState64[1];
-  var _useState65 = useState(null),
     _useState66 = _slicedToArray(_useState65, 2),
-    specUid = _useState66[0],
-    setSpecUid = _useState66[1];
-  var _useState67 = useState(false),
+    myItems = _useState66[0],
+    setMyItems = _useState66[1];
+  var _useState67 = useState(0),
     _useState68 = _slicedToArray(_useState67, 2),
-    myReadySt = _useState68[0],
-    setMyReadySt = _useState68[1];
-  var _useState69 = useState(false),
+    outageUntil = _useState68[0],
+    setOutageUntil = _useState68[1];
+  var _useState69 = useState(null),
     _useState70 = _slicedToArray(_useState69, 2),
-    leaveArm = _useState70[0],
-    setLeaveArm = _useState70[1];
-  var _useState71 = useState(0),
+    specUid = _useState70[0],
+    setSpecUid = _useState70[1];
+  var _useState71 = useState(false),
     _useState72 = _slicedToArray(_useState71, 2),
-    waitTick = _useState72[0],
-    setWaitTick = _useState72[1];
+    myReadySt = _useState72[0],
+    setMyReadySt = _useState72[1];
+  var _useState73 = useState(false),
+    _useState74 = _slicedToArray(_useState73, 2),
+    leaveArm = _useState74[0],
+    setLeaveArm = _useState74[1];
+  var _useState75 = useState(0),
+    _useState76 = _slicedToArray(_useState75, 2),
+    waitTick = _useState76[0],
+    setWaitTick = _useState76[1];
   var mpRef = useRef({
     on: false,
     isHost: false,
@@ -26416,8 +26859,8 @@ function AkariGame() {
     return !!mp && !!mp.spectator;
   }
   function itemsLive() {
-    return mpRef.current.on && mpRef.current.itemsAllow;
-  }
+    return mpRef.current.on && mpRef.current.mode !== 'coop' && mpRef.current.itemsAllow;
+  } // v1.85.0 合作無道具（模式守衛＋launch 政策雙層）
   function progOf(uid) {
     var g = godRef.current[uid];
     return g ? g.progress || 0 : 0;
@@ -27512,8 +27955,15 @@ function AkariGame() {
       startAt: 0,
       phase: 'waiting',
       itemsAllow: st.allowItems !== false,
-      itemDelay: itemDelayS
-    };
+      itemDelay: itemDelayS,
+      hintOn: typeof st.hintOn === 'boolean' ? st.hintOn : sess.mode === 'coop' || st.mode === 'coop'
+    }; // v1.85.0 提示政策（附加欄位、舊房主依模式預設）
+    setHintPolicyOn(mpRef.current.hintOn);
+    hintPolicyRef.current = mpRef.current.hintOn;
+    hintRef.current = null;
+    setHintVer(function (v) {
+      return v + 1;
+    });
     setMpOn(true);
     setMpPhase('waiting');
     waitSinceRef.current = Date.now();
@@ -27635,10 +28085,128 @@ function AkariGame() {
   }
 
   // ---------- PlatBar（只掛對局畫面；自我修復 attach 比照 v1.55.1） ----------
-  var platBarCfgStable = useRef(null);
-  if (!platBarCfgStable.current) platBarCfgStable.current = {
+  // v1.85.0 確定步推理（只讀當前盤面、不讀 puzzle.solution 解答鍵；草稿燈不算燈、叉不假設正確）：
+  // 數字牆還差 need、候選格=cand：need==cand 數 → 候選全是燈；need==0 → 候選確定標記（不能放燈）；
+  // 未照亮格在十字射線內只剩一個可放燈位 → 那裡是燈。燈互照/牆超額 → 矛盾回 null。不自動放燈/標記。
+  function findAkariHint(pzIn, cellsIn) {
+    var pz = pzIn || puzzleRef.current;
+    var cs = cellsIn || cellsRef.current;
+    if (!pz || !cs || cs.length !== pz.w * pz.h) return null;
+    var w = pz.w,
+      h = pz.h;
+    var walls = pz.walls instanceof Set ? pz.walls : new Set(pz.walls || []);
+    var numbers = pz.numbers instanceof Map ? pz.numbers : new Map(pz.numbers || []);
+    var isBulb = function isBulb(i) {
+      return cs[i] === 1 || cs[i] === 3;
+    };
+    var ray = function ray(i) {
+      var x = i % w,
+        y = i / w | 0,
+        out = [i];
+      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      dirs.forEach(function (d) {
+        var nx = x,
+          ny = y;
+        for (;;) {
+          nx += d[0];
+          ny += d[1];
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) break;
+          var j = ny * w + nx;
+          if (walls.has(j)) break;
+          out.push(j);
+        }
+      });
+      return out;
+    };
+    var lit = {};
+    for (var i = 0; i < w * h; i++) if (isBulb(i)) {
+      var r = ray(i);
+      for (var k = 1; k < r.length; k++) if (isBulb(r[k])) return null; // 燈互照＝矛盾
+      r.forEach(function (j) {
+        lit[j] = 1;
+      });
+    }
+    var markCand = null;
+    var bad = false;
+    numbers.forEach(function (n, wi) {
+      if (bad) return;
+      var x = wi % w,
+        y = wi / w | 0,
+        bulbs = 0,
+        cand = [];
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+        var nx = x + d[0],
+          ny = y + d[1];
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) return;
+        var j = ny * w + nx;
+        if (walls.has(j)) return;
+        if (isBulb(j)) bulbs++;else cand.push(j);
+      });
+      var need = n - bulbs;
+      if (need < 0 || need > cand.length) {
+        bad = true;
+        return;
+      }
+      if (need > 0 && need === cand.length && !markCand) markCand = {
+        idx: cand[0],
+        kind: 'bulb',
+        text: '高亮格確定要放燈'
+      };else if (need === 0 && cand.length && !markCand) {
+        var empty = cand.filter(function (j) {
+          return cs[j] === 0 || cs[j] === 4;
+        });
+        if (empty.length) markCand = {
+          idx: empty[0],
+          kind: 'mark',
+          text: '高亮格確定不能放燈，可以標記'
+        };
+      }
+    });
+    if (bad) return null;
+    if (markCand && markCand.kind === 'bulb') return markCand;
+    // 未照亮格的唯一燈位（候選＝射線內未被照亮的格；被照亮的格放燈會與既有燈互照）
+    for (var u = 0; u < w * h; u++) {
+      if (walls.has(u) || lit[u]) continue;
+      var spots = ray(u).filter(function (j) {
+        return !lit[j] && !isBulb(j);
+      });
+      if (!spots.length) return null;
+      if (spots.length === 1) return {
+        idx: spots[0],
+        kind: 'bulb',
+        text: '高亮格確定要放燈'
+      };
+    }
+    return markCand;
+  }
+  function hintKeyNow() {
+    return 'akari-' + (mpRef.current.on && mpRef.current.code || 'solo') + '-' + (mpRef.current.on && mpRef.current.startAt || startedAtRef.current || 'pre');
+  }
+  function hintEnsure() {
+    if (typeof window !== 'undefined' && window.PlatHint) hintRef.current = window.PlatHint.ensure(hintRef.current, hintKeyNow());
+    return hintRef.current;
+  }
+  function hintEnabledNow() {
+    if (screen !== 'game' || isDaily) return false;
+    if (mpRef.current.on) return mpPhase === 'playing' && !myOutcome && !iAmSpecRef.current && hintPolicyOn;
+    return status !== 'won';
+  }
+  function onHintPress() {
+    if (typeof window === 'undefined' || !window.PlatHint || !hintEnabledNow()) return;
+    hintEnsure();
+    window.PlatHint.use(hintRef.current, function () {
+      return findAkariHint();
+    });
+    setHintVer(function (v) {
+      return v + 1;
+    });
+  }
+  // cfg 走 ref 轉發（同他款）：stable 物件首 render 閉包會凍結 screen/mode，hint 的 hintEnabledNow 因此永遠 false
+  var platBarCfgRef = useRef(null);
+  platBarCfgRef.current = {
     accent: ACCENT,
     onAction: function onAction(name) {
+      if (name === 'hint') onHintPress();
       if (name === 'mode-press') setMode(function (m) {
         return m === 'tap' ? 'draft' : m === 'draft' ? 'cross' : 'tap';
       });else if (name === 'zoom-in') {
@@ -27656,6 +28224,13 @@ function AkariGame() {
       } else if (name === 'zoom-cycle') {
         if (cycleRef.current) cycleRef.current();
       }
+    }
+  };
+  var platBarCfgStable = useRef(null);
+  if (!platBarCfgStable.current) platBarCfgStable.current = {
+    accent: ACCENT,
+    onAction: function onAction(n, p) {
+      if (platBarCfgRef.current) platBarCfgRef.current.onAction(n, p);
     }
   };
   useEffect(function () {
@@ -27689,7 +28264,8 @@ function AkariGame() {
       zoomGlyph: ZOOM_GLYPHS[zoomModeIdx],
       showInput: false,
       inputMode: 'num',
-      showDraw: false
+      showDraw: false,
+      hint: hintEnabledNow() && typeof window !== 'undefined' && window.PlatHint ? window.PlatHint.barState(hintEnsure(), true) : null
     });
   });
 
@@ -28124,7 +28700,10 @@ function AkariGame() {
           coopWonMs: coopWonRef.current,
           coopDrafts: Array.from(coopDraftRef.current),
           outageUntil: outageRef.current,
-          myOutcome: outcomeRef.current
+          myOutcome: outcomeRef.current,
+          hint: typeof window !== 'undefined' && window.PlatHint ? window.PlatHint.debug(hintRef.current) : null,
+          hintPolicyOn: hintPolicyRef.current,
+          hintFind: findAkariHint
         };
       }
     };
@@ -28431,9 +29010,11 @@ function AkariGame() {
       return p.id === ownUid;
     }) : null;
     var coopDraft = mpRef.current.mode === 'coop' && cv === 0 && coopDraftRef.current.has(i);
+    var isHintCell = !!(hintRef.current && hintRef.current.hl && hintRef.current.hl.idx === i && cv !== 1 && cv !== 3 && !(hintRef.current.hl.kind === 'mark' && cv === 2)); // v1.85.0 提示高亮（只在本機）
     return /*#__PURE__*/React.createElement("button", {
       key: i,
       "data-cell": i,
+      "data-hint": isHintCell ? '1' : undefined,
       onPointerDown: function onPointerDown(e) {
         return onCellDown(i, e);
       },
@@ -28449,9 +29030,20 @@ function AkariGame() {
         height: cellPx,
         fontSize: Math.round(cellPx * 0.52),
         background: isBulb || isLocked ? '#60a5fa' : lit ? '#dbeafe' : '#ffffff',
-        boxShadow: bad ? 'inset 0 0 0 2px #ef4444' : isLocked ? 'inset 0 0 0 2px #1d4ed8, 0 0 10px 2px rgba(96,165,250,0.55)' : partner && isBulb ? 'inset 0 0 0 3px ' + partner.color + ', 0 0 10px 2px rgba(96,165,250,0.55)' : isBulb && !outaged ? '0 0 10px 2px rgba(96,165,250,0.55)' : 'none'
+        boxShadow: isHintCell ? 'inset 0 0 0 3px #f59e0b' : bad ? 'inset 0 0 0 2px #ef4444' : isLocked ? 'inset 0 0 0 2px #1d4ed8, 0 0 10px 2px rgba(96,165,250,0.55)' : partner && isBulb ? 'inset 0 0 0 3px ' + partner.color + ', 0 0 10px 2px rgba(96,165,250,0.55)' : isBulb && !outaged ? '0 0 10px 2px rgba(96,165,250,0.55)' : 'none'
       }
-    }, isBulb || isLocked ? '💡' : isCross ? /*#__PURE__*/React.createElement("span", {
+    }, isBulb || isLocked ? '💡' : isHintCell ? /*#__PURE__*/React.createElement("span", {
+      "data-hint-ghost": "1",
+      style: {
+        opacity: 0.55,
+        filter: 'grayscale(0.2)'
+      }
+    }, hintRef.current.hl.kind === 'mark' ? /*#__PURE__*/React.createElement("span", {
+      className: "font-black",
+      style: {
+        color: '#b45309'
+      }
+    }, "\u2715") : '💡') : isCross ? /*#__PURE__*/React.createElement("span", {
       className: "font-black",
       style: {
         color: partner ? partner.color : '#94a3b8'
@@ -28789,7 +29381,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
   var RealPeer = window.Peer;
   window.__RealPeer = RealPeer;
   window.__PLAT_PLATFORM = true;
-  var PLAT_VERSION = '1.84.0';
+  var PLAT_VERSION = '1.85.0';
   window.PLAT_START_WAIT_MS = 60000; // 開始按鈕門檻（兩款共用單一來源）：全員準備，或等待室開滿此毫秒數（防掛機卡房）房主才能開始；測試可調
   // 連線設定：v1.7.1 回滾 v1.6.1 的 OpenRelay TURN——該組公開帳密已失效，死中繼反而讓交涉整體卡死（使用者實測：加了之後連原本能連的都連不上）。
   // 回到 PeerJS 預設（v1.6.0 以前的做法）：同區網/友善 NAT 直連。跨網路穿透需要有在運作的中繼服務（需註冊），使用者 2026-10-18 決定不註冊任何服務，此路暫擱置。
@@ -29001,6 +29593,59 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       isMuted: function () { return readMuted(); },
       setMuted: function (m) { mutedCache = !!m; storeSet('plat_muted', m ? '1' : '0'); },
       toggleMuted: function () { var m = !readMuted(); mutedCache = m; storeSet('plat_muted', m ? '1' : '0'); return m; }
+    };
+  })();
+  // ===== PlatHint 提示政策（v1.85.0）：四款共用狀態機——每局每人上限 5 次、冷卻 20 秒、無確定步不扣次數 =====
+  // 確定步推理與盤面高亮由各遊戲自己做（只讀當前盤面、不讀解答鍵）；殼只管次數/冷卻/訊息/持久化。
+  // 高亮與訊息只在本機（不送任何協議訊息）；合作每人各自一份。key＝本局識別（遊戲+房號+開局戳），
+  // 回座/重連同 key 讀回已用次數（防重進農場）；新局 key 不同即全新 5 次。localStorage 全走 storeGet/storeSet（try/catch）。
+  window.PlatHint = (function () {
+    var MAX = 5;
+    function cdMs() { var v = Number(window.PLAT_HINT_CD_MS); return (isFinite(v) && v >= 0) ? v : 20000; } // 測試可調（比照 PLAT_START_WAIT_MS）
+    function fresh(key) { return { key: key || '', left: MAX, cdUntil: 0, msg: '', hl: null }; }
+    function load(key) {
+      var h = fresh(key);
+      if (!key) return h;
+      try {
+        var p = JSON.parse(storeGet('plat_hint_' + key) || 'null');
+        if (p && typeof p.left === 'number' && p.ts && (Date.now() - p.ts) <= 3 * 3600 * 1000) {
+          h.left = Math.max(0, Math.min(MAX, Math.round(p.left)));
+          h.cdUntil = (typeof p.cdUntil === 'number' && p.cdUntil > Date.now()) ? p.cdUntil : 0;
+        }
+      } catch (e) {}
+      return h;
+    }
+    function save(h) { if (h && h.key) { try { storeSet('plat_hint_' + h.key, JSON.stringify({ left: h.left, cdUntil: h.cdUntil, ts: Date.now() })); } catch (e) {} } }
+    return {
+      MAX: MAX,
+      create: function (key) { return load(key); },
+      // 換局偵測：key 與目前不同就換一份（讀回同局存檔或全新）；同 key 原樣回傳
+      ensure: function (h, key) { if (!h || h.key !== (key || '')) return load(key); return h; },
+      cdLeft: function (h) { return h ? Math.max(0, Math.ceil(((h.cdUntil || 0) - Date.now()) / 1000)) : 0; },
+      // finder() 回傳確定步描述 {text, ...高亮欄位} 或 null（無確定步/盤面矛盾）。
+      // 回傳 'ok'（已扣次數+冷卻）| 'none'（無確定步、不扣）| 'cd' | 'empty'（用完、不扣）
+      use: function (h, finder) {
+        if (!h) return 'none';
+        if (h.left <= 0) { h.msg = '提示已用完（每局 ' + MAX + ' 次）'; h.hl = null; return 'empty'; }
+        var cd = this.cdLeft(h);
+        if (cd > 0) { h.msg = '提示冷卻中，還要 ' + cd + ' 秒'; return 'cd'; }
+        var step = null;
+        try { step = finder ? finder() : null; } catch (e) { step = null; }
+        if (!step) { h.msg = '目前無確定步'; h.hl = null; return 'none'; }
+        h.left -= 1;
+        h.cdUntil = Date.now() + cdMs();
+        h.hl = step;
+        h.msg = step.text || '看高亮的那一步';
+        save(h);
+        try { if (window.PlatAudio) window.PlatAudio.play('place'); } catch (e) {} // 既有 click 類音（place）；count/go/star 凍結配方不動
+        return 'ok';
+      },
+      // PlatBar state 片段：enabled=false 回 null（不畫提示鈕：每日/對戰預設關/觀戰）
+      barState: function (h, enabled) {
+        if (!enabled || !h) return null;
+        return { left: h.left, cdUntil: h.cdUntil || 0, msg: h.msg || '' };
+      },
+      debug: function (h) { return h ? { left: h.left, cd: this.cdLeft(h), msg: h.msg || '', hl: h.hl || null, key: h.key || '' } : null; }
     };
   })();
   function normName(s) { return (s || '').trim().toLowerCase(); }
@@ -29776,20 +30421,26 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
   var HUB_AKARI_SIZES = [{ id: 7, name: '7×7・小' }, { id: 10, name: '10×10・中' }, { id: 12, name: '12×12・大' }];
   function hubDefaults() {
     return {
-      sudoku: { mode: 'coop', sizeId: 9, diffId: 'medium', winnersCount: 3, allowWeapons: true, allowGifts: true, allowYellowHint: false, showNumbersInGodMode: false, allowOthersToPlayAgain: true, allowQuickFill: false, allowTraversal: false, weaponStartTime: 60 },
-      hashi: { mode: 'coop', sizeId: 2, itemsEnabled: true, godNumbers: true, customW: 15, customH: 15 },
-      mines: { mode: 'coop', sizeId: 9, allowItems: true, itemStartTime: 60, customW: 16, customH: 16, customMines: 40 },
-      akari: { mode: 'coop', sizeId: 10, allowItems: true, itemStartTime: 60 }
+      sudoku: { mode: 'coop', sizeId: 9, diffId: 'medium', winnersCount: 3, allowWeapons: true, allowGifts: true, allowYellowHint: false, showNumbersInGodMode: false, allowOthersToPlayAgain: true, allowQuickFill: false, allowTraversal: false, weaponStartTime: 60, itemsOn: null, hintOn: null },
+      hashi: { mode: 'coop', sizeId: 2, itemsEnabled: true, godNumbers: true, customW: 15, customH: 15, itemsOn: null, hintOn: null },
+      mines: { mode: 'coop', sizeId: 9, allowItems: true, itemStartTime: 60, customW: 16, customH: 16, customMines: 40, itemsOn: null, hintOn: null },
+      akari: { mode: 'coop', sizeId: 10, allowItems: true, itemStartTime: 60, itemsOn: null, hintOn: null }
     };
   }
   function ensureHub() {
     if (Net.hub) return Net.hub;
     var cfg = hubDefaults();
     try { var saved = JSON.parse(storeGet('plat_hub_cfg') || 'null'); if (saved) { for (var g in cfg) { if (saved[g]) { for (var k in cfg[g]) { if (saved[g][k] !== undefined) cfg[g][k] = saved[g][k]; } } } } } catch (e) {}
-    Net.hub = { ready: {}, spec: {}, cfg: cfg, enteredAt: 0, _accent: null, _wired: false, tournPick: { count: 5, mode: 'custom', rounds: ['sudoku', 'hashi', 'mines', 'akari', 'sudoku'], specs: [null, null, null, null, null] } }; // v1.83.0：預設與舊版相同（5 局・自訂・四款輪替起頭・規格跟隨下方設定）
+    var tp = null; try { tp = JSON.parse(storeGet('plat_tourn_policy') || 'null'); } catch (e) {}
+    Net.hub = { ready: {}, spec: {}, cfg: cfg, enteredAt: 0, _accent: null, _wired: false, tournItemsOn: (tp && typeof tp.itemsOn === 'boolean') ? tp.itemsOn : null, tournHintOn: (tp && typeof tp.hintOn === 'boolean') ? tp.hintOn : null, tournPick: { count: 5, mode: 'custom', rounds: ['sudoku', 'hashi', 'mines', 'akari', 'sudoku'], specs: [null, null, null, null, null] } }; // v1.83.0：預設與舊版相同（5 局・自訂・四款輪替起頭・規格跟隨下方設定）
     return Net.hub;
   }
-  function hubSaveCfg() { var H = ensureHub(); try { storeSet('plat_hub_cfg', JSON.stringify(H.cfg)); } catch (e) {} }
+  function hubSaveCfg() { var H = ensureHub(); try { storeSet('plat_hub_cfg', JSON.stringify(H.cfg)); storeSet('plat_tourn_policy', JSON.stringify({ itemsOn: H.tournItemsOn, hintOn: H.tournHintOn })); } catch (e) {} }
+  // v1.85.0 道具/提示政策：預設單人/合作=提示開道具關、對戰/錦標賽=道具開提示關，房主可改（全員同上限）。
+  // cfg.itemsOn/hintOn 為 null 時跟隨模式預設；切換模式時歸 null（見 hubWire 模式鈕）。合作道具恆關（現行合作無道具不變，房主也開不了）。
+  function hubPolicy(c) { var coop = !c || c.mode === 'coop'; return { items: !coop && (!c || c.itemsOn !== false), hint: (c && c.hintOn != null) ? !!c.hintOn : coop }; }
+  function hubTournPolicy() { var H = ensureHub(); return { items: H.tournItemsOn !== false, hint: !!H.tournHintOn }; }
+  function hubPolicyBroadcast() { var H = ensureHub(); platBroadcast({ kind: 'hubpolicy', itemsOn: H.tournItemsOn, hintOn: H.tournHintOn }); } // 附加式訊息：舊版來賓不認 kind 直接忽略、不崩
   function hubAccent() { return Net.roomTab === 'tourn' ? '#f59e0b' : (Net.armed.game === 'hashi' ? '#4ade80' : (Net.armed.game === 'mines' ? '#fb923c' : (Net.armed.game === 'akari' ? '#60a5fa' : '#ffcc00'))); }
   function hubGameMode(game) { var H = ensureHub(); return H.cfg[game].mode; }
   function hubStateBroadcast() { platBroadcast({ kind: 'hubstate', ready: ensureHub().ready, spec: ensureHub().spec }); }
@@ -29942,15 +30593,16 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
   }
   function hubLaunchCfg(game) {
     var H = ensureHub(), c = H.cfg[game];
+    var pol = hubPolicy(c); // v1.85.0：道具總開關 AND 既有細項開關；hintOn 附加欄位同步全房
     if (game === 'sudoku') { var wt = Number(c.weaponStartTime); if (isNaN(wt)) wt = 60; wt = Math.max(0, Math.min(600, wt));
-      return { mode: c.mode, sizeId: Number(c.sizeId) || 9, diffId: c.diffId || 'medium',
-      brawl: { winnersCount: Number(c.winnersCount) || 3, allowWeapons: c.allowWeapons !== false, allowGifts: c.allowGifts !== false, allowYellowHint: !!c.allowYellowHint, showNumbersInGodMode: !!c.showNumbersInGodMode, allowOthersToPlayAgain: c.allowOthersToPlayAgain !== false, allowQuickFill: !!c.allowQuickFill, allowTraversal: !!c.allowTraversal, hideAnswers: true, weaponStartTime: wt } }; }
+      return { mode: c.mode, sizeId: Number(c.sizeId) || 9, diffId: c.diffId || 'medium', hintOn: pol.hint, itemsOn: pol.items,
+      brawl: { winnersCount: Number(c.winnersCount) || 3, allowWeapons: pol.items && c.allowWeapons !== false, allowGifts: pol.items && c.allowGifts !== false, hintOn: pol.hint, allowYellowHint: !!c.allowYellowHint, showNumbersInGodMode: !!c.showNumbersInGodMode, allowOthersToPlayAgain: c.allowOthersToPlayAgain !== false, allowQuickFill: !!c.allowQuickFill, allowTraversal: !!c.allowTraversal, hideAnswers: true, weaponStartTime: wt } }; }
     if (game === 'mines') { var wt2 = Number(c.itemStartTime); if (isNaN(wt2)) wt2 = 60; wt2 = Math.max(0, Math.min(600, wt2));
-      if (String(c.sizeId) === 'custom') return { mode: c.mode, sizeId: 'custom', custom: hubMinesCustom(c), allowItems: c.allowItems !== false, itemStartTime: wt2, brawl: {} }; // 自訂盤：sizeId 保持字串 'custom'（Number() 會變 NaN 被吞成 9），規格走 custom 欄位給遊戲註冊
-      return { mode: c.mode, sizeId: Number(c.sizeId) || 9, allowItems: c.allowItems !== false, itemStartTime: wt2, brawl: {} }; }
+      if (String(c.sizeId) === 'custom') return { mode: c.mode, sizeId: 'custom', custom: hubMinesCustom(c), allowItems: pol.items && c.allowItems !== false, itemStartTime: wt2, hintOn: pol.hint, itemsOn: pol.items, brawl: {} }; // 自訂盤：sizeId 保持字串 'custom'（Number() 會變 NaN 被吞成 9），規格走 custom 欄位給遊戲註冊
+      return { mode: c.mode, sizeId: Number(c.sizeId) || 9, allowItems: pol.items && c.allowItems !== false, itemStartTime: wt2, hintOn: pol.hint, itemsOn: pol.items, brawl: {} }; }
     if (game === 'akari') { var wt3 = Number(c.itemStartTime); if (isNaN(wt3)) wt3 = 60; wt3 = Math.max(0, Math.min(600, wt3));
-      return { mode: c.mode === 'coop' ? 'coop' : 'race', sizeId: [7, 10, 12].indexOf(Number(c.sizeId)) >= 0 ? Number(c.sizeId) : 10, allowItems: c.allowItems !== false, itemStartTime: wt3, brawl: {} }; }
-    return { mode: c.mode, sizeId: c.sizeId === 'custom' ? 'custom' : (Number(c.sizeId) || 2), customW: Math.max(5, Math.min(100, Number(c.customW) || 15)), customH: Math.max(5, Math.min(100, Number(c.customH) || 15)), brawl: { itemsEnabled: c.itemsEnabled !== false, godNumbers: c.godNumbers !== false } };
+      return { mode: c.mode === 'coop' ? 'coop' : 'race', sizeId: [7, 10, 12].indexOf(Number(c.sizeId)) >= 0 ? Number(c.sizeId) : 10, allowItems: pol.items && c.allowItems !== false, itemStartTime: wt3, hintOn: pol.hint, itemsOn: pol.items, brawl: {} }; }
+    return { mode: c.mode, sizeId: c.sizeId === 'custom' ? 'custom' : (Number(c.sizeId) || 2), customW: Math.max(5, Math.min(100, Number(c.customW) || 15)), customH: Math.max(5, Math.min(100, Number(c.customH) || 15)), hintOn: pol.hint, itemsOn: pol.items, brawl: { itemsEnabled: pol.items && c.itemsEnabled !== false, godNumbers: c.godNumbers !== false, hintOn: pol.hint } };
   }
   function hubRacers() { return Net.roster.slice(); } // 房間頁不分觀戰：進房的都是選手（觀戰是對局內的事）
   function hubSpec() {
@@ -30013,6 +30665,15 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var dis = Net.isHost ? '' : ' disabled';
     return '<label class="flex items-center justify-between font-bold text-slate-700 text-sm py-0.5"><span>' + platIconify(label) + '</span><input type="checkbox" data-hub-key="' + key + '" data-hub-game="' + game + '"' + (val ? ' checked' : '') + dis + ' class="w-5 h-5 accent-purple-500"></label>';
   }
+  // v1.85.0 政策列（四款同形式）：道具（總開關）＋提示（每局每人 5 次、冷卻 20 秒）；合作道具恆關停用並註明
+  function hubPolicyHtml(game, c) {
+    var pol = hubPolicy(c), coop = c.mode === 'coop';
+    var dis = Net.isHost ? '' : ' disabled';
+    var h = '<div class="border-t-2 border-slate-200 pt-1 mt-0.5">';
+    h += '<label class="flex items-center justify-between font-bold text-slate-700 text-sm py-0.5"><span>' + platIconify('🎁 道具') + (coop ? '<span class="text-xs text-slate-400 font-bold">（合作模式沒有道具）</span>' : '') + '</span><input type="checkbox" data-hub-key="itemsOn" data-hub-game="' + game + '" data-policy="items"' + (pol.items ? ' checked' : '') + ((coop || !Net.isHost) ? ' disabled' : '') + ' class="w-5 h-5 accent-purple-500"></label>';
+    h += '<label class="flex items-center justify-between font-bold text-slate-700 text-sm py-0.5"><span>' + platIconify('💡 提示') + '<span class="text-xs text-slate-400 font-bold">（每人每局 5 次）</span></span><input type="checkbox" data-hub-key="hintOn" data-hub-game="' + game + '" data-policy="hint"' + (pol.hint ? ' checked' : '') + dis + ' class="w-5 h-5 accent-purple-500"></label>';
+    return h + '</div>';
+  }
   function hubNum(game, key, val, label, min, max) {
     var dis = Net.isHost ? '' : ' disabled';
     return '<label class="flex items-center justify-between font-bold text-slate-700 text-sm py-0.5"><span>' + label + '</span><input type="number" min="' + min + '" max="' + max + '" data-hub-key="' + key + '" data-hub-game="' + game + '" value="' + val + '"' + dis + ' class="w-20 bg-white border-2 border-slate-800 rounded p-1 font-black text-slate-700 outline-none"></label>';
@@ -30069,6 +30730,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
         h += hubChk('hashi', 'godNumbers', c.godNumbers, '上帝視角顯示數字');
       }
     }
+    h += hubPolicyHtml(game, c); // v1.85.0：道具/提示開關四款都有（合作/對戰皆顯示、預設依模式）
     return h + '</div>';
   }
   function hubRenderSettings() {
@@ -30093,6 +30755,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     set('th-items', H.cfg.hashi.itemsEnabled, 1); set('th-god', H.cfg.hashi.godNumbers, 1);
     set('tm-size', H.cfg.mines.sizeId);
     set('ta-size', (H.cfg.akari || {}).sizeId);
+    var tpol = hubTournPolicy(); set('t-items', tpol.items, 1); set('t-hint', tpol.hint, 1); // v1.85.0 錦標賽政策（預設道具開/提示關）
   }
   function hubRender() {
     if (!window.PlatRoom) return;
@@ -30187,6 +30850,10 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
         return;
       }
       var tid = t.id || '';
+      if (tid === 't-items' || tid === 't-hint') { // v1.85.0 錦標賽道具/提示（附加式同步，舊來賓忽略）
+        if (tid === 't-items') H2.tournItemsOn = !!t.checked; else H2.tournHintOn = !!t.checked;
+        hubSaveCfg(); hubPolicyBroadcast(); hubRender(); return;
+      }
       var TKEYS = { 'ts-size': ['sudoku', 'sizeId', 0], 'ts-diff': ['sudoku', 'diffId', 0], 'ts-weapons': ['sudoku', 'allowWeapons', 1], 'ts-gifts': ['sudoku', 'allowGifts', 1], 'ts-yellow': ['sudoku', 'allowYellowHint', 1], 'ts-god': ['sudoku', 'showNumbersInGodMode', 1], 'ts-quick': ['sudoku', 'allowQuickFill', 1], 'ts-trav': ['sudoku', 'allowTraversal', 1], 'ts-wtime': ['sudoku', 'weaponStartTime', 0], 'th-size': ['hashi', 'sizeId', 0], 'th-items': ['hashi', 'itemsEnabled', 1], 'th-god': ['hashi', 'godNumbers', 1], 'tm-size': ['mines', 'sizeId', 0], 'ta-size': ['akari', 'sizeId', 0] };
       if (TKEYS[tid]) {
         var tk = TKEYS[tid];
@@ -30199,6 +30866,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       if (!b || !Net.isHost) return;
       var H2 = ensureHub(), g = b.getAttribute('data-hub-game');
       H2.cfg[g].mode = b.getAttribute('data-hub-mode');
+      H2.cfg[g].itemsOn = null; H2.cfg[g].hintOn = null; // v1.85.0：換模式政策回該模式預設（合作提示開/道具關、對戰反之）
       Net.armedByGame[g] = H2.cfg[g].mode;
       hubSaveCfg(); hubCfgBroadcast(g); hubRender();
     });
@@ -30387,6 +31055,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
         platSend(c, { kind: 'hubcfg', game: 'mines', cfg: ensureHub().cfg.mines });
         platSend(c, { kind: 'hubcfg', game: 'akari', cfg: ensureHub().cfg.akari });
         platSend(c, { kind: 'tournpick', pick: tournPickGet() });
+        platSend(c, { kind: 'hubpolicy', itemsOn: ensureHub().tournItemsOn, hintOn: ensureHub().tournHintOn }); // v1.85.0 附加式：舊來賓忽略
         // 進房同步房主目前選的遊戲/分頁：不送的話來賓只拿到三款設定、roomTab 停在預設數獨（房主在踩地雷、來賓看數獨）
         if (Net.roomTab === 'tourn' || Net.tourn) platSend(c, { kind: 'tab', tab: 'tourn' }); else platSend(c, { kind: 'arm', game: Net.armed.game });
         if (Net.tourn) { platSend(c, { kind: 'tourn-setup', cfg: tournPublicCfg() }); var tsm = tournStateMsg(); if (tsm) platSend(c, tsm); }
@@ -30469,6 +31138,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       }
       case 'hubstate': { if (!fromHost) break; var H10 = ensureHub(); H10.ready = d.ready || {}; H10.spec = d.spec || {}; renderLobby(); break; }
       case 'hubcfg': { if (!fromHost) break; var H11 = ensureHub(); if (d.game && d.cfg) H11.cfg[d.game] = d.cfg; if (hubVisible()) hubRender(); break; }
+      case 'hubpolicy': { if (!fromHost) break; var Hp = ensureHub(); Hp.tournItemsOn = (typeof d.itemsOn === 'boolean') ? d.itemsOn : null; Hp.tournHintOn = (typeof d.hintOn === 'boolean') ? d.hintOn : null; if (hubVisible()) hubRender(); break; } // v1.85.0 錦標賽政策同步（舊房主不送＝預設）
       case 'tournpick': { if (!fromHost) break; var H12 = ensureHub(); if (d.pick && d.pick.rounds && d.pick.rounds.length) { H12.tournPick = tournNormPick(d.pick); renderTournCards(); } break; } // v1.83.0：舊房主 pick 無 mode/specs→正規化為自訂＋跟隨下方，照舊跟賽程
       case 'identity': { // 房間頁改暱稱/代表色：來賓只能改自己（以寄件者 pid 為準，不信任訊息裡的 uid），房主驗證後套用到名單並廣播
         if (!Net.isHost) break;
@@ -30805,14 +31475,15 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var S = t.sudoku || {}, Hh = t.hashi || {}, M = t.mines || {}, A = t.akari || {};
     var sp = tournStationSpec(t); // 每站規格烘進既有 settings/sizeId/diffId：舊版來賓不認 stations 也照本站規格開局
     var eff = sp || tournNormSpec(t.curGame, null, t[t.curGame]); // 全域值也正規化夾回支援範圍（跨版/損毀 cfg 不讓開局失敗）
+    var tpol = (t.policy && typeof t.policy === 'object') ? { items: t.policy.items !== false, hint: !!t.policy.hint } : hubTournPolicy(); // v1.85.0 錦標賽政策（舊房主 cfg 無 policy＝預設道具開/提示關；hintOn 附加欄位舊來賓忽略）
     var settings = null;
-    if (t.curGame === 'sudoku') settings = { mode: 'brawl', sizeId: eff.sizeId, diffId: eff.diffId,
-      brawl: { winnersCount: t.entrants.length, allowWeapons: S.allowWeapons !== false, allowGifts: S.allowGifts !== false, allowYellowHint: !!S.allowYellowHint, showNumbersInGodMode: !!S.showNumbersInGodMode, allowOthersToPlayAgain: true, allowQuickFill: !!S.allowQuickFill, allowTraversal: !!S.allowTraversal, hideAnswers: true, weaponStartTime: (S.weaponStartTime == null ? 60 : S.weaponStartTime) } };
-    else if (t.curGame === 'hashi') settings = { mode: 'brawl', sizeId: eff.sizeId,
-      brawl: { itemsEnabled: Hh.itemsEnabled !== false, godNumbers: Hh.godNumbers !== false } };
-    else if (t.curGame === 'mines') settings = { mode: 'brawl', sizeId: eff.sizeId, custom: eff.custom || undefined, allowItems: true, itemStartTime: 60, brawl: {} };
-    else if (t.curGame === 'akari') settings = { mode: 'race', sizeId: eff.sizeId, allowItems: true, itemStartTime: 60, brawl: {} };
-    return { round: t.round, total: t.totalRounds, playoff: t.phase === 'playoff', entrants: t.entrants.length,
+    if (t.curGame === 'sudoku') settings = { mode: 'brawl', sizeId: eff.sizeId, diffId: eff.diffId, hintOn: tpol.hint, itemsOn: tpol.items,
+      brawl: { winnersCount: t.entrants.length, allowWeapons: tpol.items && S.allowWeapons !== false, allowGifts: tpol.items && S.allowGifts !== false, allowYellowHint: !!S.allowYellowHint, showNumbersInGodMode: !!S.showNumbersInGodMode, allowOthersToPlayAgain: true, allowQuickFill: !!S.allowQuickFill, allowTraversal: !!S.allowTraversal, hideAnswers: true, weaponStartTime: (S.weaponStartTime == null ? 60 : S.weaponStartTime), hintOn: tpol.hint } };
+    else if (t.curGame === 'hashi') settings = { mode: 'brawl', sizeId: eff.sizeId, hintOn: tpol.hint, itemsOn: tpol.items,
+      brawl: { itemsEnabled: tpol.items && Hh.itemsEnabled !== false, godNumbers: Hh.godNumbers !== false, hintOn: tpol.hint } };
+    else if (t.curGame === 'mines') settings = { mode: 'brawl', sizeId: eff.sizeId, custom: eff.custom || undefined, allowItems: tpol.items && M.allowItems !== false, itemStartTime: (M.itemStartTime == null ? 60 : M.itemStartTime), hintOn: tpol.hint, itemsOn: tpol.items, brawl: {} };
+    else if (t.curGame === 'akari') settings = { mode: 'race', sizeId: eff.sizeId, allowItems: tpol.items && A.allowItems !== false, itemStartTime: (A.itemStartTime == null ? 60 : A.itemStartTime), hintOn: tpol.hint, itemsOn: tpol.items, brawl: {} };
+    return { round: t.round, total: t.totalRounds, playoff: t.phase === 'playoff', entrants: t.entrants.length, hintOn: tpol.hint, itemsOn: tpol.items,
       roster: t.entrants.map(function (e) { return { uid: e.uid, name: e.name, color: e.color }; }),
       sizeId: eff.sizeId, diffId: t.curGame === 'sudoku' ? eff.diffId : tournNormSpec('sudoku', null, S).diffId, roundSecs: t.roundSecs, settings: settings,
       station: sp ? { game: t.curGame, spec: sp } : undefined }; // station 為附加欄位（新版顯示/除錯用），舊版忽略
@@ -30830,7 +31501,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
   // （v1.11.0 起錦標賽設定改讀房間框架的表單 hub cfg，不再讀各遊戲的等待室——遊戲在開賽前根本不載入）
   function tournPublicCfg() {
     var t = Net.tourn;
-    return { rounds: t.rounds, order: t.order, mode: t.mode, stations: t.stations, sudoku: t.sudoku, hashi: t.hashi, mines: t.mines, akari: t.akari, roundSecs: t.roundSecs, totalRounds: t.totalRounds, entrants: t.entrants }; // mode/stations 為 v1.83.0 附加欄位，舊版忽略、照 rounds＋全域設定跟賽程
+    return { rounds: t.rounds, order: t.order, mode: t.mode, stations: t.stations, sudoku: t.sudoku, hashi: t.hashi, mines: t.mines, akari: t.akari, roundSecs: t.roundSecs, totalRounds: t.totalRounds, entrants: t.entrants, policy: t.policy || hubTournPolicy() }; // mode/stations 為 v1.83.0、policy 為 v1.85.0 附加欄位，舊版忽略、照 rounds＋全域設定跟賽程
   }
   function tournNewState(cfg, phase) {
     Net._podiumKey = '';
@@ -30848,7 +31519,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var mode = TOURN_MODES.indexOf(cfg.mode) >= 0 ? cfg.mode : (TOURN_MODES.indexOf(cfg.order) >= 0 ? cfg.order : 'custom');
     var secs = Number(cfg.roundSecs); if (isNaN(secs)) secs = 300;
     return { phase: phase, round: 1, totalRounds: total, order: cfg.order || mode, mode: mode, rounds: rounds, stations: stations,
-      sudoku: cfg.sudoku || { sizeId: 9, diffId: 'medium' }, hashi: cfg.hashi || { sizeId: 2 }, mines: cfg.mines || { sizeId: 9, custom: null }, akari: cfg.akari || { sizeId: 10 }, roundSecs: Math.max(0, secs), entrants: entrants,
+      sudoku: cfg.sudoku || { sizeId: 9, diffId: 'medium' }, hashi: cfg.hashi || { sizeId: 2 }, mines: cfg.mines || { sizeId: 9, custom: null }, akari: cfg.akari || { sizeId: 10 }, policy: (cfg.policy && typeof cfg.policy === 'object') ? { items: cfg.policy.items !== false, hint: !!cfg.policy.hint } : { items: true, hint: false }, roundSecs: Math.max(0, secs), entrants: entrants,
       totals: totals, wins: wins, history: [], curGame: null, settled: false, startedAt: 0, endsAt: 0,
       progress: {}, finishOrder: [], boom: {}, uidMap: {}, cellTrack: {}, totalBlanks: 0, disc: {}, acks: {}, timer: null, armTimer: null, tiedPids: null, champion: null, endNote: '' };
   }
@@ -30863,8 +31534,9 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var cfg = { order: mode, mode: mode,
       sudoku: { sizeId: tournNormSpec('sudoku', sC, {}).sizeId, diffId: tournNormSpec('sudoku', sC, {}).diffId, allowWeapons: sC.allowWeapons !== false, allowGifts: sC.allowGifts !== false, allowYellowHint: !!sC.allowYellowHint, showNumbersInGodMode: !!sC.showNumbersInGodMode, allowQuickFill: !!sC.allowQuickFill, allowTraversal: !!sC.allowTraversal, weaponStartTime: (function () { var w = Number(sC.weaponStartTime); return isNaN(w) ? 60 : Math.max(0, Math.min(600, w)); })() },
       hashi: { sizeId: Number(hC.sizeId) || 2, itemsEnabled: hC.itemsEnabled !== false, godNumbers: hC.godNumbers !== false },
-      mines: { sizeId: String(mC.sizeId) === 'custom' ? 'custom' : tournNormSpec('mines', mC, {}).sizeId, custom: String(mC.sizeId) === 'custom' ? hubMinesCustom(mC) : null }, // 錦標賽地雷回合沿用對局設定的盤面（含自訂）
-      akari: { sizeId: tournNormSpec('akari', aC, {}).sizeId },
+      mines: { sizeId: String(mC.sizeId) === 'custom' ? 'custom' : tournNormSpec('mines', mC, {}).sizeId, custom: String(mC.sizeId) === 'custom' ? hubMinesCustom(mC) : null, allowItems: mC.allowItems !== false, itemStartTime: (function () { var w = Number(mC.itemStartTime); return isNaN(w) ? 60 : Math.max(0, Math.min(600, w)); })() }, // 錦標賽地雷回合沿用對局設定的盤面（含自訂）
+      akari: { sizeId: tournNormSpec('akari', aC, {}).sizeId, allowItems: aC.allowItems !== false, itemStartTime: (function () { var w = Number(aC.itemStartTime); return isNaN(w) ? 60 : Math.max(0, Math.min(600, w)); })() },
+      policy: hubTournPolicy(), // v1.85.0 開賽定版（附加欄位，舊來賓忽略、道具欄位已烘進各局 settings）
       roundSecs: Number(($('t-secs') || {}).value) || 300, totalRounds: pick.count, rounds: rounds,
       entrants: Net.roster.map(function (p) { return { pid: p.pid, uid: p.uid || p.pid, name: p.name, color: p.color }; }) };
     // 每站具體規格：逐站覆寫（標籤相符才生效）疊在四款全域設定上，開賽即定版同步；隨機站抽到不同遊戲時覆寫不生效、跟隨全域
@@ -31415,7 +32087,9 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var ds = dock && dock.isActive() ? dock.getState() : null;
     var drawIdx = st.modes.length - 1;
     var h = '';
-    h += '<div class="plat-bar-inner bg-[#fffaf0] border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-nowrap items-center justify-between gap-x-2 gap-y-1 py-1 px-3 md:px-6" style="width:100%">'; // v1.78.0：實色紙面＋硬邊框（去 backdrop-blur/柔影，design_system 明禁 glassmorphism）
+    h += '<div class="plat-bar-inner relative bg-[#fffaf0] border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-nowrap items-center justify-between gap-x-2 gap-y-1 py-1 px-3 md:px-6" style="width:100%">'; // v1.78.0：實色紙面＋硬邊框（去 backdrop-blur/柔影，design_system 明禁 glassmorphism）
+    // v1.85.0 提示訊息泡（四款一致：確定步說明/「目前無確定步」/冷卻；只在本機顯示、不同步）
+    if (st.hint && st.hint.msg) h += '<div data-hint-msg="1" class="absolute left-1/2 bottom-full mb-2 -translate-x-1/2 z-50 bg-slate-800 text-white border-[3px] border-slate-800 rounded-full px-4 py-1.5 font-black text-sm shadow-[3px_3px_0px_rgba(30,41,59,1)] whitespace-nowrap pointer-events-none">' + pbEsc(st.hint.msg) + '</div>';
     // 縮放組
     h += '<div class="flex items-center gap-1.5 md:gap-3 bg-slate-100 p-1 rounded-xl border-2 border-slate-300 relative">';
     h += '<button data-pb="zoom-toggle" title="縮放（點開/收合）" class="plat-btn-hard plat-btn-hard-2 w-11 h-11 md:w-14 md:h-14 bg-white border-[3px] border-slate-800 rounded-lg shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none flex items-center justify-center text-base md:text-lg font-black transition-all" style="--pba:' + ac + '">' + (st.zoomLabel && st.zoomLabel !== '🔍' ? '<span class="text-xs md:text-sm">' + pbEsc(st.zoomLabel) + '</span>' : platIcon('search')) + '</button>';
@@ -31449,6 +32123,13 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       h += '</div>';
     }
     h += '</div>';
+    // v1.85.0 提示鈕（四款同位置同形式：模式組右側、dock 左側；SVG 燈泡＋剩餘次數，冷卻中顯示秒數）
+    if (st.hint) {
+      var hintCd = Math.max(0, Math.ceil(((st.hint.cdUntil || 0) - Date.now()) / 1000));
+      var hintOff = hintCd > 0 || !(st.hint.left > 0);
+      h += '<button data-pb="hint" data-hint-btn="1" title="提示：指出一步確定步（每局 5 次、冷卻 20 秒）" class="plat-btn-hard plat-btn-hard-2 h-11 md:h-14 px-2 md:px-3 bg-white border-[3px] border-slate-800 rounded-lg shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none flex items-center justify-center gap-1 font-black text-sm md:text-base text-slate-800 shrink-0' + (hintOff ? ' opacity-50' : '') + '">' + platIcon('bulb') + '<span class="hidden sm:inline">提示</span><span data-hint-left="1">' + (hintCd > 0 ? hintCd + 's' : '×' + st.hint.left) + '</span></button>';
+      if (hintCd > 0 && !PB._hintTimer) PB._hintTimer = setTimeout(function () { PB._hintTimer = null; pbRender(); }, 300); // 冷卻倒數自走（不靠遊戲 render）
+    }
     // 平台 dock capsule（連線中才出現）：列上只留 💬＋🎥；視訊相關控制（麥克風/喇叭/關閉）
     // 收進 🎥 的往上展開 popover（比照縮放/塗鴉），底部列永遠不換行成兩排。
     if (ds) {
@@ -31500,6 +32181,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     else if (k === 'draw-pen') pbAct('draw-tool', 'pen');
     else if (k === 'draw-eraser') pbAct('draw-tool', 'eraser');
     else if (k === 'draw-clear') pbAct('draw-clear');
+    else if (k === 'hint') pbAct('hint'); // v1.85.0：遊戲端跑確定步推理＋高亮（殼 PlatHint 管次數/冷卻）
     else if (k === 'dock-chat' && window.PlatDock) window.PlatDock.toggleChat();
     else if (k === 'dock-video' && window.PlatDock) {
       var ds2 = window.PlatDock.isActive() ? window.PlatDock.getState() : null;

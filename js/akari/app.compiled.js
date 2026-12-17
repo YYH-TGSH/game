@@ -376,27 +376,39 @@ function AkariGame() {
     _useState14 = _slicedToArray(_useState13, 2),
     dailyDate = _useState14[0],
     setDailyDate = _useState14[1];
-  var _useState15 = useState(todayStr()),
+  // v1.85.0 提示政策：次數/冷卻由殼 PlatHint 持有（每局每人 5 次、冷卻 20 秒）；高亮只在本機、不同步
+  var _useState15 = useState(0),
     _useState16 = _slicedToArray(_useState15, 2),
-    dailySel = _useState16[0],
-    setDailySel = _useState16[1];
-  var _useState17 = useState(0),
+    hintVer = _useState16[0],
+    setHintVer = _useState16[1];
+  var hintRef = useRef(null);
+  var _useState17 = useState(true),
     _useState18 = _slicedToArray(_useState17, 2),
-    elapsed = _useState18[0],
-    setElapsed = _useState18[1];
-  var _useState19 = useState('tap'),
+    hintPolicyOn = _useState18[0],
+    setHintPolicyOn = _useState18[1];
+  var hintPolicyRef = useRef(true);
+  hintPolicyRef.current = hintPolicyOn;
+  var _useState19 = useState(todayStr()),
     _useState20 = _slicedToArray(_useState19, 2),
-    mode = _useState20[0],
-    setMode = _useState20[1]; // tap 鉛筆 | draft 草稿 | cross 塗叉（PlatBar 模式循環，比照數橋三模式）
-  var _useState21 = useState(1),
+    dailySel = _useState20[0],
+    setDailySel = _useState20[1];
+  var _useState21 = useState(0),
     _useState22 = _slicedToArray(_useState21, 2),
-    zoom = _useState22[0],
-    setZoom = _useState22[1];
-  // 適應模式循環（2026-11-21 項2：比照數獨/數橋補齊；0=手動 1=適應寬度 2=適應高度 3=自動）。預設手動、zoom=1 基線不變
-  var _useState23 = useState(0),
+    elapsed = _useState22[0],
+    setElapsed = _useState22[1];
+  var _useState23 = useState('tap'),
     _useState24 = _slicedToArray(_useState23, 2),
-    zoomModeIdx = _useState24[0],
-    setZoomModeIdx = _useState24[1];
+    mode = _useState24[0],
+    setMode = _useState24[1]; // tap 鉛筆 | draft 草稿 | cross 塗叉（PlatBar 模式循環，比照數橋三模式）
+  var _useState25 = useState(1),
+    _useState26 = _slicedToArray(_useState25, 2),
+    zoom = _useState26[0],
+    setZoom = _useState26[1];
+  // 適應模式循環（2026-11-21 項2：比照數獨/數橋補齊；0=手動 1=適應寬度 2=適應高度 3=自動）。預設手動、zoom=1 基線不變
+  var _useState27 = useState(0),
+    _useState28 = _slicedToArray(_useState27, 2),
+    zoomModeIdx = _useState28[0],
+    setZoomModeIdx = _useState28[1];
   var zoomModeIdxRef = useRef(0);
   var boardScrollRef = useRef(null);
   var ZOOM_GLYPHS = ['1X', '↔️', '↕️', '🔲'];
@@ -473,26 +485,26 @@ function AkariGame() {
       return window.removeEventListener('resize', onR);
     };
   }, []);
-  var _useState25 = useState(null),
-    _useState26 = _slicedToArray(_useState25, 2),
-    winInfo = _useState26[0],
-    setWinInfo = _useState26[1]; // {secs, isDaily, dateStr}
-  var _useState27 = useState(function () {
+  var _useState29 = useState(null),
+    _useState30 = _slicedToArray(_useState29, 2),
+    winInfo = _useState30[0],
+    setWinInfo = _useState30[1]; // {secs, isDaily, dateStr}
+  var _useState31 = useState(function () {
       try {
         return platAudio().isMuted();
       } catch (e) {
         return false;
       }
     }),
-    _useState28 = _slicedToArray(_useState27, 2),
-    muted = _useState28[0],
-    setMuted = _useState28[1];
-  var _useState29 = useState(function () {
+    _useState32 = _slicedToArray(_useState31, 2),
+    muted = _useState32[0],
+    setMuted = _useState32[1];
+  var _useState33 = useState(function () {
       return readDailyStreak();
     }),
-    _useState30 = _slicedToArray(_useState29, 2),
-    streakInfo = _useState30[0],
-    setStreakInfo = _useState30[1];
+    _useState34 = _slicedToArray(_useState33, 2),
+    streakInfo = _useState34[0],
+    setStreakInfo = _useState34[1];
   var screenRef = useRef(screen);
   screenRef.current = screen;
   var sizeIdRef = useRef(sizeId);
@@ -532,31 +544,31 @@ function AkariGame() {
     past: [],
     future: []
   });
-  var _useState31 = useState(0),
-    _useState32 = _slicedToArray(_useState31, 2),
-    histVer = _useState32[0],
-    setHistVer = _useState32[1];
-  // ---------- 合作模式（v1.74.0 項5，比照地雷 ACT/DO 房主權威）：共用盤面、owners 標記者、本地草稿不外同步 ----------
-  var ownersRef = useRef([]);
-  var _useState33 = useState([]),
-    _useState34 = _slicedToArray(_useState33, 2),
-    owners = _useState34[0],
-    setOwners = _useState34[1];
-  var coopDraftRef = useRef(new Set());
   var _useState35 = useState(0),
     _useState36 = _slicedToArray(_useState35, 2),
-    coopDraftVer = _useState36[0],
-    setCoopDraftVer = _useState36[1];
+    histVer = _useState36[0],
+    setHistVer = _useState36[1];
+  // ---------- 合作模式（v1.74.0 項5，比照地雷 ACT/DO 房主權威）：共用盤面、owners 標記者、本地草稿不外同步 ----------
+  var ownersRef = useRef([]);
+  var _useState37 = useState([]),
+    _useState38 = _slicedToArray(_useState37, 2),
+    owners = _useState38[0],
+    setOwners = _useState38[1];
+  var coopDraftRef = useRef(new Set());
+  var _useState39 = useState(0),
+    _useState40 = _slicedToArray(_useState39, 2),
+    coopDraftVer = _useState40[0],
+    setCoopDraftVer = _useState40[1];
   var coopHistRef = useRef({
     past: [],
     future: []
   }); // 條目 {gid, idx, prev, v} 或 {gid, draft:true, idx, prev}；同 gid＝一手勢一步
   var actGidRef = useRef(0);
   var coopWonRef = useRef(0);
-  var _useState37 = useState(0),
-    _useState38 = _slicedToArray(_useState37, 2),
-    coopWonMs = _useState38[0],
-    setCoopWonMs = _useState38[1];
+  var _useState41 = useState(0),
+    _useState42 = _slicedToArray(_useState41, 2),
+    coopWonMs = _useState42[0],
+    setCoopWonMs = _useState42[1];
   function isCoop() {
     return mpRef.current.on && mpRef.current.mode === 'coop';
   }
@@ -630,79 +642,79 @@ function AkariGame() {
   var platBarRef = useRef(null);
   var platHomeRef = useRef(null); // PlatHome 掛載點（框架層 F1）
   var platFrameRef = useRef(null); // PlatFrame 掛載點（框架修正批 v1.70.0：對局外框改殼持有）
-  var _useState39 = useState(null),
-    _useState40 = _slicedToArray(_useState39, 2),
-    frameBody = _useState40[0],
-    setFrameBody = _useState40[1]; // PlatFrame 內容區節點（盤面 portal 用）
-  var _useState41 = useState(null),
-    _useState42 = _slicedToArray(_useState41, 2),
-    ptcEl = _useState42[0],
-    setPtcEl = _useState42[1]; // PlatTopCard 掛載點＝外框頂區節點
   var _useState43 = useState(null),
     _useState44 = _slicedToArray(_useState43, 2),
-    ptcSlot = _useState44[0],
-    setPtcSlot = _useState44[1]; // PlatTopCard 遊戲槽節點（portal 用）
+    frameBody = _useState44[0],
+    setFrameBody = _useState44[1]; // PlatFrame 內容區節點（盤面 portal 用）
+  var _useState45 = useState(null),
+    _useState46 = _slicedToArray(_useState45, 2),
+    ptcEl = _useState46[0],
+    setPtcEl = _useState46[1]; // PlatTopCard 掛載點＝外框頂區節點
+  var _useState47 = useState(null),
+    _useState48 = _slicedToArray(_useState47, 2),
+    ptcSlot = _useState48[0],
+    setPtcSlot = _useState48[1]; // PlatTopCard 遊戲槽節點（portal 用）
   var newBulbRef = useRef(-1);
   // ---------- 多人狀態 ----------
   var myId = akariUid();
-  var _useState45 = useState(false),
-    _useState46 = _slicedToArray(_useState45, 2),
-    mpOn = _useState46[0],
-    setMpOn = _useState46[1];
-  var _useState47 = useState('waiting'),
-    _useState48 = _slicedToArray(_useState47, 2),
-    mpPhase = _useState48[0],
-    setMpPhase = _useState48[1]; // waiting | countdown | playing | done
-  var _useState49 = useState([]),
+  var _useState49 = useState(false),
     _useState50 = _slicedToArray(_useState49, 2),
-    players = _useState50[0],
-    setPlayers = _useState50[1];
-  var _useState51 = useState({}),
+    mpOn = _useState50[0],
+    setMpOn = _useState50[1];
+  var _useState51 = useState('waiting'),
     _useState52 = _slicedToArray(_useState51, 2),
-    godBoards = _useState52[0],
-    setGodBoards = _useState52[1];
-  var _useState53 = useState(null),
+    mpPhase = _useState52[0],
+    setMpPhase = _useState52[1]; // waiting | countdown | playing | done
+  var _useState53 = useState([]),
     _useState54 = _slicedToArray(_useState53, 2),
-    raceFinal = _useState54[0],
-    setRaceFinal = _useState54[1];
-  var _useState55 = useState(null),
+    players = _useState54[0],
+    setPlayers = _useState54[1];
+  var _useState55 = useState({}),
     _useState56 = _slicedToArray(_useState55, 2),
-    myOutcome = _useState56[0],
-    setMyOutcome = _useState56[1]; // 'finished'
+    godBoards = _useState56[0],
+    setGodBoards = _useState56[1];
   var _useState57 = useState(null),
     _useState58 = _slicedToArray(_useState57, 2),
-    cdNum = _useState58[0],
-    setCdNum = _useState58[1];
+    raceFinal = _useState58[0],
+    setRaceFinal = _useState58[1];
   var _useState59 = useState(null),
     _useState60 = _slicedToArray(_useState59, 2),
-    itemToast = _useState60[0],
-    setItemToast = _useState60[1];
-  var _useState61 = useState({
+    myOutcome = _useState60[0],
+    setMyOutcome = _useState60[1]; // 'finished'
+  var _useState61 = useState(null),
+    _useState62 = _slicedToArray(_useState61, 2),
+    cdNum = _useState62[0],
+    setCdNum = _useState62[1];
+  var _useState63 = useState(null),
+    _useState64 = _slicedToArray(_useState63, 2),
+    itemToast = _useState64[0],
+    setItemToast = _useState64[1];
+  var _useState65 = useState({
       trap: 0
     }),
-    _useState62 = _slicedToArray(_useState61, 2),
-    myItems = _useState62[0],
-    setMyItems = _useState62[1];
-  var _useState63 = useState(0),
-    _useState64 = _slicedToArray(_useState63, 2),
-    outageUntil = _useState64[0],
-    setOutageUntil = _useState64[1];
-  var _useState65 = useState(null),
     _useState66 = _slicedToArray(_useState65, 2),
-    specUid = _useState66[0],
-    setSpecUid = _useState66[1];
-  var _useState67 = useState(false),
+    myItems = _useState66[0],
+    setMyItems = _useState66[1];
+  var _useState67 = useState(0),
     _useState68 = _slicedToArray(_useState67, 2),
-    myReadySt = _useState68[0],
-    setMyReadySt = _useState68[1];
-  var _useState69 = useState(false),
+    outageUntil = _useState68[0],
+    setOutageUntil = _useState68[1];
+  var _useState69 = useState(null),
     _useState70 = _slicedToArray(_useState69, 2),
-    leaveArm = _useState70[0],
-    setLeaveArm = _useState70[1];
-  var _useState71 = useState(0),
+    specUid = _useState70[0],
+    setSpecUid = _useState70[1];
+  var _useState71 = useState(false),
     _useState72 = _slicedToArray(_useState71, 2),
-    waitTick = _useState72[0],
-    setWaitTick = _useState72[1];
+    myReadySt = _useState72[0],
+    setMyReadySt = _useState72[1];
+  var _useState73 = useState(false),
+    _useState74 = _slicedToArray(_useState73, 2),
+    leaveArm = _useState74[0],
+    setLeaveArm = _useState74[1];
+  var _useState75 = useState(0),
+    _useState76 = _slicedToArray(_useState75, 2),
+    waitTick = _useState76[0],
+    setWaitTick = _useState76[1];
   var mpRef = useRef({
     on: false,
     isHost: false,
@@ -1328,8 +1340,8 @@ function AkariGame() {
     return !!mp && !!mp.spectator;
   }
   function itemsLive() {
-    return mpRef.current.on && mpRef.current.itemsAllow;
-  }
+    return mpRef.current.on && mpRef.current.mode !== 'coop' && mpRef.current.itemsAllow;
+  } // v1.85.0 合作無道具（模式守衛＋launch 政策雙層）
   function progOf(uid) {
     var g = godRef.current[uid];
     return g ? g.progress || 0 : 0;
@@ -2424,8 +2436,15 @@ function AkariGame() {
       startAt: 0,
       phase: 'waiting',
       itemsAllow: st.allowItems !== false,
-      itemDelay: itemDelayS
-    };
+      itemDelay: itemDelayS,
+      hintOn: typeof st.hintOn === 'boolean' ? st.hintOn : sess.mode === 'coop' || st.mode === 'coop'
+    }; // v1.85.0 提示政策（附加欄位、舊房主依模式預設）
+    setHintPolicyOn(mpRef.current.hintOn);
+    hintPolicyRef.current = mpRef.current.hintOn;
+    hintRef.current = null;
+    setHintVer(function (v) {
+      return v + 1;
+    });
     setMpOn(true);
     setMpPhase('waiting');
     waitSinceRef.current = Date.now();
@@ -2547,10 +2566,128 @@ function AkariGame() {
   }
 
   // ---------- PlatBar（只掛對局畫面；自我修復 attach 比照 v1.55.1） ----------
-  var platBarCfgStable = useRef(null);
-  if (!platBarCfgStable.current) platBarCfgStable.current = {
+  // v1.85.0 確定步推理（只讀當前盤面、不讀 puzzle.solution 解答鍵；草稿燈不算燈、叉不假設正確）：
+  // 數字牆還差 need、候選格=cand：need==cand 數 → 候選全是燈；need==0 → 候選確定標記（不能放燈）；
+  // 未照亮格在十字射線內只剩一個可放燈位 → 那裡是燈。燈互照/牆超額 → 矛盾回 null。不自動放燈/標記。
+  function findAkariHint(pzIn, cellsIn) {
+    var pz = pzIn || puzzleRef.current;
+    var cs = cellsIn || cellsRef.current;
+    if (!pz || !cs || cs.length !== pz.w * pz.h) return null;
+    var w = pz.w,
+      h = pz.h;
+    var walls = pz.walls instanceof Set ? pz.walls : new Set(pz.walls || []);
+    var numbers = pz.numbers instanceof Map ? pz.numbers : new Map(pz.numbers || []);
+    var isBulb = function isBulb(i) {
+      return cs[i] === 1 || cs[i] === 3;
+    };
+    var ray = function ray(i) {
+      var x = i % w,
+        y = i / w | 0,
+        out = [i];
+      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      dirs.forEach(function (d) {
+        var nx = x,
+          ny = y;
+        for (;;) {
+          nx += d[0];
+          ny += d[1];
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) break;
+          var j = ny * w + nx;
+          if (walls.has(j)) break;
+          out.push(j);
+        }
+      });
+      return out;
+    };
+    var lit = {};
+    for (var i = 0; i < w * h; i++) if (isBulb(i)) {
+      var r = ray(i);
+      for (var k = 1; k < r.length; k++) if (isBulb(r[k])) return null; // 燈互照＝矛盾
+      r.forEach(function (j) {
+        lit[j] = 1;
+      });
+    }
+    var markCand = null;
+    var bad = false;
+    numbers.forEach(function (n, wi) {
+      if (bad) return;
+      var x = wi % w,
+        y = wi / w | 0,
+        bulbs = 0,
+        cand = [];
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+        var nx = x + d[0],
+          ny = y + d[1];
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) return;
+        var j = ny * w + nx;
+        if (walls.has(j)) return;
+        if (isBulb(j)) bulbs++;else cand.push(j);
+      });
+      var need = n - bulbs;
+      if (need < 0 || need > cand.length) {
+        bad = true;
+        return;
+      }
+      if (need > 0 && need === cand.length && !markCand) markCand = {
+        idx: cand[0],
+        kind: 'bulb',
+        text: '高亮格確定要放燈'
+      };else if (need === 0 && cand.length && !markCand) {
+        var empty = cand.filter(function (j) {
+          return cs[j] === 0 || cs[j] === 4;
+        });
+        if (empty.length) markCand = {
+          idx: empty[0],
+          kind: 'mark',
+          text: '高亮格確定不能放燈，可以標記'
+        };
+      }
+    });
+    if (bad) return null;
+    if (markCand && markCand.kind === 'bulb') return markCand;
+    // 未照亮格的唯一燈位（候選＝射線內未被照亮的格；被照亮的格放燈會與既有燈互照）
+    for (var u = 0; u < w * h; u++) {
+      if (walls.has(u) || lit[u]) continue;
+      var spots = ray(u).filter(function (j) {
+        return !lit[j] && !isBulb(j);
+      });
+      if (!spots.length) return null;
+      if (spots.length === 1) return {
+        idx: spots[0],
+        kind: 'bulb',
+        text: '高亮格確定要放燈'
+      };
+    }
+    return markCand;
+  }
+  function hintKeyNow() {
+    return 'akari-' + (mpRef.current.on && mpRef.current.code || 'solo') + '-' + (mpRef.current.on && mpRef.current.startAt || startedAtRef.current || 'pre');
+  }
+  function hintEnsure() {
+    if (typeof window !== 'undefined' && window.PlatHint) hintRef.current = window.PlatHint.ensure(hintRef.current, hintKeyNow());
+    return hintRef.current;
+  }
+  function hintEnabledNow() {
+    if (screen !== 'game' || isDaily) return false;
+    if (mpRef.current.on) return mpPhase === 'playing' && !myOutcome && !iAmSpecRef.current && hintPolicyOn;
+    return status !== 'won';
+  }
+  function onHintPress() {
+    if (typeof window === 'undefined' || !window.PlatHint || !hintEnabledNow()) return;
+    hintEnsure();
+    window.PlatHint.use(hintRef.current, function () {
+      return findAkariHint();
+    });
+    setHintVer(function (v) {
+      return v + 1;
+    });
+  }
+  // cfg 走 ref 轉發（同他款）：stable 物件首 render 閉包會凍結 screen/mode，hint 的 hintEnabledNow 因此永遠 false
+  var platBarCfgRef = useRef(null);
+  platBarCfgRef.current = {
     accent: ACCENT,
     onAction: function onAction(name) {
+      if (name === 'hint') onHintPress();
       if (name === 'mode-press') setMode(function (m) {
         return m === 'tap' ? 'draft' : m === 'draft' ? 'cross' : 'tap';
       });else if (name === 'zoom-in') {
@@ -2568,6 +2705,13 @@ function AkariGame() {
       } else if (name === 'zoom-cycle') {
         if (cycleRef.current) cycleRef.current();
       }
+    }
+  };
+  var platBarCfgStable = useRef(null);
+  if (!platBarCfgStable.current) platBarCfgStable.current = {
+    accent: ACCENT,
+    onAction: function onAction(n, p) {
+      if (platBarCfgRef.current) platBarCfgRef.current.onAction(n, p);
     }
   };
   useEffect(function () {
@@ -2601,7 +2745,8 @@ function AkariGame() {
       zoomGlyph: ZOOM_GLYPHS[zoomModeIdx],
       showInput: false,
       inputMode: 'num',
-      showDraw: false
+      showDraw: false,
+      hint: hintEnabledNow() && typeof window !== 'undefined' && window.PlatHint ? window.PlatHint.barState(hintEnsure(), true) : null
     });
   });
 
@@ -3036,7 +3181,10 @@ function AkariGame() {
           coopWonMs: coopWonRef.current,
           coopDrafts: Array.from(coopDraftRef.current),
           outageUntil: outageRef.current,
-          myOutcome: outcomeRef.current
+          myOutcome: outcomeRef.current,
+          hint: typeof window !== 'undefined' && window.PlatHint ? window.PlatHint.debug(hintRef.current) : null,
+          hintPolicyOn: hintPolicyRef.current,
+          hintFind: findAkariHint
         };
       }
     };
@@ -3343,9 +3491,11 @@ function AkariGame() {
       return p.id === ownUid;
     }) : null;
     var coopDraft = mpRef.current.mode === 'coop' && cv === 0 && coopDraftRef.current.has(i);
+    var isHintCell = !!(hintRef.current && hintRef.current.hl && hintRef.current.hl.idx === i && cv !== 1 && cv !== 3 && !(hintRef.current.hl.kind === 'mark' && cv === 2)); // v1.85.0 提示高亮（只在本機）
     return /*#__PURE__*/React.createElement("button", {
       key: i,
       "data-cell": i,
+      "data-hint": isHintCell ? '1' : undefined,
       onPointerDown: function onPointerDown(e) {
         return onCellDown(i, e);
       },
@@ -3361,9 +3511,20 @@ function AkariGame() {
         height: cellPx,
         fontSize: Math.round(cellPx * 0.52),
         background: isBulb || isLocked ? '#60a5fa' : lit ? '#dbeafe' : '#ffffff',
-        boxShadow: bad ? 'inset 0 0 0 2px #ef4444' : isLocked ? 'inset 0 0 0 2px #1d4ed8, 0 0 10px 2px rgba(96,165,250,0.55)' : partner && isBulb ? 'inset 0 0 0 3px ' + partner.color + ', 0 0 10px 2px rgba(96,165,250,0.55)' : isBulb && !outaged ? '0 0 10px 2px rgba(96,165,250,0.55)' : 'none'
+        boxShadow: isHintCell ? 'inset 0 0 0 3px #f59e0b' : bad ? 'inset 0 0 0 2px #ef4444' : isLocked ? 'inset 0 0 0 2px #1d4ed8, 0 0 10px 2px rgba(96,165,250,0.55)' : partner && isBulb ? 'inset 0 0 0 3px ' + partner.color + ', 0 0 10px 2px rgba(96,165,250,0.55)' : isBulb && !outaged ? '0 0 10px 2px rgba(96,165,250,0.55)' : 'none'
       }
-    }, isBulb || isLocked ? '💡' : isCross ? /*#__PURE__*/React.createElement("span", {
+    }, isBulb || isLocked ? '💡' : isHintCell ? /*#__PURE__*/React.createElement("span", {
+      "data-hint-ghost": "1",
+      style: {
+        opacity: 0.55,
+        filter: 'grayscale(0.2)'
+      }
+    }, hintRef.current.hl.kind === 'mark' ? /*#__PURE__*/React.createElement("span", {
+      className: "font-black",
+      style: {
+        color: '#b45309'
+      }
+    }, "\u2715") : '💡') : isCross ? /*#__PURE__*/React.createElement("span", {
       className: "font-black",
       style: {
         color: partner ? partner.color : '#94a3b8'
