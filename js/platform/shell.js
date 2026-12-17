@@ -180,7 +180,7 @@
   var RealPeer = window.Peer;
   window.__RealPeer = RealPeer;
   window.__PLAT_PLATFORM = true;
-  var PLAT_VERSION = '1.78.0';
+  var PLAT_VERSION = '1.79.0';
   window.PLAT_START_WAIT_MS = 60000; // 開始按鈕門檻（兩款共用單一來源）：全員準備，或等待室開滿此毫秒數（防掛機卡房）房主才能開始；測試可調
   // 連線設定：v1.7.1 回滾 v1.6.1 的 OpenRelay TURN——該組公開帳密已失效，死中繼反而讓交涉整體卡死（使用者實測：加了之後連原本能連的都連不上）。
   // 回到 PeerJS 預設（v1.6.0 以前的做法）：同區網/友善 NAT 直連。跨網路穿透需要有在運作的中繼服務（需註冊），使用者 2026-10-18 決定不註冊任何服務，此路暫擱置。
@@ -452,7 +452,7 @@
     var el = $('plat-toast');
     if (!el) {
       el = document.createElement('div'); el.id = 'plat-toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); // 狀態播報（稽核 F-01 快修：toast 是全平台的狀態通知通道）
-      el.style.cssText = 'position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:100001;background:rgba(15,23,42,.93);color:#fff;font-weight:800;font-size:14px;padding:10px 18px;border-radius:999px;border:2px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;transition:opacity .3s;display:none';
+      el.style.cssText = 'position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:100001;background:rgba(255,250,240,.97);color:#1e293b;font-weight:900;font-size:14px;padding:10px 18px;border-radius:999px;border:3px solid #1e293b;box-shadow:4px 4px 0 #1e293b;pointer-events:none;transition:opacity .3s;display:none;max-width:92vw;text-align:center'; // v1.79.0：通知卡換紙面＋硬邊框硬陰影（design_system），位置/時序不變
       var sp = document.createElement('span'); sp.id = 'plat-toast-text'; el.appendChild(sp);
       document.body.appendChild(el);
     }
@@ -462,13 +462,19 @@
     // v1.55.0 Toast 升級：隱藏中（或退場淡出中）→ 由下 rise 升入＋settle 落定（.plat-toast-in 的 keyframes 全程合併 translate(-50%) 置中）；
     // 已可見時連續通知 → 文字走 PlatLite 滾換，不再整句瞬換（every change moves）
     var fresh = (el.style.display === 'none' || !el.style.display || el.style.opacity === '0');
+    // v1.79.0：開頭框架 emoji→SVG、其餘跳脫（文案可能含暱稱，不整串 iconify）；同文不重播比照 PlatLite
+    function paintToast() {
+      var lead = (typeof platLeadIcon === 'function') ? platLeadIcon(msg) : null;
+      span.innerHTML = lead ? (platIcon(lead.icon) + ' ' + pbEsc(lead.rest)) : pbEsc(msg);
+      el._toastText = String(msg);
+    }
     if (fresh) {
-      span.textContent = msg;
+      paintToast();
       el.style.display = 'block'; el.style.opacity = '1';
       el.classList.remove('plat-toast-in'); void el.offsetWidth; el.classList.add('plat-toast-in');
     } else {
       el.style.opacity = '1';
-      window.PlatLite(span, msg);
+      if (el._toastText !== String(msg)) { paintToast(); try { span.classList.remove('plat-lite-in'); void span.offsetWidth; span.classList.add('plat-lite-in'); } catch (e) {} }
     }
     platToast._t = setTimeout(function () { el.style.opacity = '0'; platToast._t2 = setTimeout(function () { el.style.display = 'none'; el.classList.remove('plat-toast-in'); }, 320); }, 3600);
   }
@@ -560,7 +566,15 @@
     // v1.61.0 K2 泡泡造型（使用者拍板推翻行列式）：列只負責對齊，泡泡本體承載內容與底色。
     if (m.sys) {
       d.className = 'plat-msg sys';
-      var sb = document.createElement('span'); sb.className = 'plat-bubble-sys'; sb.textContent = m.text;
+      var sb = document.createElement('span');
+      // v1.79.0：系統通知換卡呈現——開頭框架 emoji→SVG、其餘文字節點（暱稱不 iconify、不注入）；
+      // 重連/房主移交類加 notice 卡樣式＋data 錨點（行為/文案不變，只換呈現）
+      var lead = (typeof platLeadIcon === 'function') ? platLeadIcon(m.text) : null;
+      var notice = /接管|重連|移交/.test(String(m.text || '')) ? (/接管|移交/.test(String(m.text || '')) ? 'host-transfer' : 'reconnect') : null;
+      sb.className = 'plat-bubble-sys' + (notice ? ' plat-notice-card' : '');
+      if (notice) sb.setAttribute('data-plat-notice', notice);
+      if (lead) { var ic = document.createElement('span'); ic.innerHTML = platIcon(lead.icon); sb.appendChild(ic); sb.appendChild(document.createTextNode(' ' + lead.rest)); }
+      else sb.textContent = m.text;
       d.appendChild(sb);
     } else if (m.mine) {
       d.className = 'plat-msg mine';
@@ -597,7 +611,7 @@
     Net.chatOpen = true; Net.chatMin = false; Net.unread = 0; renderUnread(); syncChatVis();
     var w = $('plat-chat'); if (w) { if (w._fadeT) { clearTimeout(w._fadeT); w._fadeT = null; } w.style.opacity = ''; w.style.display = 'block'; }
     platPopOpen($('plat-chat-panel'), '50% 100%', 'block', true); // v1.55.0：面板本體收編 popover 通則（由下微放大落定）
-    $('plat-chat-body').style.display = 'flex'; $('plat-chat-min').textContent = '🔽';
+    $('plat-chat-body').style.display = 'flex'; var cm0 = $('plat-chat-min'); if (cm0) cm0.innerHTML = platIcon('chevDown'); // v1.79.0：收合鈕 SVG（混版防空）
     var list = $('plat-chat-list'); if (list) list.scrollTop = list.scrollHeight;
   }
   function closeChat() { Net.chatOpen = false; syncChatVis(); var ep = $('plat-chat-emojis'); if (ep) platPopClose(ep); platPopClose($('plat-chat-panel'), function () { var w = $('plat-chat'); if (w && !Net.chatOpen) w.style.display = 'none'; }, true); }
@@ -614,7 +628,15 @@
   }
 
   // ---------- 大廳 UI ----------
-  function lobbyMsg(t) { var el = $('lob-msg'); if (el) window.PlatLite(el, t || ''); } // F2：連線狀態字改滾換（同字不重播由 PlatLite 內部把關）
+  function lobbyMsg(t) { // F2：連線狀態字改滾換（同字不重播）；v1.79.0 開頭框架 emoji→SVG、其餘跳脫（不整串 iconify）
+    var el = $('lob-msg'); if (!el) return;
+    var str = String(t || '');
+    if (el._lobMsgText === str) return;
+    el._lobMsgText = str;
+    var lead = (typeof platLeadIcon === 'function') ? platLeadIcon(str) : null;
+    el.innerHTML = lead ? (platIcon(lead.icon) + ' ' + pbEsc(lead.rest)) : pbEsc(str);
+    try { el.classList.remove('plat-lite-in'); void el.offsetWidth; el.classList.add('plat-lite-in'); } catch (e) {}
+  }
 
   // ===== 禮物 Fly（審查第 3 輪 H3・純顯示層）：圖示沿小弧線飛向目標錨點；不碰任何連線/數值，動畫與狀態更新並行。
   // 錨點由各遊戲在玩家晶片上標 data-fly-uid、在自己的道具區標 data-fly-me；byUid 依遊戲 view 作用域查詢（三款共存同一文件）。
@@ -664,7 +686,7 @@
   function hubVisible() { var rm = $('lob-step-room'); return !!(rm && rm.style.display === 'block' && Net.active && !Net.inMatch); }
   // 回到房間鈕（只在大廳，不放主畫面）：跟舊數獨同款——先灰色探測房間還在不在，
   // 找到 → 亮藍色可點；找不到 → 灰色「房間已失效」。探測結果快取 20 秒，避免反覆打擾房主端。
-  var REJOIN_ON = 'w-full mt-4 py-3 bg-sky-400 border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)] active:translate-y-[2px] active:shadow-none transition-all cursor-pointer';
+  var REJOIN_ON = 'plat-btn-hard plat-btn-hard-3 w-full mt-4 py-3 bg-sky-400 border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)] cursor-pointer'; // v1.79.0：按壓走 plat-btn-hard 120ms
   var REJOIN_OFF = 'w-full mt-4 py-3 bg-slate-200 border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-400 cursor-not-allowed';
   var rejoinProbe = { code: null, state: 'idle', at: 0 }; // state: idle|probing|alive|dead
   var rejoinBusyOn = false;
@@ -685,18 +707,18 @@
     b.style.display = '';
     if (rejoinProbe.code === rc && rejoinProbe.state === 'alive') {
       b.disabled = false; b.className = REJOIN_ON;
-      b.innerHTML = '↩ 回到房間 <span id="lob-rejoin-code">' + rc + '</span>';
+      b.innerHTML = platIconify('↩ 回到房間') + ' <span id="lob-rejoin-code">' + pbEsc(rc) + '</span>'; // v1.79.0：SVG 圖示；房號跳脫
     } else if (rejoinProbe.code === rc && rejoinProbe.state === 'dead') {
       if (storeGet('plat_room_role') === 'host' && rc === storeGet('plat_code')) {
         b.disabled = false; b.className = REJOIN_ON; // 房主本人：房號是自己的，給他同房號重開（不然會被鎖在自己房間外）
-        b.innerHTML = '🏠 用同房號重開房間 <span id="lob-rejoin-code">' + rc + '</span>';
+        b.innerHTML = platIconify('🏠 用同房號重開房間') + ' <span id="lob-rejoin-code">' + pbEsc(rc) + '</span>';
       } else {
         b.disabled = true; b.className = REJOIN_OFF;
-        b.innerHTML = '🚫 房間已失效 (<span id="lob-rejoin-code">' + rc + '</span>)';
+        b.innerHTML = platIconify('🚫 房間已失效') + ' (<span id="lob-rejoin-code">' + pbEsc(rc) + '</span>)';
       }
     } else {
       b.disabled = true; b.className = REJOIN_OFF + ' animate-pulse';
-      b.innerHTML = '🔍 正在尋找房間 <span id="lob-rejoin-code">' + rc + '</span>…';
+      b.innerHTML = platIconify('🔍 正在尋找房間') + ' <span id="lob-rejoin-code">' + pbEsc(rc) + '</span>…';
     }
   }
   function probeRoom(code) {
@@ -727,7 +749,7 @@
       var b = $(id); if (!b) return;
       if (on) {
         if (!b._origHtml) b._origHtml = b.innerHTML;
-        b.disabled = true; b.classList.add('animate-pulse'); b.innerHTML = '⏳ 正在連線…';
+        b.disabled = true; b.classList.add('animate-pulse'); b.innerHTML = platIconify('⏳ 正在連線…');
       } else if (b._origHtml) {
         b.disabled = false; b.classList.remove('animate-pulse'); b.innerHTML = b._origHtml; b._origHtml = null;
         refreshRejoin();
@@ -1013,9 +1035,9 @@
   // ---------- 房間框架（v1.11.0）：進房先到殼的房間頁，不載入任何遊戲 ----------
   // 分頁（數獨/數橋/錦標賽）＋各款自己的設定表單＋準備/觀戰都在殼層；房主按開始才 doLaunch 載入遊戲。
   var HUB_SIZES = [{ id: 4, name: '4x4 幼幼班' }, { id: 9, name: '9x9 標準' }, { id: 16, name: '16x16 史詩' }];
-  var HUB_DIFFS = [{ id: 'easy', name: '🟢 簡單' }, { id: 'medium', name: '🟡 普通' }, { id: 'hard', name: '🔴 困難' }];
-  var HUB_LEVELS = [{ id: 1, name: '5x5 幼幼班' }, { id: 2, name: '10x10 標準' }, { id: 3, name: '10x20 手機直式' }, { id: 4, name: '15x15 魔王' }, { id: 5, name: '20x20 史詩' }, { id: 'custom', name: '⚙️ 自訂尺寸' }];
-  var HUB_MINES_SIZES = [{ id: 9, name: '9×9・10 雷' }, { id: 16, name: '16×16・40 雷' }, { id: 'custom', name: '⚙️ 自訂盤面' }];
+  var HUB_DIFFS = [{ id: 'easy', name: '簡單' }, { id: 'medium', name: '普通' }, { id: 'hard', name: '困難' }]; // v1.79.0：option 放不了 SVG，去色點 emoji（value 不變）
+  var HUB_LEVELS = [{ id: 1, name: '5x5 幼幼班' }, { id: 2, name: '10x10 標準' }, { id: 3, name: '10x20 手機直式' }, { id: 4, name: '15x15 魔王' }, { id: 5, name: '20x20 史詩' }, { id: 'custom', name: '自訂尺寸' }];
+  var HUB_MINES_SIZES = [{ id: 9, name: '9×9・10 雷' }, { id: 16, name: '16×16・40 雷' }, { id: 'custom', name: '自訂盤面' }];
   var HUB_AKARI_SIZES = [{ id: 7, name: '7×7・小' }, { id: 10, name: '10×10・中' }, { id: 12, name: '12×12・大' }];
   function hubDefaults() {
     return {
@@ -1051,10 +1073,10 @@
     var h = '';
     for (var i = 0; i < p.count; i++) {
       var cur = p.rounds[i] || 'sudoku';
-      h += '<div class="border-2 border-slate-200 rounded-lg p-1.5 bg-white"><div class="flex items-center gap-1.5 mb-1"><span class="text-xs font-black text-slate-500">第 ' + (i + 1) + ' 關</span><span class="text-xs font-black" style="color:' + TOURN_ACC[cur] + '">● ' + TOURN_SHORT[cur] + '</span></div><div class="flex gap-1">';
+      h += '<div class="tourn-pick-card"><div class="flex items-center gap-1.5 mb-1.5"><span class="tourn-pick-stage">第 ' + (i + 1) + ' 關</span><span class="text-xs font-black" style="color:' + TOURN_ACC[cur] + '">● ' + platIconify(TOURN_SHORT[cur]) + '</span></div><div class="flex gap-1">'; // v1.79.0：卡片硬邊框硬陰影＋遊戲圖示 SVG（_21/_22）
       for (var k = 0; k < TOURN_SEQ.length; k++) {
         var g = TOURN_SEQ[k], on = g === cur;
-        h += '<button data-tpick="' + i + ':' + g + '"' + (editable ? '' : ' disabled') + ' class="flex-1 px-1 py-1 rounded-md border-2 text-[11px] font-black" style="' + (on ? 'background:' + TOURN_ACC[g] + ';border-color:#1e293b;color:' + (g === 'akari' ? '#ffffff' : '#1e293b') : 'background:#f8fafc;border-color:#e2e8f0;color:#94a3b8') + '">' + TOURN_SHORT[g] + '</button>';
+        h += '<button data-tpick="' + i + ':' + g + '"' + (editable ? '' : ' disabled') + ' class="plat-btn-hard plat-btn-hard-2 flex-1 px-1 py-1.5 rounded-lg border-2 text-[11px] font-black" style="' + (on ? 'background:' + TOURN_ACC[g] + ';border-color:#1e293b;color:' + (g === 'akari' ? '#ffffff' : '#1e293b') : 'background:#f8fafc;border-color:#cbd5e1;color:#94a3b8') + '">' + platIconify(TOURN_SHORT[g]) + '</button>';
       }
       h += '</div></div>';
     }
@@ -1063,7 +1085,7 @@
   function renderTournCards() {
     var p = tournPickGet();
     var cr = $('t-count-row');
-    if (cr) { var ch = ''; [3, 5, 7, 10].forEach(function (n) { ch += '<button data-tcount="' + n + '" class="flex-1 px-2 py-1.5 rounded-lg border-2 font-black text-sm" style="' + (p.count === n ? 'background:#f59e0b;border-color:#1e293b;color:#1e293b' : 'background:#ffffff;border-color:#e2e8f0;color:#94a3b8') + '">' + n + ' 局</button>'; }); cr.innerHTML = ch; }
+    if (cr) { var ch = ''; [3, 5, 7, 10].forEach(function (n) { ch += '<button data-tcount="' + n + '" class="plat-btn-hard plat-btn-hard-2 flex-1 px-2 py-1.5 rounded-lg border-2 font-black text-sm" style="' + (p.count === n ? 'background:#f59e0b;border-color:#1e293b;color:#1e293b' : 'background:#ffffff;border-color:#cbd5e1;color:#94a3b8') + '">' + n + ' 局</button>'; }); cr.innerHTML = ch; }
     var host = $('t-cards'); if (host) host.innerHTML = tournCardsHtml(true);
     var guest = $('t-cards-guest'); if (guest) { guest.innerHTML = tournCardsHtml(false); guest.style.display = (!Net.isHost && Net.active && Net.roomTab === 'tourn' && !Net.tourn) ? 'flex' : 'none'; }
   }
@@ -1134,7 +1156,7 @@
   function hubModeBtns(game, mode, cur) {
     var dis = Net.isHost ? '' : ' disabled';
     var on = 'background:#1e293b;color:#fff';
-    return '<button data-hub-mode="' + mode + '" data-hub-game="' + game + '"' + dis + ' class="flex-1 px-2 py-2 rounded-lg border-2 border-slate-800 font-black text-sm" style="' + (cur === mode ? on : 'background:#f1f5f9;color:#64748b') + '">' + (mode === 'coop' ? '🤝 合作模式' : ((game === 'mines' || game === 'akari') ? '⚔️ 競速模式' : '⚔️ 大亂鬥模式')) + '</button>';
+    return '<button data-hub-mode="' + mode + '" data-hub-game="' + game + '"' + dis + ' class="plat-btn-hard plat-btn-hard-2 flex-1 px-2 py-2 rounded-lg border-2 border-slate-800 font-black text-sm" style="' + (cur === mode ? on : 'background:#f1f5f9;color:#64748b') + '">' + platIconify(mode === 'coop' ? '🤝 合作模式' : ((game === 'mines' || game === 'akari') ? '⚔️ 競速模式' : '⚔️ 大亂鬥模式')) + '</button>'; // v1.79.0：模式圖示 SVG
   }
   function hubSel(game, key, val, opts) {
     var dis = Net.isHost ? '' : ' disabled';
@@ -1144,7 +1166,7 @@
   }
   function hubChk(game, key, val, label) {
     var dis = Net.isHost ? '' : ' disabled';
-    return '<label class="flex items-center justify-between font-bold text-slate-700 text-sm py-0.5"><span>' + label + '</span><input type="checkbox" data-hub-key="' + key + '" data-hub-game="' + game + '"' + (val ? ' checked' : '') + dis + ' class="w-5 h-5 accent-purple-500"></label>';
+    return '<label class="flex items-center justify-between font-bold text-slate-700 text-sm py-0.5"><span>' + platIconify(label) + '</span><input type="checkbox" data-hub-key="' + key + '" data-hub-game="' + game + '"' + (val ? ' checked' : '') + dis + ' class="w-5 h-5 accent-purple-500"></label>';
   }
   function hubNum(game, key, val, label, min, max) {
     var dis = Net.isHost ? '' : ' disabled';
@@ -1154,8 +1176,8 @@
     var H = ensureHub();
     if (Net.roomTab === 'tourn') return '';
     var game = Net.armed.game, c = H.cfg[game] || hubDefaults()[game] || hubDefaults().sudoku;
-    var h = '<div class="bg-white border-[3px] border-slate-800 rounded-xl p-4 mb-4 flex flex-col gap-2.5 text-left shadow-[4px_4px_0px_#1e293b]' + (Net.isHost ? '' : ' hub-locked') + '">'; // 來賓端反灰：hub-locked 的 CSS 把整卡控制項壓灰，一眼看出只有房主能改
-    h += '<h3 class="font-black border-b-2 border-slate-100 pb-2">⚙️ 對局設定' + (Net.isHost ? '' : '（房主設定）') + '</h3>';
+    var h = '<div class="hub-settings-card' + (Net.isHost ? '' : ' hub-locked') + '">'; // v1.79.0：紙面卡 token 化（shell.css .hub-settings-card） // 來賓端反灰：hub-locked 的 CSS 把整卡控制項壓灰，一眼看出只有房主能改
+    h += '<h3 class="font-black border-b-2 border-slate-200 pb-2">' + platIconify('⚙️ 對局設定') + (Net.isHost ? '' : '（房主設定）') + '</h3>';
     h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 w-10 text-sm shrink-0">模式</span>' + (hubModeBtns(game, 'coop', c.mode) + hubModeBtns(game, game === 'sudoku' ? 'brawl' : 'race', c.mode)) + '</div>'; // v1.74.0：美術燈加合作模式，四款同款兩顆鈕
     if (game === 'sudoku') {
       h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 w-10 text-sm shrink-0">題目</span>' + hubSel('sudoku', 'sizeId', c.sizeId, HUB_SIZES) + hubSel('sudoku', 'diffId', c.diffId, HUB_DIFFS) + '</div>';
@@ -1255,11 +1277,11 @@
     var mine = !!(ml.players && ml.players.indexOf(Net.myUid) >= 0);
     el.style.display = 'block';
     if (mine) {
-      el.innerHTML = '<div class="lob-game-card" style="margin-bottom:10px"><div class="p-3 flex items-center gap-2"><span class="font-black text-slate-700 text-sm">🎮 ' + gn + (ml.tourn ? '錦標賽' : '對局') + '進行中——你還在這場比賽裡</span><button id="hub-resume-btn" class="ml-auto shrink-0 bg-emerald-500 text-white border-[3px] border-slate-800 rounded-xl px-3 py-2 font-black text-sm shadow-[3px_3px_0px_rgba(30,41,59,1)] active:translate-y-[2px] active:shadow-none">↩ 回到對局</button></div></div>';
+      el.innerHTML = '<div class="lob-game-card" style="margin-bottom:10px"><div class="p-3 flex items-center gap-2"><span class="font-black text-slate-700 text-sm">' + platIconify('🎮 ') + pbEsc(gn) + (ml.tourn ? '錦標賽' : '對局') + '進行中——你還在這場比賽裡</span><button id="hub-resume-btn" class="plat-btn-hard plat-btn-hard-3 ml-auto shrink-0 bg-emerald-500 text-white border-[3px] border-slate-800 rounded-xl px-3 py-2 font-black text-sm shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify('↩ 回到對局') + '</button></div></div>'; // v1.79.0：圖示 SVG
       var b = $('hub-resume-btn');
       if (b) b.onclick = function () { b.disabled = true; b.textContent = '連接中…'; platToHost({ kind: 'relaunch-me' }); setTimeout(function () { renderResumeBanner(); }, 3000); };
     } else {
-      el.innerHTML = '<div class="text-center text-xs font-bold text-slate-400" style="margin-bottom:8px">⏳ ' + gn + '對局進行中，等他們打完…</div>';
+      el.innerHTML = '<div class="text-center text-xs font-bold text-slate-400" style="margin-bottom:8px">' + platIconify('⏳ ') + pbEsc(gn) + '對局進行中，等他們打完…</div>';
     }
   }
   // ---------- 房間頁改暱稱/代表色（v1.12.0）：房主可改任何人、玩家可改自己；房主端驗證後寫回名單並廣播，被改的人由 roster 同步回 Net.me ----------
@@ -1911,6 +1933,7 @@
   function tournPts(rank) { return rank <= 5 ? TOURN_PTS[rank - 1] : 1; }
   function tournGameName(g) { return g === 'sudoku' ? '🔢 數獨' : (g === 'mines' ? '💣 踩地雷' : (g === 'akari' ? '💡 美術燈' : '🌉 數橋')); }
   function tournGameLabel(g) { return tournGameName(g) + ((g === 'mines' || g === 'akari') ? '競速' : '大亂鬥'); } // 地雷/美術燈錦標賽是純競速，不叫大亂鬥
+  function tournGamePlain(g) { return (g === 'sudoku' ? '數獨' : (g === 'mines' ? '踩地雷' : (g === 'akari' ? '美術燈' : '數橋'))) + ((g === 'mines' || g === 'akari') ? '競速' : '大亂鬥'); } // v1.79.0：sysChat 純文字版（開頭獎盃已換 SVG，中段不再留遊戲 emoji）
   function tournUidByName(name) {
     var t = Net.tourn; if (!t || !name) return null;
     var n = normName(name);
@@ -1992,7 +2015,7 @@
     var sess = tournSess();
     platBroadcast({ kind: 'launch', game: t.curGame, mode: 'brawl', tourn: sess });
     doLaunch(t.curGame, 'brawl', sess);
-    sysChat('🏆 第 ' + t.round + ' 局：' + tournGameLabel(t.curGame));
+    sysChat('🏆 第 ' + t.round + ' 局：' + tournGamePlain(t.curGame));
     if (t.roundSecs > 0) {
       t.armTimer = setTimeout(function () {
         if (Net.tourn === t && !t.startedAt && !t.settled) { t.startedAt = Date.now(); t.endsAt = Date.now() + t.roundSecs * 1000; tournArmTimer(); }
@@ -2091,12 +2114,12 @@
     function tabBtn(id, label) {
       var on = id === 'tourn' ? (Net.roomTab === 'tourn') : (Net.roomTab !== 'tourn' && Net.armed.game === id);
       var dim = (tournLive && id !== 'tourn' && !on) || !Net.isHost; // 來賓端：四顆分頁全反灰（只有房主能選遊戲）
-      return '<button data-rtab="' + id + '" class="lob-tab' + (on ? ' lob-tab-on' : '') + '" style="flex:1' + (dim ? ';opacity:.45' : '') + '">' + label + '</button>';
+      return '<button data-rtab="' + id + '" class="lob-tab' + (on ? ' lob-tab-on' : '') + '" style="flex:1' + (dim ? ';opacity:.45' : '') + '">' + platIconify(label) + '</button>'; // v1.79.0：分頁圖示 SVG（🔢🌉💣💡🏆）
     }
     var h = '<div class="flex gap-1.5 plat-seg" data-seg="roomtabs">' + tabBtn('sudoku', '🔢 數獨') + tabBtn('hashi', '🌉 數橋') + tabBtn('mines', '💣 踩地雷') + tabBtn('akari', '💡 美術燈') + tabBtn('tourn', '🏆 錦標賽') + '</div>';
     // 模式（合作/大亂鬥）不在這裡切：兩款的「對局設定」裡本來就有，殼只負責換遊戲（使用者指示刪除重複的模式列）
     if (Net.roomTab !== 'tourn') {
-      if (tournLive) h += '<div class="text-center text-[11px] font-black text-amber-600 mt-1.5">🏆 賽程進行中・本局由賽程決定</div>';
+      if (tournLive) h += '<div class="text-center text-[11px] font-black text-amber-600 mt-1.5">' + platIconify('🏆 賽程進行中・本局由賽程決定') + '</div>';
       else if (Net.armed.game && Net.inMatch && Net.armed.game !== Net.inMatch) {
         var gn2 = Net.armed.game === 'hashi' ? '數橋' : (Net.armed.game === 'mines' ? '踩地雷' : (Net.armed.game === 'akari' ? '美術燈' : '數獨'));
         h += '<div class="text-center text-[11px] font-black text-sky-700 mt-1.5">' + (Net.isHost ? ('已選「' + gn2 + '」・按下方開始鈕帶大家過去') : ('房主已選「' + gn2 + '」・等房主開始後一起過去')) + '</div>';
@@ -2285,37 +2308,37 @@
       if (Net._tabTournKey !== tkey) Net._tabTournKey = tkey;
     }
     panel.style.display = 'block';
-    var html = '<div class="lob-game-card"><div class="lob-game-title" style="background:#f59e0b">🏆 錦標賽</div><div class="p-2.5">';
+    var html = '<div class="lob-game-card"><div class="lob-game-title" style="background:#f59e0b">' + platIconify('🏆 錦標賽') + '</div><div class="p-3">'; // v1.79.0：錦標賽卡換裝
     html += '<div class="flex flex-wrap gap-1.5 mb-2.5">';
     for (var i = 0; i < t.rounds.length; i++) {
       var rn = i + 1, g = t.rounds[i], st = 'bg-slate-100 text-slate-500', mark = '';
       var doneR = false; t.history.forEach(function (h) { if (h.round === rn) doneR = true; });
       if (doneR) { st = 'bg-emerald-100 text-emerald-700'; mark = '✓ '; }
       else if (t.round === rn && (t.phase === 'playing' || t.phase === 'playoff')) { st = 'bg-amber-200 text-slate-800'; mark = '▶ '; }
-      html += '<span class="px-2 py-1 rounded-lg border-2 border-slate-800 text-xs font-black ' + st + '">' + mark + '第' + rn + '局 ' + tournGameName(g) + '</span>';
+      html += '<span class="tourn-chip px-2 py-1 rounded-lg border-2 border-slate-800 text-xs font-black ' + st + '">' + platIconify(mark + '第' + rn + '局 ' + tournGameName(g)) + '</span>';
     }
     var hasPlayoff = t.phase === 'playoff' || t.phase === 'playoff-pending';
     t.history.forEach(function (h) { if (h.round > t.totalRounds) hasPlayoff = true; });
     if (hasPlayoff) html += '<span class="px-2 py-1 rounded-lg border-2 border-slate-800 text-xs font-black bg-rose-100 text-rose-600">加賽 數橋</span>';
     html += '</div>';
     // H1（審查第 3 輪）：狀態列換字才滾（prLiteSpan，key 固定 'tourn-status'；phase/局數/對戰組合任一變動才換字，同局重渲染不重播）
-    if (t.phase === 'playing' || t.phase === 'playoff') html += '<div class="font-black text-slate-700 text-sm mb-2">' + prLiteSpan('tourn-status', '▶ ' + (t.phase === 'playoff' ? '加賽' : '第 ' + t.round + ' 局') + '進行中：' + tournGameLabel(t.curGame) + (t.roundSecs > 0 ? '（限時 ' + Math.round(t.roundSecs / 60) + ' 分鐘）' : '')) + '</div>';
-    else if (t.phase === 'standings') html += '<div class="font-black text-slate-700 text-sm mb-2">' + prLiteSpan('tourn-status', '第 ' + t.round + ' 局結束，下一局：' + tournGameName(t.rounds[t.round])) + '</div>';
-    else if (t.phase === 'playoff-pending') html += '<div class="font-black text-rose-600 text-sm mb-2">' + prLiteSpan('tourn-status', '⚖️ 總分同分、冠軍局數也同分 — 加賽一局數橋決勝！') + '</div>';
-    else if (t.phase === 'ended' && t.champion) html += '<div class="font-black text-amber-600 text-lg mb-1 text-center">' + prLiteSpan('tourn-status', '🏆 總冠軍：' + t.champion.name) + '</div>' + (t.endNote ? '<div class="text-center text-xs text-slate-500 font-bold mb-1">' + esc(t.endNote) + '</div>' : '');
+    if (t.phase === 'playing' || t.phase === 'playoff') html += '<div class="font-black text-slate-700 text-sm mb-2">' + prLiteSpan('tourn-status', '▶ ' + (t.phase === 'playoff' ? '加賽' : '第 ' + t.round + ' 局') + '進行中：' + tournGameLabel(t.curGame) + (t.roundSecs > 0 ? '（限時 ' + Math.round(t.roundSecs / 60) + ' 分鐘）' : ''), true) + '</div>';
+    else if (t.phase === 'standings') html += '<div class="font-black text-slate-700 text-sm mb-2">' + prLiteSpan('tourn-status', '第 ' + t.round + ' 局結束，下一局：' + tournGameName(t.rounds[t.round]), true) + '</div>';
+    else if (t.phase === 'playoff-pending') html += '<div class="font-black text-rose-600 text-sm mb-2">' + prLiteSpan('tourn-status', '⚖️ 總分同分、冠軍局數也同分 — 加賽一局數橋決勝！', true) + '</div>';
+    else if (t.phase === 'ended' && t.champion) html += '<div class="font-black text-amber-600 text-lg mb-1 text-center">' + platIcon('trophy') + ' ' + prLiteSpan('tourn-status', '總冠軍：' + t.champion.name) + '</div>' + (t.endNote ? '<div class="text-center text-xs text-slate-500 font-bold mb-1">' + esc(t.endNote) + '</div>' : '');
     if (Net.isHost && (t.phase === 'playing' || t.phase === 'playoff')) {
-      html += '<button id="t-forceend" class="w-full mb-2 py-2 bg-rose-500 border-[3px] border-slate-800 rounded-xl font-black text-white active:translate-y-[2px] transition-all">⏹️ 結束本局（以目前進度結算）</button>';
+      html += '<button id="t-forceend" class="plat-btn-hard plat-btn-hard-3 w-full mb-2 py-2 bg-rose-500 border-[3px] border-slate-800 rounded-xl font-black text-white shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify('⏹️ 結束本局（以目前進度結算）') + '</button>';
       html += '<div class=\"mb-2 flex flex-col gap-1\">' + t.entrants.map(function (e) {
         var a = (t.acks || {})[e.uid] || {};
         var okIn = a.entered === t.round;
-        return '<div class=\"flex items-center justify-between text-xs font-bold ' + (okIn ? 'text-emerald-600' : 'text-amber-600') + '\"><span>' + (okIn ? '🎮' : '⏳') + ' ' + esc(e.name) + (okIn ? ' 已進場' : ' 進場中…') + '</span>' + (!okIn && e.pid !== Net.myPid ? '<button data-t-resend=\"' + e.pid + '\" class=\"px-2 py-0.5 bg-white border-2 border-slate-800 rounded-lg text-slate-700\">重送邀請</button>' : '') + '</div>';
+        return '<div class=\"flex items-center justify-between text-xs font-bold ' + (okIn ? 'text-emerald-600' : 'text-amber-600') + '\"><span>' + platIcon(okIn ? 'play' : 'clock') + ' ' + esc(e.name) + (okIn ? ' 已進場' : ' 進場中…') + '</span>' + (!okIn && e.pid !== Net.myPid ? '<button data-t-resend=\"' + e.pid + '\" class=\"px-2 py-0.5 bg-white border-2 border-slate-800 rounded-lg text-slate-700\">重送邀請</button>' : '') + '</div>';
       }).join('') + '</div>';
     }
     if (Net.isHost && t.phase === 'standings') {
       html += '<div class=\"mb-1 flex flex-col gap-1\">' + t.entrants.map(function (e) {
         var a = (t.acks || {})[e.uid] || {};
         var okBack = a.lobby === t.round;
-        return '<div class=\"flex items-center justify-between text-xs font-bold ' + (okBack ? 'text-emerald-600' : 'text-amber-600') + '\"><span>' + (okBack ? '🏠' : '⏳') + ' ' + esc(e.name) + (okBack ? ' 已回大廳' : ' 還在遊戲裡…') + '</span>' + (!okBack && e.pid !== Net.myPid ? '<button data-t-rtn=\"' + e.pid + '\" class=\"px-2 py-0.5 bg-white border-2 border-slate-800 rounded-lg text-slate-700\">叫他回大廳</button>' : '') + '</div>';
+        return '<div class=\"flex items-center justify-between text-xs font-bold ' + (okBack ? 'text-emerald-600' : 'text-amber-600') + '\"><span>' + platIcon(okBack ? 'home' : 'clock') + ' ' + esc(e.name) + (okBack ? ' 已回大廳' : ' 還在遊戲裡…') + '</span>' + (!okBack && e.pid !== Net.myPid ? '<button data-t-rtn=\"' + e.pid + '\" class=\"px-2 py-0.5 bg-white border-2 border-slate-800 rounded-lg text-slate-700\">叫他回大廳</button>' : '') + '</div>';
       }).join('') + '</div>';
     }
     var rows = t.entrants.slice().sort(function (a, b) { return (t.totals[b.uid] || 0) - (t.totals[a.uid] || 0); });
@@ -2327,7 +2350,7 @@
         t.history[r].placements.forEach(function (x) { if (x.uid ? x.uid === e.uid : x.pid === e.pid) pl = x; });
         cells += '<td class="text-center px-1">' + (pl ? pl.pts : '–') + '</td>';
       }
-      html += '<tr><td class="py-1">' + (ri + 1) + '. <span' + (e.color === 'rainbow' ? ' class="plat-rainbow-anim"' : '') + ' style="display:inline-block;width:10px;height:10px;border-radius:99px;' + (e.color === 'rainbow' ? '' : 'background:' + platSafeColor(e.color) + ';') + 'vertical-align:middle"></span> ' + esc(e.name) + (e.uid === Net.myUid ? '（你）' : '') + (t.wins[e.uid] ? ' <span class="text-xs text-slate-400">👑×' + t.wins[e.uid] + '</span>' : '') + '</td>' + cells + '<td class="text-right font-black text-slate-800"><span data-pc="' + (t.totals[e.uid] || 0) + '" data-pc-key="tourn-' + e.uid + '">' + (t.totals[e.uid] || 0) + '</span> 分</td></tr>';
+      html += '<tr><td class="py-1">' + (ri + 1) + '. <span' + (e.color === 'rainbow' ? ' class="plat-rainbow-anim"' : '') + ' style="display:inline-block;width:10px;height:10px;border-radius:99px;' + (e.color === 'rainbow' ? '' : 'background:' + platSafeColor(e.color) + ';') + 'vertical-align:middle"></span> ' + esc(e.name) + (e.uid === Net.myUid ? '（你）' : '') + (t.wins[e.uid] ? ' <span class="text-xs text-slate-400">' + platIcon('crown') + '×' + t.wins[e.uid] + '</span>' : '') + '</td>' + cells + '<td class="text-right font-black text-slate-800"><span data-pc="' + (t.totals[e.uid] || 0) + '" data-pc-key="tourn-' + e.uid + '">' + (t.totals[e.uid] || 0) + '</span> 分</td></tr>';
     });
     html += '</tbody></table>';
     var last = t.history[t.history.length - 1];
@@ -2335,11 +2358,11 @@
       html += '<div class="mt-2 text-xs font-bold text-slate-500">' + (last.round > t.totalRounds ? '加賽' : '第 ' + last.round + ' 局') + '名次：' + last.placements.map(function (pl) { return pl.rank + '. ' + esc(pl.name) + '（' + pl.pts + ' 分' + (pl.finished ? '' : '・未完成 ' + pl.progress + '%') + '）'; }).join('　') + '</div>';
     }
     var missingBack = t.entrants.filter(function (e) { var a = (t.acks || {})[e.uid] || {}; return a.lobby !== t.round; }).length;
-    if (Net.isHost && t.phase === 'standings') html += '<button id="t-next" class="w-full mt-3 py-2.5 ' + (missingBack ? 'bg-rose-400' : 'bg-[#f59e0b]') + ' border-[3px] border-slate-800 rounded-xl font-black text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)] active:translate-y-[2px] active:shadow-none transition-all">' + (missingBack ? '🚀 強制開始第 ' + (t.round + 1) + ' 局（還有 ' + missingBack + ' 人未回來）' : '▶ 開始第 ' + (t.round + 1) + ' 局：' + tournGameName(t.rounds[t.round])) + '</button>';
-    if (Net.isHost && t.phase === 'playoff-pending') html += '<button id="t-playoff" class="w-full mt-3 py-2.5 bg-rose-400 border-[3px] border-slate-800 rounded-xl font-black text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)] active:translate-y-[2px] active:shadow-none transition-all">' + (missingBack ? '🚀 強制加賽（還有 ' + missingBack + ' 人未回來）' : '▶ 加賽一局：數橋大亂鬥') + '</button>';
-    if (Net.isHost && (t.phase === 'standings' || t.phase === 'playoff-pending')) html += '<button id="t-abort" class="w-full mt-2 py-2 bg-white border-[3px] border-slate-300 rounded-xl font-black text-slate-500 active:translate-y-[2px] transition-all">✖ 中止賽程</button>';
-    if (Net.isHost && t.phase === 'ended') html += '<button id="t-abort" class="w-full mt-3 py-2.5 bg-white border-[3px] border-slate-800 rounded-xl font-black text-slate-700 active:translate-y-[2px] transition-all">結束賽程（回房間）</button>';
-    if (!Net.isHost && (t.phase === 'standings' || t.phase === 'playoff-pending')) html += '<div class="text-center text-slate-400 font-bold text-xs mt-2">⏳ 等待房主開始下一局…</div>';
+    if (Net.isHost && t.phase === 'standings') html += '<button id="t-next" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 ' + (missingBack ? 'bg-rose-400' : 'bg-[#f59e0b]') + ' border-[3px] border-slate-800 rounded-xl font-black text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify(missingBack ? '🚀 強制開始第 ' + (t.round + 1) + ' 局（還有 ' + missingBack + ' 人未回來）' : '▶ 開始第 ' + (t.round + 1) + ' 局：' + tournGameName(t.rounds[t.round])) + '</button>';
+    if (Net.isHost && t.phase === 'playoff-pending') html += '<button id="t-playoff" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 bg-rose-400 border-[3px] border-slate-800 rounded-xl font-black text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify(missingBack ? '🚀 強制加賽（還有 ' + missingBack + ' 人未回來）' : '▶ 加賽一局：數橋大亂鬥') + '</button>';
+    if (Net.isHost && (t.phase === 'standings' || t.phase === 'playoff-pending')) html += '<button id="t-abort" class="plat-btn-hard plat-btn-hard-3 w-full mt-2 py-2 bg-white border-[3px] border-slate-300 rounded-xl font-black text-slate-500 shadow-[3px_3px_0px_rgba(30,41,59,1)]">✖ 中止賽程</button>';
+    if (Net.isHost && t.phase === 'ended') html += '<button id="t-abort" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 bg-white border-[3px] border-slate-800 rounded-xl font-black text-slate-700 shadow-[3px_3px_0px_rgba(30,41,59,1)]">結束賽程（回房間）</button>';
+    if (!Net.isHost && (t.phase === 'standings' || t.phase === 'playoff-pending')) html += '<div class="text-center text-slate-400 font-bold text-xs mt-2">' + platIconify('⏳ 等待房主開始下一局…') + '</div>';
     html += '</div></div>';
     panel.innerHTML = html;
     platCountify(panel); // v1.53.0：總分以滾輪續滾到新值（跨局不重畫歸零）
@@ -2448,16 +2471,46 @@
     warn: '<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.3" r="0.7" fill="currentColor" stroke="none"/>',
     x: '<path d="M5 5l14 14M19 5L5 19"/>',
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16.5 14.7c2.3.3 4 2 4.5 5.3"/>',
-    ferris: '<circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="1.2"/><path d="M12 3v14M5 10h14M7 5l10 10M17 5L7 15M8.5 21L12 14l3.5 7M5 21h14"/>'
+    ferris: '<circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="1.2"/><path d="M12 3v14M5 10h14M7 5l10 10M17 5L7 15M8.5 21L12 14l3.5 7M5 21h14"/>',
+    crown: '<path d="M4 18h16M4 18L3 8l5.5 4L12 5l3.5 7L21 8l-1 10z"/>',
+    hand: '<path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5v-1a1.5 1.5 0 0 1 3 0V11m0-6a1.5 1.5 0 0 1 3 0v7m0-4a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1c-2.8 0-4.6-1.2-6-3.4L4.6 13a1.6 1.6 0 0 1 2.6-1.7L8 13z"/>',
+    trophy: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8.5 20h7M10 17h4l.7 3H9.3z"/>',
+    link: '<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-5.7-5.7L12 6.6"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 5.7 5.7L12 17.4"/>',
+    clipboard: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9.5 11h5M9.5 15h5"/>',
+    bomb: '<circle cx="11" cy="13.5" r="6.5"/><path d="M11 4v3M4.5 6.5l2 2M17.5 6.5l-2 2M15.5 5.5l2-2.2M8.8 10.6a3.4 3.4 0 0 1 2-1.8"/>',
+    bulb: '<path d="M9.5 18h5M10.2 21h3.6"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.6.5-1 1.2-1.1 2.2h-5c-.1-1-.5-1.7-1.1-2.2A6 6 0 0 1 12 3z"/><path d="M12 6.5v3M9.8 8l1.4 1.4M14.2 8l-1.4 1.4"/>',
+    ban: '<circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/>',
+    signal: '<path d="M12 20h.01M8.5 16.5a5 5 0 0 1 7 0M5.5 13a9.5 9.5 0 0 1 13 0M2.8 9.5a14 14 0 0 1 18.4 0"/>',
+    smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><circle cx="9" cy="9.5" r="0.7" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r="0.7" fill="currentColor" stroke="none"/>',
+    back: '<path d="M9 6 4 11l5 5"/><path d="M4 11h9a7 7 0 0 1 0 14h-3"/>',
+    gift: '<rect x="4" y="10" width="16" height="4"/><path d="M6 14v7h12v-7M12 10v11M12 10a3 3 0 1 1 3-3c0 2-3 3-3 3zM12 10a3 3 0 1 0-3-3c0 2 3 3 3 3z"/>',
+    bolt: '<path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5z"/>',
+    rewind: '<path d="M11 6l-6 6 6 6zM20 6l-6 6 6 6z"/>',
+    palette: '<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2s-.6-1.6-.6-2.4c0-1 .8-1.6 2-1.6H18a3.5 3.5 0 0 0 3.5-3.5C21.5 7 17.2 3 12 3z"/><circle cx="7.5" cy="10.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="0.8" fill="currentColor" stroke="none"/><circle cx="16.5" cy="10.5" r="0.8" fill="currentColor" stroke="none"/>',
+    idCard: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 17c.6-1.8 1.7-2.7 3-2.7s2.4.9 3 2.7M14.5 9.5H18M14.5 13H18"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7 12 13l8.5-6"/>',
+    scale: '<path d="M12 4v16M7 20h10M12 6H5m7 0h7M5 6l-2.5 6a3.6 3.6 0 0 0 5 0zM19 6l-2.5 6a3.6 3.6 0 0 0 5 0z"/>',
+    rainbow: '<path d="M4 18a8 8 0 0 1 16 0M7.5 18a4.5 4.5 0 0 1 9 0M3 21h18"/>'
   };
   function platIcon(name) { return '<svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (PLAT_ICONS[name] || '') + '</svg>'; }
   // 遊戲傳入的框架文案若帶已知 emoji 前綴（標題/離開選單/模式圖示），在殼渲染時換成 SVG——遊戲邏輯與文案本身不動。
-  // 只換表內圖示；棋盤語意 emoji（💡🚩💣⛏️ 等）不在表內、原樣保留。
-  var PLAT_ICON_EMOJI = { '👤': 'user', '📅': 'calendar', '❓': 'help', '🏠': 'home', '🔥': 'flame', '💬': 'chat', '🎥': 'video', '📹': 'video', '🎤': 'mic', '🔇': 'micOff', '🔊': 'speaker', '🔈': 'speakerOff', '🔍': 'search', '🔢': 'hash', '👆': 'pointer', '🖌️': 'pen', '🖋️': 'pen', '✏️': 'pen', '🧽': 'eraser', '🚮': 'trash', '⏱️': 'clock', '⏱': 'clock', '🔼': 'chevUp', '🔽': 'chevDown', '📜': 'book', '🚪': 'door', '🔌': 'door', '🏁': 'flag', '⏹️': 'stop', '⚙️': 'gear', '🎰': 'slot', '🎮': 'play', '🔲': 'maximize', '🧩': 'puzzle', '🚀': 'rocket', '⚔️': 'swords', '⚔': 'swords', '🤝': 'users', '🌐': 'globe', '👁️': 'eye', '👁': 'eye', '✅': 'check', '🔄': 'refresh', '🔁': 'refresh', '🌉': 'bridge', '🌱': 'sprout', '⚠️': 'warn', '⚠': 'warn', '✖️': 'x', '✖': 'x', '🎡': 'ferris', '▶': 'play', '⚙': 'gear', '✏': 'pen' };
+  // 只換表內圖示；棋盤本體（遊戲 React 程式碼）不走這裡、原樣保留。v1.79.0 起房間/大廳/錦標賽導航標籤的 💣💡👑🏆 等一併換 SVG。
+  var PLAT_ICON_EMOJI = { '👤': 'user', '📅': 'calendar', '❓': 'help', '🏠': 'home', '🔥': 'flame', '💬': 'chat', '🎥': 'video', '📹': 'video', '🎤': 'mic', '🔇': 'micOff', '🔊': 'speaker', '🔈': 'speakerOff', '🔍': 'search', '🔢': 'hash', '👆': 'pointer', '🖌️': 'pen', '🖋️': 'pen', '✏️': 'pen', '🧽': 'eraser', '🚮': 'trash', '⏱️': 'clock', '⏱': 'clock', '🔼': 'chevUp', '🔽': 'chevDown', '📜': 'book', '🚪': 'door', '🔌': 'door', '🏁': 'flag', '⏹️': 'stop', '⚙️': 'gear', '🎰': 'slot', '🎮': 'play', '🔲': 'maximize', '🧩': 'puzzle', '🚀': 'rocket', '⚔️': 'swords', '⚔': 'swords', '🤝': 'users', '🌐': 'globe', '👁️': 'eye', '👁': 'eye', '✅': 'check', '🔄': 'refresh', '🔁': 'refresh', '🌉': 'bridge', '🌱': 'sprout', '⚠️': 'warn', '⚠': 'warn', '✖️': 'x', '✖': 'x', '🎡': 'ferris', '▶': 'play', '⚙': 'gear', '✏': 'pen', '👑': 'crown', '✋': 'hand', '🏆': 'trophy', '🔗': 'link', '📋': 'clipboard', '💣': 'bomb', '💡': 'bulb', '🚫': 'ban', '📡': 'signal', '↩': 'back', '🎁': 'gift', '⚡': 'bolt', '⏪': 'rewind', '🎨': 'palette', '🪪': 'idCard', '📨': 'mail', '⚖️': 'scale', '⚖': 'scale', '🌈': 'rainbow', '⏳': 'clock', '👋': 'hand', '📴': 'signal' };
   function platIconify(text) {
     var h = pbEsc(text);
     Object.keys(PLAT_ICON_EMOJI).forEach(function (e) { if (h.indexOf(e) >= 0) h = h.split(e).join(platIcon(PLAT_ICON_EMOJI[e])); });
     return h;
+  }
+  // v1.79.0 通知文案（sysChat/lobbyMsg/toast）：只把「開頭」的框架 emoji 換成 SVG，其餘一律跳脫純文字——
+  // 文案中段可能含玩家暱稱，絕不整串 iconify（暱稱裡的 emoji 原樣保留、也不可能注入標記）。
+  function platLeadIcon(text) {
+    var t = String(text == null ? '' : text);
+    if (typeof PLAT_ICON_EMOJI === 'undefined' || !PLAT_ICON_EMOJI) return null;
+    var keys = Object.keys(PLAT_ICON_EMOJI).sort(function (a, b) { return b.length - a.length; });
+    for (var i = 0; i < keys.length; i++) {
+      if (t.indexOf(keys[i]) === 0) return { icon: PLAT_ICON_EMOJI[keys[i]], rest: t.slice(keys[i].length).replace(/^\s+/, '') };
+    }
+    return null;
   }
   function pbRender() {
     if (!PB.el || !PB.state || !PB.cfg) return;
@@ -2504,12 +2557,12 @@
     // 收進 🎥 的往上展開 popover（比照縮放/塗鴉），底部列永遠不換行成兩排。
     if (ds) {
       if (!ds.videoOn && ds.remoteCount === 0) PB.dockOpen = false;
-      var dbtn = 'position:relative;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;font-size:17px;line-height:1;background:transparent;border:none;cursor:pointer';
+      var dbtn = 'position:relative;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;font-size:17px;line-height:1;background:transparent;border:none;cursor:pointer;color:#ffffff'; // v1.79.0：同 PlatRoom 膠囊配色
       var hasVidCtl = ds.videoOn || ds.remoteCount > 0;
       var popBtn = 'plat-btn-hard plat-btn-hard-2 w-12 h-12 border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-xl shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none transition-all bg-white';
-      h += '<div class="flex items-center gap-0.5 md:gap-1 bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner relative">';
-      h += '<button data-pb="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + ds.unread + '</span>' : '') + '</button>';
-      h += '<button data-pb="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac : '') + '">' + platIcon('video') + (hasVidCtl ? '<span style="font-size:9px;opacity:.75;margin-left:1px">▴</span>' : '') + '</button>';
+      h += '<div class="pr-dock flex items-center gap-0.5 md:gap-1 p-1 relative">';
+      h += '<button data-pb="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + ds.unread + '</span>' : '') + '</button>';
+      h += '<button data-pb="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon('video') + (hasVidCtl ? '<span style="font-size:9px;opacity:.75;margin-left:1px">▴</span>' : '') + '</button>';
       if (hasVidCtl && (PB.dockOpen || pbDying('dock'))) {
         h += '<div data-pbmenu="dock" style="transform-origin:100% 100%" class="absolute bottom-full mb-3 right-0 flex flex-col gap-2 bg-white border-[3px] border-slate-800 p-2 rounded-2xl shadow-[4px_4px_0px_rgba(30,41,59,1)] z-50 ' + (PB.dockOpen ? 'plat-pop-in' : 'plat-pop-out') + '">';
         if (ds.videoOn) h += '<button data-pb="dock-mic" title="麥克風" class="' + popBtn + '"' + (!ds.micMuted ? ' style="background:' + ac + '"' : '') + '>' + platIcon(ds.micMuted ? 'micOff' : 'mic') + '</button>';
@@ -3171,7 +3224,7 @@
   // F2 狀態字 Roll（v1.56.0）：字串渲染的按鈕標籤換字時包 .plat-lite-in 播滾換（新節點插入即播）；
   // 同字重渲染不加 class、不重播。用 key 區分不同標籤位（ready/start）。
   var prLiteMemo = {};
-  function prLiteSpan(key, text) {
+  function prLiteSpan(key, text, iconify) { // v1.79.0：iconify=true 才把框架 emoji 換 SVG（ready/start/badge/錦標賽狀態）；含暱稱的文案不傳、維持跳脫純文字
     var t = String(text == null ? '' : text);
     var prev = prLiteMemo[key], now = Date.now();
     var changed = prev !== undefined && prev.text !== t;
@@ -3180,7 +3233,7 @@
     // 只在換字當次渲染帶 class，測試與真機都可能被緊接的回音渲染洗掉、滾換被腰斬）。首次掛載不滾。
     var m2 = prLiteMemo[key];
     var rolling = changed || (prev && prev.text === t && (now - m2.at) < 400);
-    return '<span' + (rolling ? ' class="plat-lite-in" style="display:inline-block"' : '') + '>' + pbEsc(t) + '</span>';
+    return '<span' + (rolling ? ' class="plat-lite-in" style="display:inline-block"' : '') + '>' + (iconify ? platIconify(t) : pbEsc(t)) + '</span>';
   }
 
   function prRegion(name) { return PR.el ? PR.el.querySelector('[data-pr-region="' + name + '"]') : null; }
@@ -3189,12 +3242,12 @@
     var dock = window.PlatDock;
     if (!dock || !dock.isActive()) return '';
     var ds = dock.getState();
-    var dbtn = 'position:relative;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;font-size:17px;line-height:1;background:transparent;border:none;cursor:pointer';
-    var h = '<div class="flex items-center gap-0.5 md:gap-1 bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner">';
-    h += '<button data-pr="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + ds.unread + '</span>' : '') + '</button>';
-    h += '<button data-pr="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac : '') + '">' + platIcon('video') + '</button>';
-    if (ds.videoOn) h += '<button data-pr="dock-mic" title="麥克風" style="' + dbtn + (!ds.micMuted ? ';background:' + ac : '') + '">' + platIcon(ds.micMuted ? 'micOff' : 'mic') + '</button>';
-    if (ds.videoOn || ds.remoteCount > 0) h += '<button data-pr="dock-speaker" title="喇叭" style="' + dbtn + (ds.speakerOn ? ';background:' + ac : '') + '">' + platIcon(ds.speakerOn ? 'speaker' : 'speakerOff') + '</button>';
+    var dbtn = 'position:relative;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;font-size:17px;line-height:1;background:transparent;border:none;cursor:pointer;color:#ffffff'; // v1.79.0：深色膠囊上 SVG 用白、啟用態底 accent 字 ink
+    var h = '<div class="pr-dock flex items-center gap-0.5 md:gap-1 p-1">';
+    h += '<button data-pr="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + ds.unread + '</span>' : '') + '</button>';
+    h += '<button data-pr="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon('video') + '</button>';
+    if (ds.videoOn) h += '<button data-pr="dock-mic" title="麥克風" style="' + dbtn + (!ds.micMuted ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon(ds.micMuted ? 'micOff' : 'mic') + '</button>';
+    if (ds.videoOn || ds.remoteCount > 0) h += '<button data-pr="dock-speaker" title="喇叭" style="' + dbtn + (ds.speakerOn ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon(ds.speakerOn ? 'speaker' : 'speakerOff') + '</button>';
     return h + '</div>';
   }
   function prRenderRegions() {
@@ -3208,15 +3261,15 @@
       var h = '';
       (st.players || []).forEach(function (pl) {
         var bg = pl.color === 'rainbow' ? 'linear-gradient(45deg, red, orange, yellow, green, blue, indigo, violet)' : platSafeColor(pl.color);
-        h += '<div class="bg-slate-50 border-2 border-slate-800 rounded-xl px-3 py-2 font-black text-slate-800"' + (pl.pending ? ' style="opacity:.55"' : '') + '>';
+        h += '<div class="pr-row px-3 py-2 font-black text-slate-800"' + (pl.pending ? ' style="opacity:.55"' : '') + '>'; // v1.79.0：名單列紙面卡（shell.css .pr-row）
         h += '<div class="flex items-center gap-2"' + (pl.clickable ? ' data-pr="player-click" data-key="' + pbEsc(pl.key) + '" style="cursor:pointer"' : '') + '>';
         h += '<span class="relative shrink-0"><span class="w-4 h-4 rounded-full inline-block border-2 border-slate-800 shadow-inner' + (pl.color === 'rainbow' ? ' plat-rainbow-anim' : '') + '" style="' + (pl.color === 'rainbow' ? '' : 'background:' + bg + ';') + (pl.pending ? 'filter:grayscale(1)' : '') + '"></span>';
         if (pl.online !== undefined && pl.online !== null) h += '<span class="absolute -bottom-1 -right-1 w-2.5 h-2.5 rounded-full border border-white ' + (pl.online ? 'bg-green-500' : 'bg-slate-300') + '"></span>';
         h += '</span>';
         if (pl.editable && !pl.editing) {
-          h += '<button data-id-edit="' + pbEsc(pl.key) + '" class="truncate bg-transparent border-none cursor-pointer font-black text-slate-800 text-left p-0" title="點名字改暱稱/代表色">' + pbEsc(pl.name || '玩家') + (pl.isMe ? '（你）' : '') + (pl.isHost ? ' 👑' : '') + ' <span class="text-slate-400" style="font-size:11px">✏️</span></button>';
+          h += '<button data-id-edit="' + pbEsc(pl.key) + '" class="truncate bg-transparent border-none cursor-pointer font-black text-slate-800 text-left p-0" title="點名字改暱稱/代表色">' + pbEsc(pl.name || '玩家') + (pl.isMe ? '（你）' : '') + (pl.isHost ? ' ' + platIcon('crown') : '') + ' <span class="text-slate-400" style="font-size:11px">' + platIcon('pen') + '</span></button>'; // v1.79.0：房主皇冠/編輯筆 SVG，暱稱跳脫不 iconify
         } else {
-          h += '<span class="truncate">' + pbEsc(pl.name || '玩家') + (pl.isMe ? '（你）' : '') + (pl.isHost ? ' 👑' : '') + (pl.pending ? '<span class="text-slate-400">（未到）</span>' : '') + '</span>';
+          h += '<span class="truncate">' + pbEsc(pl.name || '玩家') + (pl.isMe ? '（你）' : '') + (pl.isHost ? ' ' + platIcon('crown') : '') + (pl.pending ? '<span class="text-slate-400">（未到）</span>' : '') + '</span>';
         }
         h += '<span class="ml-auto flex gap-1 shrink-0 items-center">';
         if (pl.toggle) {
@@ -3228,7 +3281,7 @@
         }
         if (pl.badge) {
           var bk = pl.badge.kind === 'ready' ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : pl.badge.kind === 'spec' ? 'bg-sky-100 border-sky-400 text-sky-700' : 'bg-slate-100 border-slate-300 text-slate-400';
-          h += '<span class="text-[10px] border px-1.5 py-0.5 rounded-md ' + bk + '">' + prLiteSpan('badge-' + pl.key, pl.badge.text) + '</span>'; // G3：名單狀態字換字才滾（key=玩家 uid；同字重渲染不重播、不閃爍）
+          h += '<span class="text-[10px] border-2 px-1.5 py-0.5 rounded-md font-black ' + bk + '">' + prLiteSpan('badge-' + pl.key, pl.badge.text, true) + '</span>'; // G3：名單狀態字換字才滾（key=玩家 uid；同字重渲染不重播、不閃爍）
         }
         h += '</span></div>';
         if (pl.editing) {
@@ -3236,7 +3289,7 @@
           h += '<input id="hub-id-name" type="text" maxlength="12" value="' + esc(pl.editName || '') + '" class="w-full border-2 border-slate-800 rounded-lg px-2 py-1.5 font-black text-slate-800 outline-none bg-white">';
           h += '<div class="flex items-center gap-2">';
           h += '<span class="w-8 h-8 rounded-full border-2 border-slate-800 shrink-0' + (pl.editColor === 'rainbow' ? ' plat-rainbow-anim' : '') + '"' + (pl.editColor === 'rainbow' ? '' : ' style="background:' + (pl.editColor || '#ccc') + '"') + '></span>';
-          h += '<button data-id-wheel="1" class="flex-1 py-1.5 bg-[#60a5fa] border-2 border-slate-800 rounded-lg font-black text-slate-900">🎡 摩天輪決定代表色</button>';
+          h += '<button data-id-wheel="1" class="plat-btn-hard plat-btn-hard-2 flex-1 py-1.5 bg-[#60a5fa] border-2 border-slate-800 rounded-lg font-black text-slate-900 shadow-[2px_2px_0px_rgba(30,41,59,1)]">' + platIconify('🎡 摩天輪決定代表色') + '</button>';
           h += '</div>';
           h += '<div class="flex gap-2"><button data-id-save="' + pbEsc(pl.key) + '" class="flex-1 py-1.5 bg-emerald-400 border-2 border-slate-800 rounded-lg font-black text-slate-900">✓ 儲存</button><button data-id-cancel="1" class="flex-1 py-1.5 bg-white border-2 border-slate-800 rounded-lg font-black text-slate-500">取消</button></div>';
           h += '</div>';
@@ -3251,16 +3304,16 @@
       if (st.myReady !== null && st.myReady !== undefined || st.mySpectator !== null && st.mySpectator !== undefined) {
         c += '<div class="flex gap-2 mb-4">';
         if (st.myReady !== null && st.myReady !== undefined) {
-          c += '<button data-pr="ready"' + (st.myReady ? '' : ' data-pr-bob="1"') + ' class="flex-1 py-3 rounded-xl border-[3px] border-slate-800 font-black text-base shadow-[3px_3px_0px_rgba(30,41,59,1)] active:translate-y-[2px] active:shadow-none transition-all" style="background:' + (st.myReady ? ac : '#ffffff') + ';color:' + (st.myReady ? '#0f172a' : '#64748b') + '">' + prLiteSpan('ready', st.myReady ? (st.readyOn || '✅ 已準備') : (st.readyOff || '✋ 準備好了')) + '</button>';
+          c += '<button data-pr="ready"' + (st.myReady ? '' : ' data-pr-bob="1"') + ' class="plat-btn-hard plat-btn-hard-3 flex-1 py-3 rounded-xl border-[3px] border-slate-800 font-black text-base shadow-[3px_3px_0px_rgba(30,41,59,1)]" style="background:' + (st.myReady ? ac : '#ffffff') + ';color:' + (st.myReady ? '#0f172a' : '#64748b') + '">' + prLiteSpan('ready', st.myReady ? (st.readyOn || '✅ 已準備') : (st.readyOff || '✋ 準備好了'), true) + '</button>'; // v1.79.0：ready 經 prLiteSpan iconify 路徑放 SVG，lite 滾換邏輯不變
         }
         if (st.mySpectator !== null && st.mySpectator !== undefined) {
-          c += '<button data-pr="spectator" class="px-4 py-3 rounded-xl border-[3px] border-slate-800 font-black text-base shadow-[3px_3px_0px_rgba(30,41,59,1)] active:translate-y-[2px] active:shadow-none transition-all ' + (st.mySpectator ? 'bg-sky-300 text-slate-900' : 'bg-white text-slate-500') + '">👁️ 觀戰</button>';
+          c += '<button data-pr="spectator" class="plat-btn-hard plat-btn-hard-3 px-4 py-3 rounded-xl border-[3px] border-slate-800 font-black text-base shadow-[3px_3px_0px_rgba(30,41,59,1)] ' + (st.mySpectator ? 'bg-sky-300 text-slate-900' : 'bg-white text-slate-500') + '">' + platIconify('👁️ 觀戰') + '</button>';
         }
         c += '</div>';
       }
       if (st.start) {
         var sk = st.start.kind === 'danger' ? 'background:#f87171;color:#0f172a' : 'background:' + ac + ';color:#0f172a';
-        c += '<button data-pr="start"' + (st.start.disabled ? ' disabled' : '') + ' class="plat-btn-hard w-full py-3.5 border-4 border-slate-800 rounded-xl font-black text-lg shadow-[4px_4px_0px_rgba(30,41,59,1)] disabled:opacity-50 disabled:cursor-not-allowed" style="' + sk + '">' + prLiteSpan('start', st.start.label || '開始') + '</button>';
+        c += '<button data-pr="start"' + (st.start.disabled ? ' disabled' : '') + ' class="plat-btn-hard w-full py-3.5 border-4 border-slate-800 rounded-xl font-black text-lg shadow-[4px_4px_0px_rgba(30,41,59,1)] disabled:opacity-50 disabled:cursor-not-allowed" style="' + sk + '">' + prLiteSpan('start', st.start.label || '開始', true) + '</button>'; // v1.79.0：start 同 ready 走 iconify 路徑
         if (st.start.note) c += '<p class="text-xs text-slate-500 font-bold text-center mt-2">' + pbEsc(st.start.note) + '</p>';
       } else if (st.waitingText) {
         c += '<p class="font-black text-slate-700 animate-pulse text-center">' + pbEsc(st.waitingText) + '</p>';
@@ -3270,26 +3323,26 @@
     var dk = prRegion('dock'); if (dk) dk.innerHTML = prDockHtml(ac);
     if (Net.isHost && !Net.tourn && Net.armed.game && Net.inMatch && Net.armed.game !== Net.inMatch) {
       var sb2 = PR.el.querySelector('[data-pr="start"]');
-      if (sb2) { sb2.disabled = false; sb2.textContent = '🚀 帶大家去' + (Net.armed.game === 'hashi' ? '數橋' : (Net.armed.game === 'mines' ? '踩地雷' : (Net.armed.game === 'akari' ? '美術燈' : '數獨'))); var np2 = sb2.nextElementSibling; if (np2 && np2.tagName === 'P') np2.style.display = 'none'; }
+      if (sb2) { sb2.disabled = false; sb2.innerHTML = platIconify('🚀 帶大家去' + (Net.armed.game === 'hashi' ? '數橋' : (Net.armed.game === 'mines' ? '踩地雷' : (Net.armed.game === 'akari' ? '美術燈' : '數獨')))); var np2 = sb2.nextElementSibling; if (np2 && np2.tagName === 'P') np2.style.display = 'none'; }
     }
     renderRoomTabs();
   }
   function prSkeleton() {
     PR.el.innerHTML =
       '<div data-pr-region="tabs" class="mb-3"></div>' +
-      '<div class="bg-white border-4 border-slate-800 rounded-3xl shadow-[8px_8px_0px_rgba(30,41,59,1)] p-5 md:p-6 w-full animate-popUpCenter">' +
+      '<div class="pr-card p-5 md:p-6 w-full animate-popUpCenter">' +
       '<div class="flex items-center justify-between gap-2 mb-4">' +
       '<h2 data-pr-region="title" class="text-2xl md:text-3xl font-black text-slate-800 tracking-widest">' + platIcon('play') + ' 遊戲大廳</h2>' +
       '<div class="flex items-center gap-2 shrink-0">' +
-      '<span class="font-black text-sm text-slate-500">房間代碼 <span data-pr-region="code" class="bg-slate-800 text-white font-mono px-2 py-0.5 rounded-md tracking-widest"></span></span>' +
-      '<button data-pr="refresh" data-pr-region="refresh" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-600 px-2 py-1 rounded border border-slate-400 font-bold shadow-sm transition-colors" style="display:none">🔄 重整名單</button>' +
+      '<span class="font-black text-sm text-slate-500">房間代碼 <span data-pr-region="code" class="pr-code"></span></span>' +
+      '<button data-pr="refresh" data-pr-region="refresh" class="plat-btn-hard plat-btn-hard-2 text-xs bg-white hover:bg-slate-100 text-slate-700 px-2 py-1 rounded-lg border-2 border-slate-800 font-black shadow-[2px_2px_0px_rgba(30,41,59,1)]" style="display:none">' + platIconify('🔄 重整名單') + '</button>' +
       '</div></div>' +
       '<div data-pr-region="tourn" style="display:none" class="mb-2"></div>' +
       '<div data-pr-slot="settings"></div>' +
-      '<div class="font-black text-slate-700 text-sm mb-1.5 text-left">玩家名單</div>' +
+      '<div class="font-black text-slate-700 text-sm mb-1.5 text-left">' + platIcon('users') + ' 玩家名單</div>' +
       '<div data-pr-region="roster" class="mb-4 flex flex-col gap-2 max-h-[220px] overflow-y-auto pr-1"></div>' +
       '<div data-pr-region="dock" class="flex justify-center mt-4"></div>' +
-      '<button data-pr="leave" class="w-full mt-4 text-slate-400 font-bold hover:text-slate-800 hover:underline bg-transparent border-none cursor-pointer">離開房間</button>' +
+      '<button data-pr="leave" class="w-full mt-4 text-slate-400 font-bold hover:text-slate-800 hover:underline bg-transparent border-none cursor-pointer">' + platIconify('🚪 離開房間') + '</button>' +
       '</div>' +
       '<div data-pr-region="controls" class="pr-actionbar"></div>';
     PR.el.style.paddingBottom = '150px'; // 懸浮列的高度留白：捲到底時 dock/離開房間不被遮住
@@ -3735,7 +3788,7 @@
     if (byRank[3]) stageOrder.push(byRank[3]);
     var h = '<div style="background:#fff;border:4px solid #1e293b;border-radius:24px;box-shadow:10px 10px 0 rgba(30,41,59,1);padding:20px 18px 14px;width:100%;max-width:430px;text-align:center;animation:podIn .3s ease-out both;max-height:92vh;overflow-y:auto">';
     h += '<div style="font-weight:900;font-size:22px;color:#1e293b">🏆 第 ' + entry.round + ' 局結果</div>';
-    h += '<div style="font-weight:900;font-size:13px;color:#64748b;margin-bottom:6px">' + tournGameLabel(entry.game) + '</div>';
+    h += '<div style="font-weight:900;font-size:13px;color:#64748b;margin-bottom:6px">' + platIconify(tournGameLabel(entry.game)) + '</div>';
     h += '<div style="display:flex;align-items:flex-end;justify-content:center;gap:6px;border-bottom:4px solid #1e293b;padding:0 4px">' + stageOrder.map(colHtml).join('') + '</div>';
     if (rest.length) {
       h += '<div style="display:flex;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap">' + rest.map(function (r, i) {
@@ -3821,11 +3874,10 @@
     wrap.style.display = 'block'; wrap.innerHTML = '';
     var vidIdx = 0;
     if (Net.videoOn && Net.localStream) {
-      wrap.appendChild(makeCircle('你' + (Net.micMuted ? ' 🔇' : ' 🎤'), Net.localStream, true, Net.me.color, 'self', vidIdx++));
+      wrap.appendChild(makeCircle('你', Net.localStream, true, Net.me.color, 'self', vidIdx++, Net.micMuted ? 'micOff' : 'mic')); // v1.79.0：麥克風狀態 SVG，名牌文字純文字
     }
     Object.keys(Net.remoteStreams).forEach(function (pid) {
-      var nm = nameOf(pid) + (Net.remoteMic[pid] === false ? ' 🎤' : '');
-      wrap.appendChild(makeCircle(nm, Net.remoteStreams[pid], false, null, pid, vidIdx++));
+      wrap.appendChild(makeCircle(nameOf(pid), Net.remoteStreams[pid], false, null, pid, vidIdx++, Net.remoteMic[pid] === false ? 'mic' : null));
     });
     updateDock();
   }
@@ -3878,7 +3930,7 @@
       e.preventDefault();
     });
   }
-  function makeCircle(label, stream, mirror, color, key, idx) {
+  function makeCircle(label, stream, mirror, color, key, idx, icon) { // v1.79.0：icon 為框架 SVG 名，label（暱稱）永遠文字節點
     var d = document.createElement('div'); d.className = 'plat-vid';
     var c = document.createElement('div'); c.className = 'circ';
     if (stream) {
@@ -3891,7 +3943,8 @@
       c.textContent = (label || '？').slice(0, 1);
       if (color) c.style.background = (color === 'rainbow') ? '#a855f7' : color;
     }
-    var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = label;
+    var nm = document.createElement('div'); nm.className = 'nm'; nm.appendChild(document.createTextNode(label || '玩家'));
+    if (icon) { var mic = document.createElement('span'); mic.innerHTML = ' ' + platIcon(icon); nm.appendChild(mic); }
     d.appendChild(c); d.appendChild(nm);
     applyVidPos(d, key || label, idx || 0);
     return d;
@@ -4184,7 +4237,7 @@
       if (!Net.chatMin) Net.unread = 0;
       renderUnread();
       $('plat-chat-body').style.display = Net.chatMin ? 'none' : 'flex';
-      $('plat-chat-min').textContent = Net.chatMin ? '🔼' : '🔽';
+      $('plat-chat-min').innerHTML = platIcon(Net.chatMin ? 'chevUp' : 'chevDown'); // v1.79.0：SVG 收合圖示
     };
     $('plat-chat-head').onclick = function () { $('plat-chat-min').click(); };
     $('plat-chat-send').onclick = sendChat;
