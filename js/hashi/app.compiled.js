@@ -696,98 +696,116 @@ function HashiGame() {
       _useState34 = _slicedToArray(_useState33, 2),
       showSolution = _useState34[0],
       setShowSolution = _useState34[1];
+  // 🔗 檢查連通（v1.84.0）：純本地視覺提示——島群不同色＋超額/不足標示，只算實線橋（草稿不算）、不改盤、不洩解答、多人不同步
+
 
   var _useState35 = useState(false),
       _useState36 = _slicedToArray(_useState35, 2),
-      showSaveModal = _useState36[0],
-      setShowSaveModal = _useState36[1];
+      connOn = _useState36[0],
+      setConnOn = _useState36[1];
+  // ✓ 自動標記完成（v1.84.0）：實線橋數剛好滿足數字（且無草稿超額）→ 淡化＋打勾；純視覺，不影響進度/里程碑/禮物判定（定案不變）。預設開、可關、記住選擇
 
-  var _useState37 = useState(false),
+
+  var _useState37 = useState(function () {
+    return platSave().getStr('hashi_auto_mark', '1') !== '0';
+  }),
       _useState38 = _slicedToArray(_useState37, 2),
-      soloPick = _useState38[0],
-      setSoloPick = _useState38[1]; // 單機入口先選難度（v1.58.0 使用者要求，比照數獨設定畫面／地雷 setup）：由主畫面「單機挑戰」開 modal 時為 true，取消＝回主畫面、選定才開局
+      autoMarkOn = _useState38[0],
+      setAutoMarkOn = _useState38[1];
+
+  var chkRef = useRef({ connOn: false, autoMarkOn: true, groupCount: 0, over: [], under: [], done: [] }); // debug 鏡像（boardCheck 在元件後段才算，debug 經 ref 讀）
+
+  var _useState39 = useState(false),
+      _useState40 = _slicedToArray(_useState39, 2),
+      showSaveModal = _useState40[0],
+      setShowSaveModal = _useState40[1];
+
+  var _useState41 = useState(false),
+      _useState42 = _slicedToArray(_useState41, 2),
+      soloPick = _useState42[0],
+      setSoloPick = _useState42[1]; // 單機入口先選難度（v1.58.0 使用者要求，比照數獨設定畫面／地雷 setup）：由主畫面「單機挑戰」開 modal 時為 true，取消＝回主畫面、選定才開局
 
 
   var soloPickRef = useRef(false); // soloPick 的 ref 鏡像：startSinglePlayer 同步 setState 後立刻 openHashiSetup，cfg 閉包讀 state 會拿到舊值（F3 施工抓到：副標/存檔/取消回主畫面全失效），故 cfg 一律讀 ref
 
-  var _useState39 = useState(""),
-      _useState40 = _slicedToArray(_useState39, 2),
-      saveCode = _useState40[0],
-      setSaveCode = _useState40[1];
-
-  var _useState41 = useState(30),
-      _useState42 = _slicedToArray(_useState41, 2),
-      tempWidth = _useState42[0],
-      setTempWidth = _useState42[1];
-
-  var _useState43 = useState(30),
+  var _useState43 = useState(""),
       _useState44 = _slicedToArray(_useState43, 2),
-      tempHeight = _useState44[0],
-      setTempHeight = _useState44[1];
+      saveCode = _useState44[0],
+      setSaveCode = _useState44[1];
 
-  var _useState45 = useState(0),
+  var _useState45 = useState(30),
       _useState46 = _slicedToArray(_useState45, 2),
-      interactionMode = _useState46[0],
-      setInteractionMode = _useState46[1];
+      tempWidth = _useState46[0],
+      setTempWidth = _useState46[1];
 
-  var _useState47 = useState('pen'),
+  var _useState47 = useState(30),
       _useState48 = _slicedToArray(_useState47, 2),
-      drawSubMode = _useState48[0],
-      setDrawSubMode = _useState48[1];
+      tempHeight = _useState48[0],
+      setTempHeight = _useState48[1];
+
+  var _useState49 = useState(0),
+      _useState50 = _slicedToArray(_useState49, 2),
+      interactionMode = _useState50[0],
+      setInteractionMode = _useState50[1];
+
+  var _useState51 = useState('pen'),
+      _useState52 = _slicedToArray(_useState51, 2),
+      drawSubMode = _useState52[0],
+      setDrawSubMode = _useState52[1];
 
   var modeIcons = ['🖋️', '✏️', '🖌️'];
   var modeTitles = ['實線模式', '草稿模式', '繪圖作記號'];
 
-  var _useState49 = useState(0),
-      _useState50 = _slicedToArray(_useState49, 2),
-      zoomModeIdx = _useState50[0],
-      setZoomModeIdx = _useState50[1];
-
-  var _useState51 = useState(false),
-      _useState52 = _slicedToArray(_useState51, 2),
-      isClosingModal = _useState52[0],
-      setIsClosingModal = _useState52[1];
-
-  var _useState53 = useState(false),
+  var _useState53 = useState(0),
       _useState54 = _slicedToArray(_useState53, 2),
-      isGenerating = _useState54[0],
-      setIsGenerating = _useState54[1];
+      zoomModeIdx = _useState54[0],
+      setZoomModeIdx = _useState54[1];
 
-  var _useState55 = useState(0),
+  var _useState55 = useState(false),
       _useState56 = _slicedToArray(_useState55, 2),
-      boardFadeKey = _useState56[0],
-      setBoardFadeKey = _useState56[1]; // 新題目時棋盤淡入
+      isClosingModal = _useState56[0],
+      setIsClosingModal = _useState56[1];
 
-  var _useState57 = useState(null),
+  var _useState57 = useState(false),
       _useState58 = _slicedToArray(_useState57, 2),
-      hoveredBridgeId = _useState58[0],
-      setHoveredBridgeId = _useState58[1];
+      isGenerating = _useState58[0],
+      setIsGenerating = _useState58[1];
 
-  var _useState59 = useState(null),
+  var _useState59 = useState(0),
       _useState60 = _slicedToArray(_useState59, 2),
-      hoveredIslandId = _useState60[0],
-      setHoveredIslandId = _useState60[1];
+      boardFadeKey = _useState60[0],
+      setBoardFadeKey = _useState60[1]; // 新題目時棋盤淡入
 
   var _useState61 = useState(null),
       _useState62 = _slicedToArray(_useState61, 2),
-      colorPickerTarget = _useState62[0],
-      setColorPickerTarget = _useState62[1];
+      hoveredBridgeId = _useState62[0],
+      setHoveredBridgeId = _useState62[1];
 
-  var _useState63 = useState([]),
+  var _useState63 = useState(null),
       _useState64 = _slicedToArray(_useState63, 2),
-      colorSeq = _useState64[0],
-      setColorSeq = _useState64[1];
+      hoveredIslandId = _useState64[0],
+      setHoveredIslandId = _useState64[1];
 
   var _useState65 = useState(null),
       _useState66 = _slicedToArray(_useState65, 2),
-      editTarget = _useState66[0],
-      setEditTarget = _useState66[1]; // 個人設定 modal（改名/改色，比照數獨進度條）：點自己（或房主點任何人）的選手晶片開啟
+      colorPickerTarget = _useState66[0],
+      setColorPickerTarget = _useState66[1];
 
-
-  var _useState67 = useState(''),
+  var _useState67 = useState([]),
       _useState68 = _slicedToArray(_useState67, 2),
-      editName = _useState68[0],
-      setEditName = _useState68[1];
+      colorSeq = _useState68[0],
+      setColorSeq = _useState68[1];
+
+  var _useState69 = useState(null),
+      _useState70 = _slicedToArray(_useState69, 2),
+      editTarget = _useState70[0],
+      setEditTarget = _useState70[1]; // 個人設定 modal（改名/改色，比照數獨進度條）：點自己（或房主點任何人）的選手晶片開啟
+
+
+  var _useState71 = useState(''),
+      _useState72 = _slicedToArray(_useState71, 2),
+      editName = _useState72[0],
+      setEditName = _useState72[1];
 
   // 💾 記住暱稱與房號（同一裝置下次免重打；房主代碼固定不變）
 
@@ -814,52 +832,52 @@ function HashiGame() {
     return platSave().remove('hashi_host_room');
   };
 
-  var _useState69 = useState(""),
-      _useState70 = _slicedToArray(_useState69, 2),
-      roomId = _useState70[0],
-      setRoomId = _useState70[1];
-
-  var _useState71 = useState(false),
-      _useState72 = _slicedToArray(_useState71, 2),
-      isHost = _useState72[0],
-      setIsHost = _useState72[1];
-
-  var _useState73 = useState(function () {
-    return loadLastRoom();
-  }),
+  var _useState73 = useState(""),
       _useState74 = _slicedToArray(_useState73, 2),
-      tempRoomId = _useState74[0],
-      setTempRoomId = _useState74[1];
+      roomId = _useState74[0],
+      setRoomId = _useState74[1];
 
-  var _useState75 = useState(""),
+  var _useState75 = useState(false),
       _useState76 = _slicedToArray(_useState75, 2),
-      tempPlayerName = _useState76[0],
-      setTempPlayerName = _useState76[1];
+      isHost = _useState76[0],
+      setIsHost = _useState76[1];
 
   var _useState77 = useState(function () {
+    return loadLastRoom();
+  }),
+      _useState78 = _slicedToArray(_useState77, 2),
+      tempRoomId = _useState78[0],
+      setTempRoomId = _useState78[1];
+
+  var _useState79 = useState(""),
+      _useState80 = _slicedToArray(_useState79, 2),
+      tempPlayerName = _useState80[0],
+      setTempPlayerName = _useState80[1];
+
+  var _useState81 = useState(function () {
     return ANIMAL_NAMES[Math.random() * ANIMAL_NAMES.length | 0];
   }),
-      _useState78 = _slicedToArray(_useState77, 1),
-      namePlaceholderAnimal = _useState78[0];
+      _useState82 = _slicedToArray(_useState81, 1),
+      namePlaceholderAnimal = _useState82[0];
 
   var nameInputRef = useRef(null);
 
-  var _useState79 = useState('choose'),
-      _useState80 = _slicedToArray(_useState79, 2),
-      joinStep = _useState80[0],
-      setJoinStep = _useState80[1]; // 'choose' | 'hostSetup' | 'guestSetup' | 'connecting' | 'nick'
-
-
-  var _useState81 = useState([]),
-      _useState82 = _slicedToArray(_useState81, 2),
-      takenNames = _useState82[0],
-      setTakenNames = _useState82[1]; // 來賓：房主回傳的已用名單快照
-
-
-  var _useState83 = useState(""),
+  var _useState83 = useState('choose'),
       _useState84 = _slicedToArray(_useState83, 2),
-      nickError = _useState84[0],
-      setNickError = _useState84[1]; // nick 步輸入框下方 inline 錯誤
+      joinStep = _useState84[0],
+      setJoinStep = _useState84[1]; // 'choose' | 'hostSetup' | 'guestSetup' | 'connecting' | 'nick'
+
+
+  var _useState85 = useState([]),
+      _useState86 = _slicedToArray(_useState85, 2),
+      takenNames = _useState86[0],
+      setTakenNames = _useState86[1]; // 來賓：房主回傳的已用名單快照
+
+
+  var _useState87 = useState(""),
+      _useState88 = _slicedToArray(_useState87, 2),
+      nickError = _useState88[0],
+      setNickError = _useState88[1]; // nick 步輸入框下方 inline 錯誤
 
 
   var joinRoleRef = useRef(null); // 'host' | 'guest'
@@ -871,45 +889,45 @@ function HashiGame() {
   var hostRoomRetryRef = useRef(false); // 房主固定代碼衝突時只自動重試一次
   // 🎰 暱稱拉霸機
 
-  var _useState85 = useState(false),
-      _useState86 = _slicedToArray(_useState85, 2),
-      showSlotMachine = _useState86[0],
-      setShowSlotMachine = _useState86[1];
-
-  var _useState87 = useState('host'),
-      _useState88 = _slicedToArray(_useState87, 2),
-      slotMode = _useState88[0],
-      setSlotMode = _useState88[1];
-
-  var _useState89 = useState(ANIMAL_NAMES),
+  var _useState89 = useState(false),
       _useState90 = _slicedToArray(_useState89, 2),
-      slotPool = _useState90[0],
-      setSlotPool = _useState90[1];
+      showSlotMachine = _useState90[0],
+      setShowSlotMachine = _useState90[1];
 
-  var _useState91 = useState(""),
+  var _useState91 = useState('host'),
       _useState92 = _slicedToArray(_useState91, 2),
-      slotName = _useState92[0],
-      setSlotName = _useState92[1];
+      slotMode = _useState92[0],
+      setSlotMode = _useState92[1];
 
-  var _useState93 = useState(false),
+  var _useState93 = useState(ANIMAL_NAMES),
       _useState94 = _slicedToArray(_useState93, 2),
-      slotSpinning = _useState94[0],
-      setSlotSpinning = _useState94[1];
+      slotPool = _useState94[0],
+      setSlotPool = _useState94[1];
 
   var _useState95 = useState(""),
       _useState96 = _slicedToArray(_useState95, 2),
-      slotFinalName = _useState96[0],
-      setSlotFinalName = _useState96[1];
+      slotName = _useState96[0],
+      setSlotName = _useState96[1];
 
   var _useState97 = useState(false),
       _useState98 = _slicedToArray(_useState97, 2),
-      slotWaiting = _useState98[0],
-      setSlotWaiting = _useState98[1];
+      slotSpinning = _useState98[0],
+      setSlotSpinning = _useState98[1];
 
-  var _useState99 = useState(0),
+  var _useState99 = useState(""),
       _useState100 = _slicedToArray(_useState99, 2),
-      slotRound = _useState100[0],
-      setSlotRound = _useState100[1];
+      slotFinalName = _useState100[0],
+      setSlotFinalName = _useState100[1];
+
+  var _useState101 = useState(false),
+      _useState102 = _slicedToArray(_useState101, 2),
+      slotWaiting = _useState102[0],
+      setSlotWaiting = _useState102[1];
+
+  var _useState103 = useState(0),
+      _useState104 = _slicedToArray(_useState103, 2),
+      slotRound = _useState104[0],
+      setSlotRound = _useState104[1];
 
   var slotPoolRef = useRef(ANIMAL_NAMES);
   var slotFinalNameRef = useRef("");
@@ -919,62 +937,62 @@ function HashiGame() {
   var guestNamesResolvedRef = useRef(false);
   var guestNamesTimeoutRef = useRef(null);
 
-  var _useState101 = useState([]),
-      _useState102 = _slicedToArray(_useState101, 2),
-      playersList = _useState102[0],
-      setPlayersList = _useState102[1];
-
-  var _useState103 = useState(false),
-      _useState104 = _slicedToArray(_useState103, 2),
-      isConnecting = _useState104[0],
-      setIsConnecting = _useState104[1];
-
-  var _useState105 = useState(true),
+  var _useState105 = useState([]),
       _useState106 = _slicedToArray(_useState105, 2),
-      showOtherCursors = _useState106[0],
-      setShowOtherCursors = _useState106[1];
+      playersList = _useState106[0],
+      setPlayersList = _useState106[1];
 
-  var _useState107 = useState({}),
+  var _useState107 = useState(false),
       _useState108 = _slicedToArray(_useState107, 2),
-      cursors = _useState108[0],
-      setCursors = _useState108[1];
+      isConnecting = _useState108[0],
+      setIsConnecting = _useState108[1];
 
-  var _useState109 = useState([]),
+  var _useState109 = useState(true),
       _useState110 = _slicedToArray(_useState109, 2),
-      ripples = _useState110[0],
-      setRipples = _useState110[1];
+      showOtherCursors = _useState110[0],
+      setShowOtherCursors = _useState110[1];
+
+  var _useState111 = useState({}),
+      _useState112 = _slicedToArray(_useState111, 2),
+      cursors = _useState112[0],
+      setCursors = _useState112[1];
+
+  var _useState113 = useState([]),
+      _useState114 = _slicedToArray(_useState113, 2),
+      ripples = _useState114[0],
+      setRipples = _useState114[1];
 
   // 💬 聊天室
 
 
-  var _useState111 = useState([]),
-      _useState112 = _slicedToArray(_useState111, 2),
-      chatMsgs = _useState112[0],
-      setChatMsgs = _useState112[1]; // {id, uid, name, color, text, ts, mine}
-
-
-  var _useState113 = useState(false),
-      _useState114 = _slicedToArray(_useState113, 2),
-      chatOpen = _useState114[0],
-      setChatOpen = _useState114[1];
-
-  var _useState115 = useState(''),
+  var _useState115 = useState([]),
       _useState116 = _slicedToArray(_useState115, 2),
-      chatInput = _useState116[0],
-      setChatInput = _useState116[1];
+      chatMsgs = _useState116[0],
+      setChatMsgs = _useState116[1]; // {id, uid, name, color, text, ts, mine}
 
-  var _useState117 = useState(0),
+
+  var _useState117 = useState(false),
       _useState118 = _slicedToArray(_useState117, 2),
-      unreadChat = _useState118[0],
-      setUnreadChat = _useState118[1];
+      chatOpen = _useState118[0],
+      setChatOpen = _useState118[1];
+
+  var _useState119 = useState(''),
+      _useState120 = _slicedToArray(_useState119, 2),
+      chatInput = _useState120[0],
+      setChatInput = _useState120[1];
+
+  var _useState121 = useState(0),
+      _useState122 = _slicedToArray(_useState121, 2),
+      unreadChat = _useState122[0],
+      setUnreadChat = _useState122[1];
 
   var chatOpenRef = useRef(false);
   var chatListRef = useRef(null);
 
-  var _useState119 = useState(false),
-      _useState120 = _slicedToArray(_useState119, 2),
-      chatMin = _useState120[0],
-      setChatMin = _useState120[1]; // 💬 聊天室收合
+  var _useState123 = useState(false),
+      _useState124 = _slicedToArray(_useState123, 2),
+      chatMin = _useState124[0],
+      setChatMin = _useState124[1]; // 💬 聊天室收合
 
   // 💬 聊天室邏輯
 
@@ -1015,25 +1033,25 @@ function HashiGame() {
 
   // 📹 圓形視訊（PeerJS MediaConnection，走 WebRTC 不經伺服器）
 
-  var _useState121 = useState(false),
-      _useState122 = _slicedToArray(_useState121, 2),
-      videoOn = _useState122[0],
-      setVideoOn = _useState122[1];
-
-  var _useState123 = useState(false),
-      _useState124 = _slicedToArray(_useState123, 2),
-      micMuted = _useState124[0],
-      setMicMuted = _useState124[1];
-
-  var _useState125 = useState(null),
+  var _useState125 = useState(false),
       _useState126 = _slicedToArray(_useState125, 2),
-      localStream = _useState126[0],
-      setLocalStream = _useState126[1];
+      videoOn = _useState126[0],
+      setVideoOn = _useState126[1];
 
-  var _useState127 = useState({}),
+  var _useState127 = useState(false),
       _useState128 = _slicedToArray(_useState127, 2),
-      remoteVideos = _useState128[0],
-      setRemoteVideos = _useState128[1]; // uid -> MediaStream
+      micMuted = _useState128[0],
+      setMicMuted = _useState128[1];
+
+  var _useState129 = useState(null),
+      _useState130 = _slicedToArray(_useState129, 2),
+      localStream = _useState130[0],
+      setLocalStream = _useState130[1];
+
+  var _useState131 = useState({}),
+      _useState132 = _slicedToArray(_useState131, 2),
+      remoteVideos = _useState132[0],
+      setRemoteVideos = _useState132[1]; // uid -> MediaStream
 
 
   var localStreamRef = useRef(null);
@@ -1044,21 +1062,21 @@ function HashiGame() {
   }, [videoOn]);
   // 🔊 喇叭預設關閉；有人開麥發言時提示是否開音效
 
-  var _useState129 = useState(false),
-      _useState130 = _slicedToArray(_useState129, 2),
-      speakerOn = _useState130[0],
-      setSpeakerOn = _useState130[1];
-
-  var _useState131 = useState({}),
-      _useState132 = _slicedToArray(_useState131, 2),
-      remoteMic = _useState132[0],
-      setRemoteMic = _useState132[1]; // uid -> muted(bool)
-
-
-  var _useState133 = useState(null),
+  var _useState133 = useState(false),
       _useState134 = _slicedToArray(_useState133, 2),
-      speakPrompt = _useState134[0],
-      setSpeakPrompt = _useState134[1]; // {uid, name}
+      speakerOn = _useState134[0],
+      setSpeakerOn = _useState134[1];
+
+  var _useState135 = useState({}),
+      _useState136 = _slicedToArray(_useState135, 2),
+      remoteMic = _useState136[0],
+      setRemoteMic = _useState136[1]; // uid -> muted(bool)
+
+
+  var _useState137 = useState(null),
+      _useState138 = _slicedToArray(_useState137, 2),
+      speakPrompt = _useState138[0],
+      setSpeakPrompt = _useState138[1]; // {uid, name}
 
 
   var speakerOnRef = useRef(false);
@@ -1260,39 +1278,39 @@ function HashiGame() {
 
   // 靜音偏好（與全域音效引擎同步）
 
-  var _useState135 = useState(function () {
+  var _useState139 = useState(function () {
     return platAudio().isMuted();
   }),
-      _useState136 = _slicedToArray(_useState135, 2),
-      muted = _useState136[0],
-      setMuted = _useState136[1]; // 靜音統一殼級 plat_muted（PlatAudio，v1.64.0）
+      _useState140 = _slicedToArray(_useState139, 2),
+      muted = _useState140[0],
+      setMuted = _useState140[1]; // 靜音統一殼級 plat_muted（PlatAudio，v1.64.0）
 
   // 🏁 競速模式
 
 
-  var _useState137 = useState('coop'),
-      _useState138 = _slicedToArray(_useState137, 2),
-      mpMode = _useState138[0],
-      setMpMode = _useState138[1]; // 'coop' | 'race'
-
-
-  var _useState139 = useState('idle'),
-      _useState140 = _slicedToArray(_useState139, 2),
-      raceState = _useState140[0],
-      setRaceState = _useState140[1]; // idle | lobby | countdown | racing | finished
-
-
-  var _useState141 = useState({}),
+  var _useState141 = useState('coop'),
       _useState142 = _slicedToArray(_useState141, 2),
-      raceProgress = _useState142[0],
-      setRaceProgress = _useState142[1];
+      mpMode = _useState142[0],
+      setMpMode = _useState142[1]; // 'coop' | 'race'
+
+
+  var _useState143 = useState('idle'),
+      _useState144 = _slicedToArray(_useState143, 2),
+      raceState = _useState144[0],
+      setRaceState = _useState144[1]; // idle | lobby | countdown | racing | finished
+
+
+  var _useState145 = useState({}),
+      _useState146 = _slicedToArray(_useState145, 2),
+      raceProgress = _useState146[0],
+      setRaceProgress = _useState146[1];
   // ⚔️ 大亂鬥擴充：盤面快照（上帝視角）+ 道具 + 特效
 
 
-  var _useState143 = useState({}),
-      _useState144 = _slicedToArray(_useState143, 2),
-      brawlBoards = _useState144[0],
-      setBrawlBoards = _useState144[1];
+  var _useState147 = useState({}),
+      _useState148 = _slicedToArray(_useState147, 2),
+      brawlBoards = _useState148[0],
+      setBrawlBoards = _useState148[1];
 
   var brawlBoardsRef = useRef({});
   useEffect(function () {
@@ -1303,57 +1321,57 @@ function HashiGame() {
   }, [history, future, coopHistLen, coopFutureLen, raceProgress, isWon, screen]); // debug 鏡像（元件頂層、所有 state 宣告之後）
   // 🎮 統一多人框架：等待室 + 大亂鬥設定 + 本局選手名單
 
-  var _useState145 = useState(false),
-      _useState146 = _slicedToArray(_useState145, 2),
-      roomOpen = _useState146[0],
-      setRoomOpen = _useState146[1];
-
-  var _useState147 = useState({ sizeId: 2, itemsEnabled: true, godNumbers: true }),
-      _useState148 = _slicedToArray(_useState147, 2),
-      brawlSettings = _useState148[0],
-      setBrawlSettings = _useState148[1];
-
-  var _useState149 = useState([]),
+  var _useState149 = useState(false),
       _useState150 = _slicedToArray(_useState149, 2),
-      raceRacers = _useState150[0],
-      setRaceRacers = _useState150[1];
+      roomOpen = _useState150[0],
+      setRoomOpen = _useState150[1];
 
-  var _useState151 = useState(null),
+  var _useState151 = useState({ sizeId: 2, itemsEnabled: true, godNumbers: true }),
       _useState152 = _slicedToArray(_useState151, 2),
-      godViewUid = _useState152[0],
-      setGodViewUid = _useState152[1];
+      brawlSettings = _useState152[0],
+      setBrawlSettings = _useState152[1];
 
   var _useState153 = useState([]),
       _useState154 = _slicedToArray(_useState153, 2),
-      myItems = _useState154[0],
-      setMyItems = _useState154[1];
+      raceRacers = _useState154[0],
+      setRaceRacers = _useState154[1];
 
-  var _useState155 = useState({}),
+  var _useState155 = useState(null),
       _useState156 = _slicedToArray(_useState155, 2),
-      fxFog = _useState156[0],
-      setFxFog = _useState156[1];
+      godViewUid = _useState156[0],
+      setGodViewUid = _useState156[1];
 
   var _useState157 = useState([]),
       _useState158 = _slicedToArray(_useState157, 2),
-      fxFogBoxes = _useState158[0],
-      setFxFogBoxes = _useState158[1]; // 雲霧：[{id,minX,minY,maxX,maxY,until,cx,cy,R,puffs}]（命中島嶼外接矩形＋命中時算好的雲團幾何）
+      myItems = _useState158[0],
+      setMyItems = _useState158[1];
 
-
-  var _useState159 = useState([]),
+  var _useState159 = useState({}),
       _useState160 = _slicedToArray(_useState159, 2),
-      fxMarks = _useState160[0],
-      setFxMarks = _useState160[1]; // 短暫特效標記：[{id,gx,gy,icon,until}]（💥炸橋／✨禮物補橋，格坐標中心）
+      fxFog = _useState160[0],
+      setFxFog = _useState160[1];
 
-
-  var _useState161 = useState(Date.now()),
+  var _useState161 = useState([]),
       _useState162 = _slicedToArray(_useState161, 2),
-      fxNow = _useState162[0],
-      setFxNow = _useState162[1];
+      fxFogBoxes = _useState162[0],
+      setFxFogBoxes = _useState162[1]; // 雲霧：[{id,minX,minY,maxX,maxY,until,cx,cy,R,puffs}]（命中島嶼外接矩形＋命中時算好的雲團幾何）
 
-  var _useState163 = useState(null),
+
+  var _useState163 = useState([]),
       _useState164 = _slicedToArray(_useState163, 2),
-      raceResult = _useState164[0],
-      setRaceResult = _useState164[1];
+      fxMarks = _useState164[0],
+      setFxMarks = _useState164[1]; // 短暫特效標記：[{id,gx,gy,icon,until}]（💥炸橋／✨禮物補橋，格坐標中心）
+
+
+  var _useState165 = useState(Date.now()),
+      _useState166 = _slicedToArray(_useState165, 2),
+      fxNow = _useState166[0],
+      setFxNow = _useState166[1];
+
+  var _useState167 = useState(null),
+      _useState168 = _slicedToArray(_useState167, 2),
+      raceResult = _useState168[0],
+      setRaceResult = _useState168[1];
 
   useEffect(function () {
     if (raceResult && raceResult.winnerUid && raceResult.winnerUid === myId) {
@@ -1363,91 +1381,91 @@ function HashiGame() {
     }
   }, [raceResult]); // 奪冠（競速/大亂鬥冠軍是我）＝win（PlatAudio，v1.64.0）
 
-  var _useState165 = useState(false),
-      _useState166 = _slicedToArray(_useState165, 2),
-      raceWaiting = _useState166[0],
-      setRaceWaiting = _useState166[1];
+  var _useState169 = useState(false),
+      _useState170 = _slicedToArray(_useState169, 2),
+      raceWaiting = _useState170[0],
+      setRaceWaiting = _useState170[1];
 
   var resultsDismissRef = useRef(null); // PlatResults 關閉標記（記 raceState：同 state 內關了不再彈，state 變了——如結算——再彈）
 
-  var _useState167 = useState(false),
-      _useState168 = _slicedToArray(_useState167, 2),
-      resultsDismissedUi = _useState168[0],
-      setResultsDismissedUi = _useState168[1]; // 結果卡被「看盤面」關掉後，畫面留一顆🏆結果鈕可隨時叫回
+  var _useState171 = useState(false),
+      _useState172 = _slicedToArray(_useState171, 2),
+      resultsDismissedUi = _useState172[0],
+      setResultsDismissedUi = _useState172[1]; // 結果卡被「看盤面」關掉後，畫面留一顆🏆結果鈕可隨時叫回
 
 
-  var _useState169 = useState(false),
-      _useState170 = _slicedToArray(_useState169, 2),
-      leaveArm = _useState170[0],
-      setLeaveArm = _useState170[1]; // 結果卡「離開」兩段確認（防誤按就拆連線退場、結果再也叫不回）
+  var _useState173 = useState(false),
+      _useState174 = _slicedToArray(_useState173, 2),
+      leaveArm = _useState174[0],
+      setLeaveArm = _useState174[1]; // 結果卡「離開」兩段確認（防誤按就拆連線退場、結果再也叫不回）
 
 
   var leaveArmTimerRef = useRef(null);
 
-  var _useState171 = useState(null),
-      _useState172 = _slicedToArray(_useState171, 2),
-      raceCountdown = _useState172[0],
-      setRaceCountdown = _useState172[1];
+  var _useState175 = useState(null),
+      _useState176 = _slicedToArray(_useState175, 2),
+      raceCountdown = _useState176[0],
+      setRaceCountdown = _useState176[1];
 
   // ⭐ 星級評分
 
 
-  var _useState173 = useState(0),
-      _useState174 = _slicedToArray(_useState173, 2),
-      stars = _useState174[0],
-      setStars = _useState174[1];
+  var _useState177 = useState(0),
+      _useState178 = _slicedToArray(_useState177, 2),
+      stars = _useState178[0],
+      setStars = _useState178[1];
 
-  var _useState175 = useState(false),
-      _useState176 = _slicedToArray(_useState175, 2),
-      isNewBest = _useState176[0],
-      setIsNewBest = _useState176[1];
+  var _useState179 = useState(false),
+      _useState180 = _slicedToArray(_useState179, 2),
+      isNewBest = _useState180[0],
+      setIsNewBest = _useState180[1];
 
   // ✨ 爽感：粒子與撒花
 
 
-  var _useState177 = useState([]),
-      _useState178 = _slicedToArray(_useState177, 2),
-      bursts = _useState178[0],
-      setBursts = _useState178[1];
+  var _useState181 = useState([]),
+      _useState182 = _slicedToArray(_useState181, 2),
+      bursts = _useState182[0],
+      setBursts = _useState182[1];
 
-  var _useState179 = useState([]),
-      _useState180 = _slicedToArray(_useState179, 2),
-      confetti = _useState180[0],
-      setConfetti = _useState180[1];
+  var _useState183 = useState([]),
+      _useState184 = _slicedToArray(_useState183, 2),
+      confetti = _useState184[0],
+      setConfetti = _useState184[1];
 
   // 每日一題
 
 
-  var _useState181 = useState(false),
-      _useState182 = _slicedToArray(_useState181, 2),
-      isDailyMode = _useState182[0],
-      setIsDailyMode = _useState182[1];
-
-  var _useState183 = useState(""),
-      _useState184 = _slicedToArray(_useState183, 2),
-      dailyDateStr = _useState184[0],
-      setDailyDateStr = _useState184[1];
-
-  var _useState185 = useState(0),
+  var _useState185 = useState(false),
       _useState186 = _slicedToArray(_useState185, 2),
-      dailyStreak = _useState186[0],
-      setDailyStreak = _useState186[1];
+      isDailyMode = _useState186[0],
+      setIsDailyMode = _useState186[1];
 
-  var _useState187 = useState(null),
+  var _useState187 = useState(""),
       _useState188 = _slicedToArray(_useState187, 2),
-      dailyDone = _useState188[0],
-      setDailyDone = _useState188[1];
+      dailyDateStr = _useState188[0],
+      setDailyDateStr = _useState188[1];
+
+  var _useState189 = useState(0),
+      _useState190 = _slicedToArray(_useState189, 2),
+      dailyStreak = _useState190[0],
+      setDailyStreak = _useState190[1];
+
+  var _useState191 = useState(null),
+      _useState192 = _slicedToArray(_useState191, 2),
+      dailyDone = _useState192[0],
+      setDailyDone = _useState192[1];
 
   var isDailyModeRef = useRef(false);
   var dailyDateStrRef = useRef("");
   // 主選單選擇的每日題目日期（預設今天，可往前選以前的題目）
 
-  var _useState189 = useState(function () {
+  var _useState193 = useState(function () {
     return HASHI_PUZZLE.getDailyDateStr();
   }),
-      _useState190 = _slicedToArray(_useState189, 2),
-      dailyMenuDate = _useState190[0],
-      setDailyMenuDate = _useState190[1];
+      _useState194 = _slicedToArray(_useState193, 2),
+      dailyMenuDate = _useState194[0],
+      setDailyMenuDate = _useState194[1];
 
   var dailyStatus = useMemo(function () {
     if (screen !== 'home') return null;
@@ -1480,22 +1498,22 @@ function HashiGame() {
   var peerRef = useRef(null);
   var PLAT_MODE = typeof window !== 'undefined' && !!window.__PLAT_PLATFORM;
 
-  var _useState191 = useState(false),
-      _useState192 = _slicedToArray(_useState191, 2),
-      zoomOpen = _useState192[0],
-      setZoomOpen = _useState192[1];
+  var _useState195 = useState(false),
+      _useState196 = _slicedToArray(_useState195, 2),
+      zoomOpen = _useState196[0],
+      setZoomOpen = _useState196[1];
 
-  var _useState193 = useState(false),
-      _useState194 = _slicedToArray(_useState193, 2),
-      drawSubOpen = _useState194[0],
-      setDrawSubOpen = _useState194[1];
+  var _useState197 = useState(false),
+      _useState198 = _slicedToArray(_useState197, 2),
+      drawSubOpen = _useState198[0],
+      setDrawSubOpen = _useState198[1];
   // 平台 dock 按鈕（💬/🎥/🎤/🔈）：平台模式＋連線中時畫進自己的底部列，與遊戲按鈕同排同款
 
 
-  var _useState195 = useState(0),
-      _useState196 = _slicedToArray(_useState195, 2),
-      dockTick = _useState196[0],
-      setDockTick = _useState196[1];
+  var _useState199 = useState(0),
+      _useState200 = _slicedToArray(_useState199, 2),
+      dockTick = _useState200[0],
+      setDockTick = _useState200[1];
 
   useEffect(function () {
     if (window.PlatDock) return window.PlatDock.subscribe(function () {
@@ -3101,6 +3119,73 @@ function HashiGame() {
     return counts;
   }, [bridges, randomLevelData]);
 
+  // 🔗 檢查連通＋自動標記的共用計算（v1.84.0）：只認實線橋（count>0），草稿不算連通也不算滿足——
+  // 與完賽判定同口徑；進度（度數制含草稿）/里程碑/禮物（嚴格制）完全不碰本計算，定案不變。
+  var boardCheck = useMemo(function () {
+    var islands = randomLevelData && randomLevelData.islands ? randomLevelData.islands : [];
+    var adj = {},
+        real = {};
+    islands.forEach(function (i) {
+      adj[i.id] = [];real[i.id] = 0;
+    });
+    (bridges || []).forEach(function (b) {
+      if (!b || !(b.count > 0)) return;
+      if (real[b.from] !== undefined) real[b.from] += b.count;
+      if (real[b.to] !== undefined) real[b.to] += b.count;
+      if (adj[b.from] && adj[b.to]) {
+        adj[b.from].push(b.to);adj[b.to].push(b.from);
+      }
+    });
+    var groups = {};var groupCount = 0;var groupSizes = [];
+    islands.forEach(function (isl) {
+      if (groups[isl.id] !== undefined) return;
+      var gi = groupCount++;var size = 0;
+      var queue = [isl.id];groups[isl.id] = gi;
+      while (queue.length > 0) {
+        var cur = queue.shift();size++;
+        (adj[cur] || []).forEach(function (nb) {
+          if (groups[nb] === undefined) {
+            groups[nb] = gi;queue.push(nb);
+          }
+        });
+      }
+      groupSizes.push(size);
+    });
+    var over = [],
+        under = [],
+        done = [];
+    islands.forEach(function (isl) {
+      if (real[isl.id] > isl.req) over.push(isl.id);else if (real[isl.id] < isl.req) under.push(isl.id);else done.push(isl.id);
+    });
+    return { groups: groups, groupCount: groupCount, groupSizes: groupSizes, real: real, over: over, under: under, done: done, total: islands.length };
+  }, [bridges, randomLevelData]);
+  chkRef.current = { connOn: connOn, autoMarkOn: autoMarkOn, groupCount: boardCheck.groupCount, groupSizes: boardCheck.groupSizes, over: boardCheck.over, under: boardCheck.under, done: boardCheck.done, groups: boardCheck.groups };
+  var CONN_GROUP_COLORS = ['#2563eb', '#db2777', '#9333ea', '#ea580c', '#0891b2', '#65a30d', '#b45309', '#4f46e5'];
+  var toggleConnCheck = function toggleConnCheck() {
+    if (raceStateRef.current === 'countdown') return; // 倒數遮盤期間不給檢查摘要（防偷看盤面資訊）
+    if (connOn) {
+      setConnOn(false);return;
+    }
+    setConnOn(true);
+    var bc = boardCheck;
+    if (bc.total === 0) return;
+    if (bc.groupCount <= 1 && bc.over.length === 0 && bc.under.length === 0) showToast('🔗 全部連通、每座島橋數都符合！');else if (bc.groupCount <= 1) showToast('🔗 全部連成同一島群；橋數不足 ' + bc.under.length + ' 座、超額 ' + bc.over.length + ' 座（只算實線橋）');else showToast('🔗 目前分成 ' + bc.groupCount + ' 個島群（不同色標示）；橋數不足 ' + bc.under.length + ' 座、超額 ' + bc.over.length + ' 座（只算實線橋）');
+  };
+  var toggleAutoMark = function toggleAutoMark() {
+    var next = !autoMarkOn;
+    setAutoMarkOn(next);
+    platSave().setStr('hashi_auto_mark', next ? '1' : '0'); // platSave 內部 try/catch（iOS 預覽封鎖 localStorage 不炸）
+    showToast(next ? '✓ 自動標記完成：開（滿足的島淡化打勾）' : '自動標記完成：關');
+  };
+  // 換新題/讀檔/新局：檢查高亮不帶到下一盤（自動標記偏好保留）。以島嶼指紋為鍵、不用物件 identity——
+  // 合作 SYNC 每步都帶 randomLevelData 新物件，用 identity 會讓夥伴一架橋就把檢查高亮重置掉。
+  var connLevelKey = (randomLevelData && randomLevelData.islands || []).map(function (i) {
+    return i.id + ':' + i.x + ',' + i.y + ',' + i.req;
+  }).join('|');
+  useEffect(function () {
+    setConnOn(false);
+  }, [connLevelKey]);
+
   var crossedBridgeIds = useMemo(function () {
     var crossed = new Set();
     var islMap = {};
@@ -3353,33 +3438,33 @@ function HashiGame() {
   };
   var platHomeRef = useRef(null);
 
-  var _useState197 = useState(false),
-      _useState198 = _slicedToArray(_useState197, 2),
-      platHomeMounted = _useState198[0],
-      setPlatHomeMounted = _useState198[1];
+  var _useState201 = useState(false),
+      _useState202 = _slicedToArray(_useState201, 2),
+      platHomeMounted = _useState202[0],
+      setPlatHomeMounted = _useState202[1];
 
-  var _useState199 = useState(false),
-      _useState200 = _slicedToArray(_useState199, 2),
-      rulesOpenUi = _useState200[0],
-      setRulesOpenUi = _useState200[1]; // 規則開合 React 鏡像（供對局說明列；真值在殼、PTC update effect 同步）
+  var _useState203 = useState(false),
+      _useState204 = _slicedToArray(_useState203, 2),
+      rulesOpenUi = _useState204[0],
+      setRulesOpenUi = _useState204[1]; // 規則開合 React 鏡像（供對局說明列；真值在殼、PTC update effect 同步）
 
 
   var platFrameRef = useRef(null);
 
-  var _useState201 = useState(null),
-      _useState202 = _slicedToArray(_useState201, 2),
-      frameBody = _useState202[0],
-      setFrameBody = _useState202[1];
-
-  var _useState203 = useState(null),
-      _useState204 = _slicedToArray(_useState203, 2),
-      ptcSlot = _useState204[0],
-      setPtcSlot = _useState204[1];
-
-  var _useState205 = useState(0),
+  var _useState205 = useState(null),
       _useState206 = _slicedToArray(_useState205, 2),
-      ptcTick = _useState206[0],
-      setPtcTick = _useState206[1];
+      frameBody = _useState206[0],
+      setFrameBody = _useState206[1];
+
+  var _useState207 = useState(null),
+      _useState208 = _slicedToArray(_useState207, 2),
+      ptcSlot = _useState208[0],
+      setPtcSlot = _useState208[1];
+
+  var _useState209 = useState(0),
+      _useState210 = _slicedToArray(_useState209, 2),
+      ptcTick = _useState210[0],
+      setPtcTick = _useState210[1];
 
   useEffect(function () {
     if (screen !== 'game') return;var t = setInterval(function () {
@@ -3478,7 +3563,7 @@ function HashiGame() {
   };
 
   var hashiRulesHtml = function hashiRulesHtml() {
-    return '<div class="bg-white border-[3px] border-[#1e293b] rounded-xl p-3 text-[#1e293b] shadow-[4px_4px_0px_#1e293b] flex flex-col md:flex-row gap-3"><div class="flex-1"><h3 class="text-sm md:text-base font-black mb-1 border-b-[3px] border-[#4ade80] inline-block pb-0.5">📜 遊戲四大規則</h3><ol class="list-decimal list-outside ml-4 space-y-1 text-xs md:text-sm leading-relaxed font-bold"><li>每個圓圈是一座「島」，數字代表需要幾座橋樑。</li><li>橋樑必須是垂直或水平方向。</li><li>橋樑之間絕對不能交叉或重疊。</li><li>兩座島之間最多架設 2 座橋，且完成時所有島嶼必須全部連通。</li></ol></div><div class="md:w-1/3 bg-[#4ade80]/20 p-2 md:p-3 rounded-xl border-[3px] border-dashed border-[#1e293b] flex flex-col justify-center"><p class="text-[#1e293b] font-black text-xs md:text-sm mb-1">💡 提示與狀態：</p><p class="text-slate-700 text-xs md:text-sm font-bold leading-relaxed">' + (cLevel && cLevel.description || '') + '</p></div></div>';
+    return '<div class="bg-white border-[3px] border-[#1e293b] rounded-xl p-3 text-[#1e293b] shadow-[4px_4px_0px_#1e293b] flex flex-col md:flex-row gap-3"><div class="flex-1"><h3 class="text-sm md:text-base font-black mb-1 border-b-[3px] border-[#4ade80] inline-block pb-0.5">📜 遊戲四大規則</h3><ol class="list-decimal list-outside ml-4 space-y-1 text-xs md:text-sm leading-relaxed font-bold"><li>每個圓圈是一座「島」，數字代表需要幾座橋樑。</li><li>橋樑必須是垂直或水平方向。</li><li>橋樑之間絕對不能交叉或重疊。</li><li>兩座島之間最多架設 2 座橋，且完成時所有島嶼必須全部連通。</li></ol></div><div class="md:w-1/3 bg-[#4ade80]/20 p-2 md:p-3 rounded-xl border-[3px] border-dashed border-[#1e293b] flex flex-col justify-center"><p class="text-[#1e293b] font-black text-xs md:text-sm mb-1">💡 提示與狀態：</p><p class="text-slate-700 text-xs md:text-sm font-bold leading-relaxed">' + (cLevel && cLevel.description || '') + '</p><p class="text-slate-700 text-xs md:text-sm font-bold leading-relaxed mt-1">🔗 按「檢查」看島群是否連通、哪座島橋數超額或不足；數字滿足的島會自動淡化打勾。</p></div></div>';
   };
   var platFrameCfgStable = useRef(null);
   if (!platFrameCfgStable.current) platFrameCfgStable.current = { paper: '#fffaf0', bodyCls: 'flex-1 w-full flex flex-col min-h-0' };
@@ -4329,31 +4414,31 @@ function HashiGame() {
     });
   }, [playersList]);
 
-  var _useState207 = useState(false),
-      _useState208 = _slicedToArray(_useState207, 2),
-      platTournLock = _useState208[0],
-      setPlatTournLock = _useState208[1];
+  var _useState211 = useState(false),
+      _useState212 = _slicedToArray(_useState211, 2),
+      platTournLock = _useState212[0],
+      setPlatTournLock = _useState212[1];
 
-  var _useState209 = useState(false),
-      _useState210 = _slicedToArray(_useState209, 2),
-      platHub = _useState210[0],
-      setPlatHub = _useState210[1]; // v1.11.0：本局由殼房間框架啟動（等待室改在殼端，本遊戲不顯示自己的等待室）
+  var _useState213 = useState(false),
+      _useState214 = _slicedToArray(_useState213, 2),
+      platHub = _useState214[0],
+      setPlatHub = _useState214[1]; // v1.11.0：本局由殼房間框架啟動（等待室改在殼端，本遊戲不顯示自己的等待室）
 
 
   var platHubRef = useRef(false);
   var hubStartTimerRef = useRef(null);
 
-  var _useState211 = useState(null),
-      _useState212 = _slicedToArray(_useState211, 2),
-      tournRoundInfo = _useState212[0],
-      setTournRoundInfo = _useState212[1]; // 錦標賽本局資訊（第幾局/共幾局/加賽/應到人數），每局等待卡顯示與門檻用
+  var _useState215 = useState(null),
+      _useState216 = _slicedToArray(_useState215, 2),
+      tournRoundInfo = _useState216[0],
+      setTournRoundInfo = _useState216[1]; // 錦標賽本局資訊（第幾局/共幾局/加賽/應到人數），每局等待卡顯示與門檻用
 
 
   var tournWaitSinceRef = useRef(null); // 本局等待起點（等滿 1 分鐘房主可強制開始）
 
-  var _useState213 = useState(0),
-      _useState214 = _slicedToArray(_useState213, 2),
-      setTournTick = _useState214[1];
+  var _useState217 = useState(0),
+      _useState218 = _slicedToArray(_useState217, 2),
+      setTournTick = _useState218[1];
 
   useEffect(function () {
     if (!(platHub && platTournLock)) return;
@@ -4456,7 +4541,7 @@ function HashiGame() {
         }
       },
       debug: function debug() {
-        return { engine: engineRef.current, mpMode: mpModeRef.current, raceState: raceStateRef.current, bridges: stateRef.current.bridges, hist: dbgRef.current.hist, future: dbgRef.current.future, coopHist: dbgRef.current.coopHist, coopFuture: dbgRef.current.coopFuture, milestones: Object.assign({}, milestonesRef.current), giftCredit: hashiGiftCreditRef.current, giftUnits: hashiGiftUnitsRef.current, myItems: (myItemsRef.current || []).slice(), raceProgress: dbgRef.current.raceProgress, isWon: dbgRef.current.isWon, screen: dbgRef.current.screen, level: stateRef.current.randomLevelData };
+        return { engine: engineRef.current, mpMode: mpModeRef.current, raceState: raceStateRef.current, bridges: stateRef.current.bridges, hist: dbgRef.current.hist, future: dbgRef.current.future, coopHist: dbgRef.current.coopHist, coopFuture: dbgRef.current.coopFuture, milestones: Object.assign({}, milestonesRef.current), giftCredit: hashiGiftCreditRef.current, giftUnits: hashiGiftUnitsRef.current, myItems: (myItemsRef.current || []).slice(), raceProgress: dbgRef.current.raceProgress, isWon: dbgRef.current.isWon, screen: dbgRef.current.screen, level: stateRef.current.randomLevelData, conn: chkRef.current };
       },
       exit: function exit() {
         platSessRef.current = null;setPlatTournLock(false);tournRosterRef.current = null;setPlatHub(false);platHubRef.current = false;setTournRoundInfo(null);tournWaitSinceRef.current = null;if (hubStartTimerRef.current) {
@@ -6077,6 +6162,16 @@ function HashiGame() {
           ),
           React.createElement(
             'button',
+            { 'data-hashi-conn': true, onClick: toggleConnCheck, 'aria-pressed': connOn, className: "plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center gap-1 text-[#1e293b]" + (connOn ? " bg-amber-300" : " bg-white"), title: '\u6AA2\u67E5\u9023\u901A\uFF1A\u5CF6\u7FA4\u4E0D\u540C\u8272\u3001\u8D85\u984D/\u4E0D\u8DB3\u6A19\u793A\uFF08\u53EA\u7B97\u5BE6\u7DDA\u6A4B\u3001\u53EA\u5F71\u97FF\u81EA\u5DF1\u756B\u9762\uFF09' },
+            React.createElement(PlatIc, { name: 'link', fallback: '\uD83D\uDD17' }),
+            React.createElement(
+              'span',
+              { className: 'hidden sm:inline' },
+              '\u6AA2\u67E5'
+            )
+          ),
+          React.createElement(
+            'button',
             { 'data-hashi-undo': true, onClick: handleUndo, disabled: isWon || (isMultiplayer && mpMode === 'coop' ? coopHistLen === 0 : history.length === 0), className: 'plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 bg-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-50 disabled:shadow-none flex items-center gap-1 text-[#1e293b]', title: '\u5FA9\u539F' },
             React.createElement(PlatIc, { name: 'back', fallback: '\u21A9\uFE0F' }),
             React.createElement(
@@ -6565,6 +6660,47 @@ function HashiGame() {
             );
           })
         ),
+        connOn && React.createElement(
+          'div',
+          { 'data-hashi-conn-banner': true, className: 'shrink-0 relative z-30 flex items-center gap-2 flex-wrap px-3 py-1.5 bg-amber-100 border-b-[3px] border-slate-800 text-[#1e293b]' },
+          React.createElement(
+            'span',
+            { className: 'font-black text-xs md:text-sm flex items-center gap-1' },
+            React.createElement(PlatIc, { name: 'link', fallback: '\uD83D\uDD17' }),
+            ' ',
+            boardCheck.groupCount <= 1 ? '全部連成同一島群' : '分成 ' + boardCheck.groupCount + ' 個島群（不同色）'
+          ),
+          React.createElement(
+            'span',
+            { className: 'font-bold text-xs md:text-sm' },
+            '\u5B8C\u6210 ',
+            boardCheck.done.length,
+            '/',
+            boardCheck.total,
+            '\u30FB\u4E0D\u8DB3 ',
+            boardCheck.under.length,
+            '\u30FB\u8D85\u984D ',
+            boardCheck.over.length,
+            React.createElement(
+              'span',
+              { className: 'hidden md:inline text-slate-500' },
+              '\uFF08\u53EA\u7B97\u5BE6\u7DDA\u6A4B\u3001\u8349\u7A3F\u4E0D\u7B97\uFF09'
+            )
+          ),
+          React.createElement(
+            'button',
+            { 'data-hashi-automark': true, onClick: toggleAutoMark, 'aria-pressed': autoMarkOn, className: "plat-btn-hard plat-btn-hard-2 ml-auto px-2 py-0.5 border-2 border-slate-800 rounded-md font-black text-xs shadow-[2px_2px_0px_#1e293b]" + (autoMarkOn ? " bg-[#4ade80] text-[#1e293b]" : " bg-white text-slate-500"), title: '\u5CF6\u6578\u5B57\u6EFF\u8DB3\u6642\u81EA\u52D5\u6DE1\u5316\u6253\u52FE\uFF08\u7D14\u8996\u89BA\uFF09' },
+            '\u2713 \u81EA\u52D5\u6A19\u8A18',
+            autoMarkOn ? '開' : '關'
+          ),
+          React.createElement(
+            'button',
+            { 'data-hashi-conn-close': true, onClick: function onClick() {
+                return setConnOn(false);
+              }, className: 'plat-btn-hard plat-btn-hard-2 px-2 py-0.5 bg-white border-2 border-slate-800 rounded-md font-black text-xs shadow-[2px_2px_0px_#1e293b]', title: '\u95DC\u9589\u6AA2\u67E5\u9AD8\u4EAE' },
+            React.createElement(PlatIc, { name: 'x', fallback: '\u2715' })
+          )
+        ),
         React.createElement(
           'div',
           { ref: zoomContainerRef, className: 'p-2 md:p-6 flex-1 overflow-auto custom-scrollbar plat-chat-clear relative z-0' },
@@ -6819,6 +6955,7 @@ function HashiGame() {
               }),
               islandsToRender.map(function (island) {
                 var cx = island.x * SCALE + PADDING;var cy = island.y * SCALE + PADDING;var current = islandCurrentCounts[island.id].total;
+                var realCnt = islandCurrentCounts[island.id].real;
                 var strokeColor = "#1e293b";var bgColor = "#ffffff";var textColor = "#1e293b";
                 if (current === island.req) {
                   strokeColor = "#1e293b";bgColor = "#4ade80";textColor = "#1e293b";
@@ -6826,13 +6963,27 @@ function HashiGame() {
                 else if (current > island.req) {
                     strokeColor = "#dc2626";bgColor = "#fee2e2";textColor = "#991b1b";
                   }
+                // v1.84.0 自動標記：實線剛好滿足且無草稿超額 → 淡化＋打勾（純視覺；草稿湊滿不算、實線滿足但草稿超額也不標，避免誤導）
+                var autoDone = autoMarkOn && island.req > 0 && realCnt === island.req && current === island.req;
+                // v1.84.0 檢查連通：填色改以實線口徑（超額紅/不足琥珀/完成綠）＋島群色環與群號徽章
+                var connState = !connOn ? null : realCnt > island.req ? 'over' : realCnt < island.req ? 'under' : 'done';
+                var connGroup = connOn ? boardCheck.groups[island.id] : null;
+                var connColor = connGroup != null ? CONN_GROUP_COLORS[connGroup % CONN_GROUP_COLORS.length] : null;
+                if (connState === 'over') {
+                  strokeColor = "#dc2626";bgColor = "#fee2e2";textColor = "#991b1b";
+                } else if (connState === 'under') {
+                  strokeColor = "#d97706";bgColor = "#fef3c7";textColor = "#92400e";
+                } else if (connState === 'done') {
+                  strokeColor = "#1e293b";bgColor = "#4ade80";textColor = "#1e293b";
+                }
+                var showDoneBadge = autoDone || connState === 'done';
 
                 var showHighlight = highlightedIslandIds.has(island.id) && interactionMode < 2;
                 var isDirectlyHovered = hoveredIslandId === island.id && interactionMode < 2;
 
                 return React.createElement(
                   'g',
-                  { key: 'island-' + island.id, className: 'hashi-island',
+                  { key: 'island-' + island.id, className: 'hashi-island', 'data-island-id': island.id, 'data-auto-done': autoDone ? '1' : undefined, 'data-conn-group': connGroup != null ? connGroup : undefined, 'data-conn-state': connState || undefined,
                     onPointerEnter: function onPointerEnter(e) {
                       if (e.pointerType === 'mouse' && interactionMode < 2) setHoveredIslandId(island.id);
                     },
@@ -6842,9 +6993,11 @@ function HashiGame() {
                     onPointerDown: function onPointerDown(e) {
                       return handleIslandPointerDown(e, island);
                     },
-                    style: interactionMode < 2 ? { touchAction: 'none' } : undefined
+                    style: interactionMode < 2 ? { touchAction: 'none' } : undefined,
+                    opacity: autoDone && !connOn ? 0.72 : 1
                   },
                   showHighlight && React.createElement('circle', { cx: cx, cy: cy, r: ISLAND_RADIUS + 8, fill: '#ffcc00', fillOpacity: '0.5', className: 'pointer-events-none transition-all duration-300' }),
+                  connOn && boardCheck.groupCount > 1 && connColor && React.createElement('circle', { cx: cx, cy: cy, r: ISLAND_RADIUS + 9, fill: 'none', stroke: connColor, strokeWidth: '5', strokeOpacity: '0.85', className: 'pointer-events-none' }),
                   React.createElement('circle', { cx: cx + 3, cy: cy + 3, r: ISLAND_RADIUS, fill: 'rgba(30,41,59,0.2)', className: 'pointer-events-none' }),
                   React.createElement('circle', { cx: cx, cy: cy, r: ISLAND_RADIUS, fill: bgColor, stroke: strokeColor, strokeWidth: '4', className: 'transition-colors duration-300' }),
                   React.createElement('circle', { cx: cx - 6, cy: cy - 7, r: ISLAND_RADIUS * 0.55, fill: 'url(#islandShine)', className: 'pointer-events-none' }),
@@ -6852,6 +7005,42 @@ function HashiGame() {
                     'text',
                     { x: cx, y: cy + 2, textAnchor: 'middle', dominantBaseline: 'central', className: 'text-xl font-black font-sans pointer-events-none select-none transition-colors duration-300', fill: textColor },
                     island.req
+                  ),
+                  connOn && boardCheck.groupCount > 1 && connColor && React.createElement(
+                    'g',
+                    { className: 'pointer-events-none' },
+                    React.createElement('circle', { cx: cx - ISLAND_RADIUS + 2, cy: cy - ISLAND_RADIUS + 2, r: '10', fill: connColor, stroke: '#ffffff', strokeWidth: '2.5' }),
+                    React.createElement(
+                      'text',
+                      { x: cx - ISLAND_RADIUS + 2, y: cy - ISLAND_RADIUS + 3, textAnchor: 'middle', dominantBaseline: 'central', fontSize: '11', fontWeight: '900', fill: '#ffffff', className: 'pointer-events-none select-none' },
+                      connGroup + 1
+                    )
+                  ),
+                  showDoneBadge && React.createElement(
+                    'g',
+                    { className: 'pointer-events-none', 'data-done-badge': '1' },
+                    React.createElement('circle', { cx: cx + ISLAND_RADIUS - 2, cy: cy - ISLAND_RADIUS + 2, r: '10', fill: '#16a34a', stroke: '#ffffff', strokeWidth: '2.5' }),
+                    React.createElement('path', { d: 'M ' + (cx + ISLAND_RADIUS - 7) + ' ' + (cy - ISLAND_RADIUS + 2) + ' l 3.5 3.5 l 6 -7', fill: 'none', stroke: '#ffffff', strokeWidth: '2.8', strokeLinecap: 'round', strokeLinejoin: 'round' })
+                  ),
+                  connState === 'over' && React.createElement(
+                    'g',
+                    { className: 'pointer-events-none' },
+                    React.createElement('rect', { x: cx + 2, y: cy + ISLAND_RADIUS - 8, width: '34', height: '17', rx: '8.5', fill: '#dc2626', stroke: '#ffffff', strokeWidth: '2' }),
+                    React.createElement(
+                      'text',
+                      { x: cx + 19, y: cy + ISLAND_RADIUS + 1, textAnchor: 'middle', dominantBaseline: 'central', fontSize: '11', fontWeight: '900', fill: '#ffffff', className: 'pointer-events-none select-none' },
+                      '超' + (realCnt - island.req)
+                    )
+                  ),
+                  connState === 'under' && React.createElement(
+                    'g',
+                    { className: 'pointer-events-none' },
+                    React.createElement('rect', { x: cx + 2, y: cy + ISLAND_RADIUS - 8, width: '34', height: '17', rx: '8.5', fill: '#d97706', stroke: '#ffffff', strokeWidth: '2' }),
+                    React.createElement(
+                      'text',
+                      { x: cx + 19, y: cy + ISLAND_RADIUS + 1, textAnchor: 'middle', dominantBaseline: 'central', fontSize: '11', fontWeight: '900', fill: '#ffffff', className: 'pointer-events-none select-none' },
+                      '差' + (island.req - realCnt)
+                    )
                   ),
                   isDirectlyHovered && activeHints.map(function (b) {
                     if (!crossedBridgeIds.has(b.id)) return null;

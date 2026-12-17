@@ -1725,11 +1725,16 @@ function MinesGame() {
     NC[idx] = NC[idx] === 'f' ? 'h' : 'f';
     setCells(NC); // 插旗/拔旗不播（規格明定，v1.64.0）
   }
-  function onCellAction(idx) {
+  function onCellAction(idx, viaDbl) {
     if (lpFiredRef.current) {
       lpFiredRef.current = false;
       return;
     } // 這次 click 是長按插旗的尾巴
+    if (viaDbl) {
+      dblChordRef.current.count++;
+      dblChordRef.current.lastIdx = idx;
+      dblChordRef.current.lastT = Date.now();
+    } // 雙擊快開觸發計數（debug）；實際開格走下方既有 chord 路徑、判定完全一致
     // （舊「click 落點≠按下格」lc 守衛已移除：onCellUp 結算前即清空 lpCellRef、此處永遠讀到 null 的死碼——跨格尾隨 click 由 onCellUp 的全域抑制窗處理，v1.66.1）
     if (mpRef.current.on) {
       if (mpRef.current.phase !== 'playing' || iAmSpecRef.current || !cells) return;
@@ -1782,12 +1787,38 @@ function MinesGame() {
   var lpCellRef = useRef(null); // 本次按壓的起點格 {idx, t}：動作一律對「按下時的那一格」執行
   var upGuardRef = useRef(null); // pointerup 已執行過的那一下 {idx, t}：擋掉緊接著的 click 重複觸發；鍵盤 click 沒有 pointer 前置、不在此列（放行）
   var lpLeftRef = useRef(false); // 按壓途中曾滑出起點格（滑鼠路徑）：之後若在「別格」放開＝取消（滑出去再回來原格放開則照常）；觸控有 implicit capture，leave 在 up 之後、不受影響
+  // 雙擊快開（v1.84.0）：雙點/雙擊已開數字格＝chording。單擊已開數字格本來就和弦（2026-10-30 定案）且行為不變；
+  // 雙擊是同一條 chord 路徑的明確觸發（旗數符才開、旗數不符不動、錯旗照常踩雷），不另開判定。
+  var lastTapRef = useRef(null); // 上一次已結算點按 {idx, t}：350ms 內同格再點＝雙擊；拖曳/取消/長按/多指都清掉，不誤觸
+  var activePtrRef = useRef({}); // 目前按著的 pointerId→按下時刻：雙指（縮放/多點觸控）期間抑制點按與雙擊
+  var multiPtrRef = useRef(false); // 本次按壓曾出現第二指：整下作廢，直到全部放開
+  var dblChordRef = useRef({
+    count: 0,
+    lastIdx: -1,
+    lastT: 0
+  }); // debug 鏡像：雙擊快開實際觸發次數（測試斷言用）
   var TAP_DRIFT_PX = 22; // 放開點離按壓點的容許漂移：手指抬起本來就會滾動數 px、小格子更明顯，22px 內仍算同一個點按；超過視為捲動/滑開 → 整下取消
   // v1.54.2 輸入管線改版（使用者實機回報：按下去按鈕有反應、卻常常不插旗/不打開/數字不和弦，像累格）：
   // 舊版動作只靠 click 觸發——手指抬起時只要滾到鄰格，瀏覽器就把 click 發給鄰格或共同祖先（整下消失），
   // 或被「click 落點≠按下格就忽略」的防滑檢查吞掉；按下時的壓感動畫卻照樣播，才會「有反應、沒動作」。
   // 改成 pointerup 就在按下那格執行（漂移 22px 內照算），click 退居鍵盤/程式觸發的備援並用 upGuard 防重複。
+  function ptrKey(e) {
+    return e && e.pointerId != null ? String(e.pointerId) : 'mouse';
+  }
   function onCellDown(idx, e) {
+    // 多指追蹤（v1.84.0）：第二指落下＝縮放/多點觸控意圖，整下作廢且清雙擊計時；舊條目逾 2 秒修剪（滑出放開漏收 up 不毒化下一次）
+    var nowD = Date.now(),
+      ap = activePtrRef.current;
+    for (var pk in ap) if (nowD - ap[pk] > 2000) delete ap[pk];
+    ap[ptrKey(e)] = nowD;
+    if (Object.keys(ap).length >= 2) {
+      multiPtrRef.current = true;
+      lastTapRef.current = null;
+      if (lpRef.current) {
+        clearTimeout(lpRef.current);
+        lpRef.current = null;
+      }
+    }
     if (lpRef.current) clearTimeout(lpRef.current);
     lpFiredRef.current = false;
     lpLeftRef.current = false;
@@ -1839,11 +1870,28 @@ function MinesGame() {
       lpLeftRef.current = true;
       return;
     } // pointerleave：只停長按計時＋記下曾滑出；tracker 不結算（等真正的 up/cancel）
+    delete activePtrRef.current[ptrKey(e)];
+    if (multiPtrRef.current) {
+      // 雙指期間的放開：整下作廢（不挖/不插旗/不雙擊），尾隨 click 一併吞；全部放開才解除
+      lpCellRef.current = null;
+      lpLeftRef.current = false;
+      downPtRef.current = null;
+      lpPtRef.current = null;
+      lastTapRef.current = null;
+      if (cellTrkRef.current) {
+        cellTrkRef.current.cancel();
+        cellTrkRef.current = null;
+      }
+      if (Object.keys(activePtrRef.current).length === 0) multiPtrRef.current = false;
+      supTrk().markSuppress(Date.now());
+      return;
+    }
     var lc = lpCellRef.current;
     lpCellRef.current = null;
     var leftOut = lpLeftRef.current;
     lpLeftRef.current = false;
     if (leftOut && e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.cell != null && Number(e.currentTarget.dataset.cell) !== (lc && lc.idx)) {
+      lastTapRef.current = null;
       if (cellTrkRef.current) {
         cellTrkRef.current.cancel();
         cellTrkRef.current = null;
@@ -1853,23 +1901,38 @@ function MinesGame() {
     downPtRef.current = null;
     lpPtRef.current = null;
     if (fired || !lc) {
+      lastTapRef.current = null;
       if (cellTrkRef.current) {
         cellTrkRef.current.cancel();
         cellTrkRef.current = null;
       }
       return;
-    }
+    } // 長按已插旗：不算點按、也不進雙擊計時
     // 點按判定收編 PlatTap（v1.63.0，守恆 v1.54.2/v1.56.0 語意）：漂移 ≤22 對按下那格執行、超過＝捲動意圖整下取消；無座標起手（tracker 未啟動）比照舊版 pt 為空直接放行
     var upTrk = cellTrkRef.current;
     cellTrkRef.current = null;
     if (upTrk && upTrk.active() && e && typeof e.clientX === 'number') {
       var res = upTrk.up(e.clientX, e.clientY, Date.now());
-      if (res.type !== 'tap') return;
+      if (res.type !== 'tap') {
+        lastTapRef.current = null;
+        return;
+      } // 拖曳/捲動意圖：整下取消且清雙擊計時（拖完立刻點同格不誤判雙擊）
     } else if (upTrk) upTrk.cancel();
     supTrk().markSuppress(Date.now()); // 不帶 tag（v1.66.1）：放開點偏進鄰格時尾隨 click 落在別格也要吞——帶 tag 只吞同格，跨格 click 會對旗子格再執行一次完整動作（拔旗/誤挖）；比照數獨全域窗
-    onCellAction(lc.idx);
+    // 雙擊判定（v1.84.0）：350ms 內同格第二次已結算點按、且該格是已開數字格 → 雙擊快開（走既有 chord）；其餘照常單擊
+    var nowU = Date.now(),
+      lt = lastTapRef.current;
+    var isDbl = !!(lt && lt.idx === lc.idx && nowU - lt.t <= 350 && cells && cells[lc.idx] === 'o' && nums && nums[lc.idx] > 0);
+    lastTapRef.current = isDbl ? null : {
+      idx: lc.idx,
+      t: nowU
+    };
+    onCellAction(lc.idx, isDbl);
   }
-  function onCellCancel() {
+  function onCellCancel(e) {
+    delete activePtrRef.current[ptrKey(e)];
+    if (Object.keys(activePtrRef.current).length === 0) multiPtrRef.current = false;
+    lastTapRef.current = null;
     if (lpRef.current) {
       clearTimeout(lpRef.current);
       lpRef.current = null;
@@ -1881,13 +1944,20 @@ function MinesGame() {
       cellTrkRef.current.cancel();
       cellTrkRef.current = null;
     }
-  } // pointercancel：瀏覽器接管手勢（捲動）→ 整下作廢；tracker 只清本次、不污染下次基準
+  } // pointercancel：瀏覽器接管手勢（捲動/縮放）→ 整下作廢且清雙擊計時；tracker 只清本次、不污染下次基準
   function onCellClick(idx) {
     if (supTrk().shouldSuppressClick(Date.now(), idx)) {
       supTrk().clearSuppress();
       return;
     } // pointerup 已做完這一下，click 是尾巴（一次性吞嚥，舊 upGuard 語意）
     onCellAction(idx);
+  }
+  function onCellDblClick(idx) {
+    // 滑鼠雙擊事件（v1.84.0）：已開數字格才快開；剛以點按和弦過的同格不重發（合作模式不重送 reveal、單機/競速本來就冪等）
+    if (!cells || cells[idx] !== 'o' || !nums || nums[idx] <= 0) return;
+    if (dblChordRef.current.lastIdx === idx && Date.now() - dblChordRef.current.lastT <= 450) return; // 兩下點按已結算雙擊快開，dblclick 只是尾巴
+    lastTapRef.current = null;
+    onCellAction(idx, true);
   }
 
   // ---------- 多人（平台模式）：星型拓撲（來賓只連房主、房主轉發全場） ----------
@@ -3823,7 +3893,7 @@ function MinesGame() {
       caption: '懷疑是地雷？切到「插旗」模式點它，或長按格子做記號'
     }, {
       html: '<div class="flex justify-center mb-3"><div class="relative"><div class="grid grid-cols-3 gap-[3px]">' + '<div class="w-11 h-11 flex items-center justify-center text-xl rounded-[4px] border border-orange-900/20" style="background:linear-gradient(145deg,#fdba74,#fb923c)">🚩</div>' + chordCell('<span class="mtut-chord-num" style="color:' + NUM_COLORS[2] + '">2</span>', true) + chordCell('<span class="mtut-chord-num" style="color:' + NUM_COLORS[1] + '">1</span>', true) + chordCell('<span class="mtut-chord-num" style="color:' + NUM_COLORS[1] + '">1</span>', true) + '<div class="w-11 h-11 flex items-center justify-center font-black text-lg rounded-[4px] border border-orange-900/20" style="background:#f8fafc;color:' + NUM_COLORS[1] + '">1</div>' + chordCell('', true) + chordCell('', true) + chordCell('<span class="mtut-chord-num" style="color:' + NUM_COLORS[1] + '">1</span>', true) + chordCell('<span class="mtut-chord-num" style="color:' + NUM_COLORS[2] + '">2</span>', true) + '</div><span class="mtut-finger2 absolute text-3xl pointer-events-none" style="left:63px;top:62px">👆</span></div></div>',
-      caption: '數字旁的旗子數剛好等於數字時，再點數字格，周圍剩下的格子一次挖開'
+      caption: '數字旁的旗子數剛好等於數字時，再點（或雙擊）數字格，周圍剩下的格子一次挖開'
     }, {
       html: '<div class="flex justify-center gap-8 mb-3"><div class="flex flex-col items-center gap-1"><div class="mtut-boom w-14 h-14 flex items-center justify-center text-3xl rounded-[4px] border border-orange-900/20" style="background:#e2e8f0">💣</div><span class="text-xs font-semibold text-slate-400">踩到雷</span></div><div class="flex flex-col items-center gap-1"><div class="w-14 h-14 flex items-center justify-center rounded-[4px] border border-orange-900/20" style="background:#f8fafc"><span class="mtut-trophy text-3xl">🏆</span></div><span class="text-xs font-semibold text-slate-400">全部挖開</span></div></div><div class="mt-3 pt-3 border-t-2 border-slate-200 font-bold text-slate-600 leading-relaxed text-left flex flex-col gap-2"><p>📅 每日一題：每天同一題（9×9），可以回補今年的舊題目，只有今天的會累積連續天數。</p><p>👥 多人競速：同一個盤面各玩各的，最快清完的人贏；踩到雷先扣 ❤️、愛心用完才出局，照當時進度排名。</p></div>',
       caption: '第一下點的格子跟周圍 8 格保證沒有雷；不是雷的格子全挖開就贏；挖到雷先扣一顆 ❤️，愛心用完才結束'
@@ -4208,6 +4278,10 @@ function MinesGame() {
       },
       debug: function debug() {
         return Object.assign({}, dbgRef.current, {
+          dblChord: {
+            count: dblChordRef.current.count,
+            lastIdx: dblChordRef.current.lastIdx
+          },
           mp: {
             on: mpRef.current.on,
             isHost: mpRef.current.isHost,
@@ -4325,6 +4399,9 @@ function MinesGame() {
       }, extra),
       onClick: function onClick() {
         return onCellClick(i);
+      },
+      onDoubleClick: function onDoubleClick() {
+        return onCellDblClick(i);
       },
       onPointerDown: function onPointerDown(e) {
         return onCellDown(i, e);
