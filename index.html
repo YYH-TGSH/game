@@ -2039,6 +2039,8 @@ background: #eff6ff;
 }
 
 /* === 平台殼 css === */
+/* 平台殼樣式（body 背景由 build 依各遊戲 body 規則產生 data-view 版本） */
+
 /* ===== 物理感動畫 token（v1.53.0 規格：Stageshow 紀律——曲線分工、非對稱按壓、重量分級）=====
    全平台共用，三款 CSS 與遊戲內樣式一律引用這些變數，不再各寫各的。 */
 :root {
@@ -2046,8 +2048,8 @@ background: #eff6ff;
   --plat-ease-settle: cubic-bezier(0.25, 0.8, 0.25, 1);
   --plat-ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
   --plat-ease-press-in: cubic-bezier(0.3, 0.7, 0.4, 1);
-  --plat-press-in: 80ms;
-  --plat-press-out: 220ms;
+  --plat-press-in: 120ms; /* v1.78.0 改版第 2 批：按壓回饋統一 120ms ease-out（design_system motion.press），進/出同速 */
+  --plat-press-out: 120ms;
   --plat-stagger: 60ms;
   /* ===== 設計 token（改版第 0 批 v1.76.0，依 Stitch design_system.md；值與現行寫死色逐一相同，行為零變更）===== */
   --plat-ink: #1e293b;
@@ -2109,6 +2111,7 @@ body[data-view="home"] {
   padding: 6px 14px; font-weight: 900; font-size: 14px; color: var(--plat-ink);
   box-shadow: 3px 3px 0 rgba(30,41,59,1); cursor: pointer;
 }
+#plat-back { transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out; }
 #plat-back:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(30,41,59,1); }
 body[data-view="lobby"] {
   overscroll-behavior-y: none;
@@ -2222,7 +2225,8 @@ body.plat-chat-vis .plat-chat-clear { padding-bottom: calc(156px + env(safe-area
   font-weight: 900; font-size: 17px; color: var(--plat-ink); cursor: pointer;
   box-shadow: 2px 2px 0 rgba(30,41,59,1);
 }
-.lob-mode-btn:active { transform: translate(2px,2px); box-shadow: none; }
+.lob-mode-btn { transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out; }
+.lob-mode-btn:active { transform: translate(2px,2px); box-shadow: 0 0 0 rgba(30,41,59,1); }
 
 /* 拉霸機動畫：轉動時抖動＋名字快速翻動，停下時彈一下 */
 @keyframes slotShake { 0% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-2px) rotate(1.5deg); } 100% { transform: translateY(0) rotate(-1.5deg); } }
@@ -2231,7 +2235,7 @@ body.plat-chat-vis .plat-chat-clear { padding-bottom: calc(156px + env(safe-area
 #slot-display.slot-land { animation: slotLand .35s ease-out; }
 
 @keyframes platCountPulse { from { transform: scale(1); } to { transform: scale(1.07); } }
-.lob-tab { flex: 1; padding: 8px 4px; background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: 12px; font-weight: 900; color: var(--plat-on-surface-muted); box-shadow: 3px 3px 0 rgba(30,41,59,1); transition: background-color 150ms ease, color 150ms ease, transform var(--plat-press-out) var(--plat-ease-spring), box-shadow var(--plat-press-out) var(--plat-ease-spring); cursor: pointer; }
+.lob-tab { flex: 1; padding: 8px 4px; background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius); font-weight: 900; color: var(--plat-on-surface-muted); box-shadow: 3px 3px 0 rgba(30,41,59,1); transition: background-color 150ms ease, color 150ms ease, transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out; cursor: pointer; }
 .lob-tab:active { transform: translate(2px,2px); box-shadow: none; }
 .lob-tab-on { background: var(--plat-ink); color: var(--plat-paper-elevated); }
 @keyframes podIn { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -2253,25 +2257,25 @@ body.plat-room-on[data-view="mines"] {
    用 :where() 壓低特異度：已有 Tailwind transition/active 效果的按鈕以自身樣式為準（同特異度時其樣式表較晚載入勝出），
    本規則只補齊沒寫按壓效果的按鈕；transform 不撐版面，盤面格子按鈕也適用 */
 :where(button) { -webkit-tap-highlight-color: transparent; }
-:where(button):not(:disabled) { transition: transform var(--plat-press-out) var(--plat-ease-spring), filter var(--plat-press-out) var(--plat-ease-spring), box-shadow var(--plat-press-out) var(--plat-ease-spring), background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
-:where(button):not(:disabled):active { transform: translateY(2px) scale(0.97); filter: brightness(0.95); transition-duration: var(--plat-press-in); transition-timing-function: var(--plat-ease-press-in); }
+:where(button):not(:disabled) { transition: transform var(--plat-press-ms) ease-out, filter var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
+:where(button):not(:disabled):active { transform: translateY(2px) scale(0.97); filter: brightness(0.95); transition-duration: var(--plat-press-ms); transition-timing-function: ease-out; }
 @media (prefers-reduced-motion: reduce) { :where(button):not(:disabled) { transition: none; } }
 
 /* 硬陰影主力鈕（.plat-btn-hard）：位移與影子同步壓縮——按下時影子隨位移一起縮到 0（禁止瞬跳 none），
    放開以 spring 曲線回程。靜止外觀（影子距離/顏色）由各鈕原有 class 決定，本 class 只管動畫過程。
    --ph-press 為按壓位移量（大鈕可 inline 調大）。 */
-.plat-btn-hard { --ph-press: 2px; transition: transform var(--plat-press-out) var(--plat-ease-spring), box-shadow var(--plat-press-out) var(--plat-ease-spring), background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
-.plat-btn-hard:not(:disabled):active { transform: translate(var(--ph-press), var(--ph-press)); box-shadow: 0 0 0 rgba(30,41,59,1) !important; transition-duration: var(--plat-press-in) !important; transition-timing-function: var(--plat-ease-press-in) !important; }
+.plat-btn-hard { --ph-press: 2px; transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
+.plat-btn-hard:not(:disabled):active { transform: translate(var(--ph-press), var(--ph-press)); box-shadow: 0 0 0 rgba(30,41,59,1) !important; transition-duration: var(--plat-press-ms) !important; transition-timing-function: ease-out !important; }
 .plat-btn-hard-1 { --ph-sh: 1px; --ph-press: 1px; }
 .plat-btn-hard-2 { --ph-sh: 2px; }
 .plat-btn-hard-3 { --ph-sh: 3px; }
 .plat-btn-hard-6 { --ph-sh: 6px; --ph-press: 3px; }
 /* PlatBar 鈕（v1.54.0，C 批）：PlatBar 以 inline style 切換選取底色——補 background-color/color 150ms 滑動（原只有全域 transform/shadow 過渡、底色硬切）。
    specificity 高於全域 :where(button)，故把按壓的 transform/box-shadow 過渡一併列回來，不可只寫顏色兩項。 */
-#plat-bar button { transition: transform var(--plat-press-out) var(--plat-ease-spring), box-shadow var(--plat-press-out) var(--plat-ease-spring), background-color 150ms ease, color 150ms ease; }
+#plat-bar button { transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease; }
 /* 選取態填色（.plat-seg）：模式/段位切換鈕的已選填色與文字色 150ms 滑入滑出，不硬切 */
 .plat-seg { transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
-@media (hover: hover) { .plat-btn-hard:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--ph-sh, 4px) + 1px) calc(var(--ph-sh, 4px) + 1px) 0 rgba(30,41,59,1) !important; transition-duration: 150ms; transition-timing-function: var(--plat-ease-travel); } }
+@media (hover: hover) { .plat-btn-hard:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--ph-sh, 4px) + 1px) calc(var(--ph-sh, 4px) + 1px) 0 rgba(30,41,59,1) !important; transition-duration: var(--plat-press-ms); transition-timing-function: ease-out; } }
 @media (prefers-reduced-motion: reduce) { .plat-btn-hard { transition: none !important; } }
 
 /* 進度條同步（.plat-pbar）：width 以 travel 曲線 400ms 移動，與 PlatCount 滾字同窗啟動同向同幅 */
@@ -2427,6 +2431,22 @@ body.plat-room-on[data-view="mines"] {
 }
 @media (prefers-reduced-motion: reduce) { .home-card, .home-banner { transition: none !important; } }
 
+/* ===== 改版第 2 批 v1.78.0：統一框架換裝（PlatHome/PlatTopCard/PlatBar/PlatSetup/PlatTutorial/PlatLeaveMenu/月曆/拉霸）=====
+   依 design_system.md＋_3/_4：卡片/按鈕水平不旋轉（僅 logo 字磚微傾）、硬邊框＋硬陰影（2/4/8px 三級）、
+   框架圖示 inline SVG（.plat-ic，currentColor、1em）、按壓位移＋陰影收縮統一 120ms ease-out（--plat-press-ms）。 */
+.plat-ic { width: 1em; height: 1em; display: inline-block; vertical-align: -0.12em; flex-shrink: 0; }
+#slot-display .plat-ic { width: 1.15em; height: 1.15em; vertical-align: -0.18em; }
+#slot-spin .plat-ic { margin-right: 2px; }
+/* 框架按鈕（data 屬性錨點，不改 id/事件）：按壓過渡一律 120ms，即使未掛 .plat-btn-hard 的段位/日格也一致 */
+[data-ph], [data-ptc], [data-pb], [data-pr], [data-pse], [data-pse-opt], [data-pse-gopt], [data-ptu], [data-plm], [data-pcal] {
+  /* !important：壓過 Tailwind transition-all 的 150ms（同特異度時 CDN 樣式表較晚載入會勝出），按壓一律 120ms */
+  transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ph], [data-ptc], [data-pb], [data-pr], [data-pse], [data-pse-opt], [data-pse-gopt], [data-ptu], [data-plm], [data-pcal],
+  #plat-back, .lob-mode-btn, .lob-tab { transition: none !important; }
+}
+
 /* v1.77.1 手機首頁一屏不滾動：壓縮字磚/pill/四卡/banner/頁尾，桌面不動 */
 @media (max-width: 719px) {
   .home-wrap { padding: 8px; height: 100dvh; box-sizing: border-box; }
@@ -2510,7 +2530,7 @@ body.plat-room-on[data-view="mines"] {
           </button>
         </div>
       </div>
-      <div class="home-footer">Copyright © 2026 葉大帥. All rights reserved.（三磚益智 <span id="plat-ver">v1.77.1</span>）</div>
+      <div class="home-footer">Copyright © 2026 葉大帥. All rights reserved.（三磚益智 <span id="plat-ver">v1.78.0</span>）</div>
     </div>
   </div>
 
@@ -2541,19 +2561,19 @@ body.plat-room-on[data-view="mines"] {
             <input id="lob-code" maxlength="4" inputmode="numeric" placeholder="0000" class="w-full mt-1 mb-3 px-3 py-2 border-[3px] border-slate-800 rounded-lg font-black text-2xl text-center tracking-[0.5em]">
           </div>
           <label class="font-black text-slate-700 text-sm">你的暱稱（拉霸機選一個，或自己輸入）</label>
-          <div id="slot-display">🎰</div>
+          <div id="slot-display"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="14" height="15" rx="2"/><path d="M6.5 10h7M6.5 14.5h7M17 10l4-4M21 6v4"/><circle cx="21" cy="4.5" r="1.3"/></svg></div>
           <div class="flex gap-2 mb-3">
-            <button id="slot-spin" class="plat-btn-hard flex-1 py-2.5 bg-[#60a5fa] border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">🎰 拉霸</button>
+            <button id="slot-spin" class="plat-btn-hard flex-1 py-2.5 bg-[#60a5fa] border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="14" height="15" rx="2"/><path d="M6.5 10h7M6.5 14.5h7M17 10l4-4M21 6v4"/><circle cx="21" cy="4.5" r="1.3"/></svg> 拉霸</button>
             <input id="lob-name" maxlength="12" placeholder="或自己輸入暱稱" class="flex-1 min-w-0 px-3 py-2 border-[3px] border-slate-800 rounded-lg font-bold text-lg">
           </div>
           <label class="font-black text-slate-700 text-sm">代表色（摩天輪決定）</label>
           <div class="text-xs font-bold text-slate-400 mt-0.5">按確認進房時，沒轉過會跟暱稱一樣自動用摩天輪決定</div>
           <div class="flex items-center gap-2 mt-1 mb-2">
             <span id="lob-color-dot" class="w-9 h-9 rounded-full border-[3px] border-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)] inline-block shrink-0"></span>
-            <button id="lob-color-spin" class="plat-btn-hard flex-1 py-2 bg-[#60a5fa] border-[3px] border-slate-800 rounded-xl font-black text-base text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">🎡 摩天輪選色</button>
+            <button id="lob-color-spin" class="plat-btn-hard flex-1 py-2 bg-[#60a5fa] border-[3px] border-slate-800 rounded-xl font-black text-base text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="1.2"/><path d="M12 3v14M5 10h14M7 5l10 10M17 5L7 15M8.5 21L12 14l3.5 7M5 21h14"/></svg> 摩天輪選色</button>
           </div>
           <div id="lob-wheel-wrap"></div>
-          <button id="lob-confirm" class="plat-btn-hard w-full py-3.5 bg-emerald-400 border-4 border-slate-800 rounded-xl font-black text-xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)]">✅ 確認，進房間</button>
+          <button id="lob-confirm" class="plat-btn-hard w-full py-3.5 bg-emerald-400 border-4 border-slate-800 rounded-xl font-black text-xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)]"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/></svg> 確認，進房間</button>
           <button id="lob-back" class="w-full mt-3 font-bold text-slate-400 underline">← 返回</button>
           <div id="lob-msg" class="mt-3 text-sm font-bold text-rose-500 min-h-[20px]"></div>
         </div>
@@ -28039,7 +28059,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
   var RealPeer = window.Peer;
   window.__RealPeer = RealPeer;
   window.__PLAT_PLATFORM = true;
-  var PLAT_VERSION = '1.77.1';
+  var PLAT_VERSION = '1.78.0';
   window.PLAT_START_WAIT_MS = 60000; // 開始按鈕門檻（兩款共用單一來源）：全員準備，或等待室開滿此毫秒數（防掛機卡房）房主才能開始；測試可調
   // 連線設定：v1.7.1 回滾 v1.6.1 的 OpenRelay TURN——該組公開帳密已失效，死中繼反而讓交涉整體卡死（使用者實測：加了之後連原本能連的都連不上）。
   // 回到 PeerJS 預設（v1.6.0 以前的做法）：同區網/友善 NAT 直連。跨網路穿透需要有在運作的中繼服務（需註冊），使用者 2026-10-18 決定不註冊任何服務，此路暫擱置。
@@ -30264,6 +30284,60 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     pbRender();
   }
   function pbEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); } // 名稱/標籤進 innerHTML 前一律跳脫（原為直通，改造客戶端送 HTML 名稱可注入標記）
+  // v1.78.0 框架圖示（改版第 2 批，依 design_system.md：inline SVG、2.5px 圓頭描邊、不用系統 emoji 當導航圖示）。
+  // currentColor 跟隨按鈕文字色、尺寸 1em（.plat-ic 在 shell.css）；聊天 emoji 面板與棋盤 💡🚩💣 不走這裡、保留原樣。
+  var PLAT_ICONS = {
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2A2.6 2.6 0 1 1 12 12.4V14"/><circle cx="12" cy="17.2" r="0.7" fill="currentColor" stroke="none"/>',
+    home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+    flame: '<path d="M12 3c.8 2.8-2.2 4.2-2.2 7a2.2 2.2 0 0 0 4.4 0c0-1-.5-1.8-1-2.6 2 1.2 3.3 3.2 3.3 5.6a4.5 4.5 0 0 1-9 0C7.5 8.5 11 6.5 12 3z"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+    video: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 10.5 21 7v10l-6-3.5"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    micOff: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16"/>',
+    speaker: '<path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+    speakerOff: '<path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+    hash: '<path d="M9 4 7 20M17 4l-2 16M4 9h17M3 15h17"/>',
+    pointer: '<path d="M9 11V5a1.8 1.8 0 0 1 3.6 0v5l4.8 1.2c1 .3 1.6 1.2 1.4 2.3l-.7 4A4 4 0 0 1 14.2 21H12a5 5 0 0 1-4-2L4.6 14a1.8 1.8 0 0 1 2.8-2.2L9 13.5z"/>',
+    pen: '<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/>',
+    eraser: '<path d="M7 20h13M5 15l8.5-8.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L13 19H8z"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+    chevUp: '<path d="M5 15l7-7 7 7"/>',
+    chevDown: '<path d="M5 9l7 7 7-7"/>',
+    book: '<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14"/>',
+    door: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M3 21h18"/><circle cx="15" cy="12" r="0.8" fill="currentColor" stroke="none"/>',
+    flag: '<path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+    slot: '<rect x="3" y="5" width="14" height="15" rx="2"/><path d="M6.5 10h7M6.5 14.5h7M17 10l4-4M21 6v4"/><circle cx="21" cy="4.5" r="1.3"/>',
+    play: '<path d="M7 5l12 7-12 7z"/>',
+    maximize: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    puzzle: '<path d="M9 4h4v3a2 2 0 1 0 4 0h3v4h-3a2 2 0 1 0 0 4h3v5H9v-3a2 2 0 1 0-4 0H4v-4h3a2 2 0 1 0 0-4H4V4h5z"/>',
+    rocket: '<path d="M12 3c3 2 4.5 5.5 4.5 9l-4.5 4.5L7.5 12C7.5 8.5 9 5 12 3z"/><circle cx="12" cy="9" r="1.8"/><path d="M7.5 12 4 13l1.5 3.5M16.5 12 20 13l-1.5 3.5M10 18c.5 1.5 1.5 2.5 2 3 .5-.5 1.5-1.5 2-3"/>',
+    swords: '<path d="M5 4l11 11M19 4L8 15M5 4h4M5 4v4M19 4h-4M19 4v4M14 14l5 5M10 14l-5 5"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/>',
+    refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/>',
+    bridge: '<path d="M3 17c3-4.5 15-4.5 18 0M3 21h18M6 15v6M12 13.5V21M18 15v6"/>',
+    sprout: '<path d="M12 21v-8M12 13c0-3.5-2.5-6-7-6 0 4.5 2.5 7 7 6zM12 11c0-3.5 2.5-6 7-6 0 4.5-2.5 7-7 6z"/>',
+    warn: '<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.3" r="0.7" fill="currentColor" stroke="none"/>',
+    x: '<path d="M5 5l14 14M19 5L5 19"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16.5 14.7c2.3.3 4 2 4.5 5.3"/>',
+    ferris: '<circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="1.2"/><path d="M12 3v14M5 10h14M7 5l10 10M17 5L7 15M8.5 21L12 14l3.5 7M5 21h14"/>'
+  };
+  function platIcon(name) { return '<svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (PLAT_ICONS[name] || '') + '</svg>'; }
+  // 遊戲傳入的框架文案若帶已知 emoji 前綴（標題/離開選單/模式圖示），在殼渲染時換成 SVG——遊戲邏輯與文案本身不動。
+  // 只換表內圖示；棋盤語意 emoji（💡🚩💣⛏️ 等）不在表內、原樣保留。
+  var PLAT_ICON_EMOJI = { '👤': 'user', '📅': 'calendar', '❓': 'help', '🏠': 'home', '🔥': 'flame', '💬': 'chat', '🎥': 'video', '📹': 'video', '🎤': 'mic', '🔇': 'micOff', '🔊': 'speaker', '🔈': 'speakerOff', '🔍': 'search', '🔢': 'hash', '👆': 'pointer', '🖌️': 'pen', '🖋️': 'pen', '✏️': 'pen', '🧽': 'eraser', '🚮': 'trash', '⏱️': 'clock', '⏱': 'clock', '🔼': 'chevUp', '🔽': 'chevDown', '📜': 'book', '🚪': 'door', '🔌': 'door', '🏁': 'flag', '⏹️': 'stop', '⚙️': 'gear', '🎰': 'slot', '🎮': 'play', '🔲': 'maximize', '🧩': 'puzzle', '🚀': 'rocket', '⚔️': 'swords', '⚔': 'swords', '🤝': 'users', '🌐': 'globe', '👁️': 'eye', '👁': 'eye', '✅': 'check', '🔄': 'refresh', '🔁': 'refresh', '🌉': 'bridge', '🌱': 'sprout', '⚠️': 'warn', '⚠': 'warn', '✖️': 'x', '✖': 'x', '🎡': 'ferris', '▶': 'play', '⚙': 'gear', '✏': 'pen' };
+  function platIconify(text) {
+    var h = pbEsc(text);
+    Object.keys(PLAT_ICON_EMOJI).forEach(function (e) { if (h.indexOf(e) >= 0) h = h.split(e).join(platIcon(PLAT_ICON_EMOJI[e])); });
+    return h;
+  }
   function pbRender() {
     if (!PB.el || !PB.state || !PB.cfg) return;
     var st = PB.state, ac = PB.cfg.accent || '#ffcc00';
@@ -30271,15 +30345,15 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var ds = dock && dock.isActive() ? dock.getState() : null;
     var drawIdx = st.modes.length - 1;
     var h = '';
-    h += '<div class="bg-[#fffdfa]/95 backdrop-blur-md border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-nowrap items-center justify-between gap-x-2 gap-y-1 py-1 px-3 md:px-6 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]" style="width:100%">';
+    h += '<div class="bg-[#fffdfa] border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-nowrap items-center justify-between gap-x-2 gap-y-1 py-1 px-3 md:px-6" style="width:100%">'; // v1.78.0：實色紙面＋硬邊框（去 backdrop-blur/柔影，design_system 明禁 glassmorphism）
     // 縮放組
     h += '<div class="flex items-center gap-1.5 md:gap-3 bg-slate-100 p-1 rounded-xl border-2 border-slate-300 relative">';
-    h += '<button data-pb="zoom-toggle" title="縮放（點開/收合）" class="w-11 h-11 md:w-14 md:h-14 bg-white border-[3px] border-slate-800 rounded-lg shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none flex items-center justify-center text-base md:text-lg font-black transition-all" style="--pba:' + ac + '">' + (st.zoomLabel && st.zoomLabel !== '🔍' ? '<span class="text-xs md:text-sm">' + pbEsc(st.zoomLabel) + '</span>' : '🔍') + '</button>';
+    h += '<button data-pb="zoom-toggle" title="縮放（點開/收合）" class="plat-btn-hard plat-btn-hard-2 w-11 h-11 md:w-14 md:h-14 bg-white border-[3px] border-slate-800 rounded-lg shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none flex items-center justify-center text-base md:text-lg font-black transition-all" style="--pba:' + ac + '">' + (st.zoomLabel && st.zoomLabel !== '🔍' ? '<span class="text-xs md:text-sm">' + pbEsc(st.zoomLabel) + '</span>' : platIcon('search')) + '</button>';
     if (PB.zoomOpen || pbDying('zoom')) {
-      h += '<div data-pbmenu="zoom" style="transform-origin:0% 100%" class="absolute bottom-full mb-3 left-0 flex flex-col gap-2 bg-white border-[3px] border-slate-800 p-2 rounded-2xl shadow-[6px_6px_0px_rgba(30,41,59,0.25)] z-50 ' + (PB.zoomOpen ? 'plat-pop-in' : 'plat-pop-out') + '">';
-      h += '<button data-pb="zoom-in" title="放大" class="w-12 h-12 bg-white border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-xl font-black shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none transition-all">＋</button>';
-      h += '<button data-pb="zoom-out" title="縮小" class="w-12 h-12 bg-white border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-xl font-black shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none transition-all">－</button>';
-      h += '<button data-pb="zoom-cycle" title="循環切換縮放模式（自動適應）" class="w-12 h-12 bg-slate-800 border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-sm font-black text-white shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none transition-all">' + pbEsc(st.zoomGlyph || '🔲') + '</button>';
+      h += '<div data-pbmenu="zoom" style="transform-origin:0% 100%" class="absolute bottom-full mb-3 left-0 flex flex-col gap-2 bg-white border-[3px] border-slate-800 p-2 rounded-2xl shadow-[4px_4px_0px_rgba(30,41,59,1)] z-50 ' + (PB.zoomOpen ? 'plat-pop-in' : 'plat-pop-out') + '">';
+      h += '<button data-pb="zoom-in" title="放大" class="plat-btn-hard plat-btn-hard-2 w-12 h-12 bg-white border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-xl font-black shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none transition-all">＋</button>';
+      h += '<button data-pb="zoom-out" title="縮小" class="plat-btn-hard plat-btn-hard-2 w-12 h-12 bg-white border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-xl font-black shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none transition-all">－</button>';
+      h += '<button data-pb="zoom-cycle" title="循環切換縮放模式（自動適應）" class="plat-btn-hard plat-btn-hard-2 w-12 h-12 bg-slate-800 border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-sm font-black text-white shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none transition-all">' + (st.zoomGlyph && st.zoomGlyph !== '🔲' ? pbEsc(st.zoomGlyph) : platIcon('maximize')) + '</button>';
       h += '</div>';
     }
     h += '</div>';
@@ -30287,21 +30361,21 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     if (st.showInput) {
       var numOn = st.inputMode !== 'cell';
       h += '<div data-pbseg="input" class="plat-seg flex items-center bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner">';
-      h += '<button data-pb="input-num" class="px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all ' + (numOn ? 'shadow-md seg-on' : 'text-slate-400 hover:text-white') + '"' + (numOn ? ' style="background:' + ac + ';color:#0f172a"' : '') + '><span class="text-lg md:text-xl leading-none">🔢</span><span class="hidden sm:inline">數字先行</span></button>';
-      h += '<button data-pb="input-cell" class="px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all ' + (!numOn ? 'shadow-md seg-on' : 'text-slate-400 hover:text-white') + '"' + (!numOn ? ' style="background:#38bdf8;color:#0f172a"' : '') + '><span class="sm:hidden text-lg leading-none">👆</span><span class="hidden sm:inline">👆 格子先行</span></button>';
+      h += '<button data-pb="input-num" class="px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all ' + (numOn ? 'shadow-md seg-on' : 'text-slate-400 hover:text-white') + '"' + (numOn ? ' style="background:' + ac + ';color:#0f172a"' : '') + '><span class="text-lg md:text-xl leading-none">'+platIcon('hash')+'</span><span class="hidden sm:inline">數字先行</span></button>';
+      h += '<button data-pb="input-cell" class="px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all ' + (!numOn ? 'shadow-md seg-on' : 'text-slate-400 hover:text-white') + '"' + (!numOn ? ' style="background:#38bdf8;color:#0f172a"' : '') + '><span class="sm:hidden text-lg leading-none">'+platIcon('pointer')+'</span><span class="hidden sm:inline">'+platIcon('pointer')+' 格子先行</span></button>';
       h += '</div>';
     }
     // 模式組
     var md = st.modes[st.mode] || st.modes[0];
     var modeBg = (st.mode === drawIdx && st.modes.length > 2) ? '#34d399' : ac;
     h += '<div class="flex items-center gap-1 md:gap-2 bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner relative">';
-    h += '<button data-pb="mode-press" title="' + pbEsc(st.modeTitle || '切換模式') + '" class="px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all shadow-md" style="background:' + modeBg + ';color:#0f172a"><span>' + pbEsc(md.icon) + '</span><span class="hidden sm:inline">' + pbEsc(md.label) + '</span><span style="font-size:10px;opacity:.6">▾</span></button>';
+    h += '<button data-pb="mode-press" title="' + pbEsc(st.modeTitle || '切換模式') + '" class="px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all shadow-md" style="background:' + modeBg + ';color:#0f172a"><span>' + platIconify(md.icon) + '</span><span class="hidden sm:inline">' + pbEsc(md.label) + '</span><span style="font-size:10px;opacity:.6">▾</span></button>';
     if (st.showDraw && (PB.drawOpen || pbDying('draw'))) {
       var penOn = st.drawTool !== 'eraser';
-      h += '<div data-pbmenu="draw" style="transform-origin:100% 100%" class="absolute bottom-full mb-6 right-0 flex flex-col gap-3 bg-white border-[3px] border-slate-800 p-2.5 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,0.2)] z-50 ' + (PB.drawOpen ? 'plat-pop-in' : 'plat-pop-out') + '">';
-      h += '<button data-pb="draw-pen" title="畫筆模式" class="w-12 h-12 border-[3px] rounded-xl flex items-center justify-center transition-all shadow-[2px_2px_0px_#1e293b] active:shadow-none active:translate-y-[2px] ' + (penOn ? 'bg-emerald-100 border-emerald-600' : 'bg-white border-slate-800 hover:bg-slate-50') + '"' + (penOn ? ' style="transform:scale(1.1)"' : '') + '>🖌️</button>';
-      h += '<button data-pb="draw-eraser" title="橡皮擦 (雙擊清除自己所有塗鴉)" class="w-12 h-12 border-[3px] rounded-xl flex items-center justify-center transition-all shadow-[2px_2px_0px_#1e293b] active:shadow-none active:translate-y-[2px] ' + (!penOn ? 'bg-orange-100 border-orange-600' : 'bg-white border-slate-800 hover:bg-slate-50') + '"' + (!penOn ? ' style="transform:scale(1.1)"' : '') + '>🧽</button>';
-      if (st.showHostClear) h += '<button data-pb="draw-clear" title="房主：清除全場塗鴉" class="w-12 h-12 bg-rose-50 border-[3px] border-rose-800 text-rose-800 rounded-xl flex items-center justify-center hover:bg-rose-100 shadow-[2px_2px_0px_#1e293b] active:shadow-none active:translate-y-[2px]">🚮</button>';
+      h += '<div data-pbmenu="draw" style="transform-origin:100% 100%" class="absolute bottom-full mb-6 right-0 flex flex-col gap-3 bg-white border-[3px] border-slate-800 p-2.5 rounded-2xl shadow-[4px_4px_0px_rgba(30,41,59,1)] z-50 ' + (PB.drawOpen ? 'plat-pop-in' : 'plat-pop-out') + '">';
+      h += '<button data-pb="draw-pen" title="畫筆模式" class="plat-btn-hard plat-btn-hard-2 w-12 h-12 border-[3px] rounded-xl flex items-center justify-center transition-all shadow-[2px_2px_0px_#1e293b] active:shadow-none active:translate-y-[2px] ' + (penOn ? 'bg-emerald-100 border-emerald-600' : 'bg-white border-slate-800 hover:bg-slate-50') + '"' + (penOn ? ' style="transform:scale(1.1)"' : '') + '>' + platIcon('pen') + '</button>';
+      h += '<button data-pb="draw-eraser" title="橡皮擦 (雙擊清除自己所有塗鴉)" class="plat-btn-hard plat-btn-hard-2 w-12 h-12 border-[3px] rounded-xl flex items-center justify-center transition-all shadow-[2px_2px_0px_#1e293b] active:shadow-none active:translate-y-[2px] ' + (!penOn ? 'bg-orange-100 border-orange-600' : 'bg-white border-slate-800 hover:bg-slate-50') + '"' + (!penOn ? ' style="transform:scale(1.1)"' : '') + '>' + platIcon('eraser') + '</button>';
+      if (st.showHostClear) h += '<button data-pb="draw-clear" title="房主：清除全場塗鴉" class="plat-btn-hard plat-btn-hard-2 w-12 h-12 bg-rose-50 border-[3px] border-rose-800 text-rose-800 rounded-xl flex items-center justify-center hover:bg-rose-100 shadow-[2px_2px_0px_#1e293b] active:shadow-none active:translate-y-[2px]">'+platIcon('trash')+'</button>';
       h += '</div>';
     }
     h += '</div>';
@@ -30311,16 +30385,16 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       if (!ds.videoOn && ds.remoteCount === 0) PB.dockOpen = false;
       var dbtn = 'position:relative;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;font-size:17px;line-height:1;background:transparent;border:none;cursor:pointer';
       var hasVidCtl = ds.videoOn || ds.remoteCount > 0;
-      var popBtn = 'w-12 h-12 border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-xl shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none transition-all bg-white';
+      var popBtn = 'plat-btn-hard plat-btn-hard-2 w-12 h-12 border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-xl shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none transition-all bg-white';
       h += '<div class="flex items-center gap-0.5 md:gap-1 bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner relative">';
-      h += '<button data-pb="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac : '') + '">💬' + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + ds.unread + '</span>' : '') + '</button>';
-      h += '<button data-pb="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac : '') + '">' + (ds.videoOn ? '📹' : '🎥') + (hasVidCtl ? '<span style="font-size:9px;opacity:.75;margin-left:1px">▴</span>' : '') + '</button>';
+      h += '<button data-pb="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + ds.unread + '</span>' : '') + '</button>';
+      h += '<button data-pb="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac : '') + '">' + platIcon('video') + (hasVidCtl ? '<span style="font-size:9px;opacity:.75;margin-left:1px">▴</span>' : '') + '</button>';
       if (hasVidCtl && (PB.dockOpen || pbDying('dock'))) {
-        h += '<div data-pbmenu="dock" style="transform-origin:100% 100%" class="absolute bottom-full mb-3 right-0 flex flex-col gap-2 bg-white border-[3px] border-slate-800 p-2 rounded-2xl shadow-[6px_6px_0px_rgba(30,41,59,0.25)] z-50 ' + (PB.dockOpen ? 'plat-pop-in' : 'plat-pop-out') + '">';
-        if (ds.videoOn) h += '<button data-pb="dock-mic" title="麥克風" class="' + popBtn + '"' + (!ds.micMuted ? ' style="background:' + ac + '"' : '') + '>' + (ds.micMuted ? '🔇' : '🎤') + '</button>';
-        h += '<button data-pb="dock-speaker" title="喇叭" class="' + popBtn + '"' + (ds.speakerOn ? ' style="background:' + ac + '"' : '') + '>' + (ds.speakerOn ? '🔊' : '🔈') + '</button>';
-        if (ds.videoOn) h += '<button data-pb="dock-stop" title="關閉視訊" class="w-12 h-12 bg-rose-50 border-[3px] border-rose-800 rounded-xl flex items-center justify-center shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none transition-all"><span style="font-size:19px">📹</span><span style="font-size:10px;vertical-align:top;color:#9f1239;font-weight:900">✕</span></button>';
-        else h += '<button data-pb="dock-start" title="開啟視訊" class="' + popBtn + '">🎥</button>';
+        h += '<div data-pbmenu="dock" style="transform-origin:100% 100%" class="absolute bottom-full mb-3 right-0 flex flex-col gap-2 bg-white border-[3px] border-slate-800 p-2 rounded-2xl shadow-[4px_4px_0px_rgba(30,41,59,1)] z-50 ' + (PB.dockOpen ? 'plat-pop-in' : 'plat-pop-out') + '">';
+        if (ds.videoOn) h += '<button data-pb="dock-mic" title="麥克風" class="' + popBtn + '"' + (!ds.micMuted ? ' style="background:' + ac + '"' : '') + '>' + platIcon(ds.micMuted ? 'micOff' : 'mic') + '</button>';
+        h += '<button data-pb="dock-speaker" title="喇叭" class="' + popBtn + '"' + (ds.speakerOn ? ' style="background:' + ac + '"' : '') + '>' + platIcon(ds.speakerOn ? 'speaker' : 'speakerOff') + '</button>';
+        if (ds.videoOn) h += '<button data-pb="dock-stop" title="關閉視訊" class="plat-btn-hard plat-btn-hard-2 w-12 h-12 bg-rose-50 border-[3px] border-rose-800 rounded-xl flex items-center justify-center shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none transition-all"><span style="font-size:19px">'+platIcon('video')+'</span><span style="font-size:10px;vertical-align:top;color:#9f1239;font-weight:900">✕</span></button>';
+        else h += '<button data-pb="dock-start" title="開啟視訊" class="' + popBtn + '">' + platIcon('video') + '</button>';
         h += '</div>';
       }
       h += '</div>';
@@ -30424,13 +30498,13 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     if (!PLM.el) return;
     var cfg = PLM.cfg;
     if (!cfg) { PLM.el.style.display = 'none'; PLM.el.innerHTML = ''; return; }
-    var h = '<div class="bg-white border-4 border-slate-800 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,1)] p-6 w-full max-w-xs text-center animate-popIn" data-plm-card="1">';
+    var h = '<div class="bg-white border-4 border-slate-800 rounded-2xl shadow-[8px_8px_0px_rgba(30,41,59,1)] p-6 w-full max-w-xs text-center animate-popIn" data-plm-card="1">'; // v1.78.0：主卡硬陰影 8px（--plat-shadow-lg 同值）
     h += '<div class="font-black text-xl text-slate-800 mb-4">' + pbEsc(cfg.title || '要離開對局嗎？') + '</div>';
     (cfg.buttons || []).forEach(function (b) {
       var cls = b.kind === 'danger' ? 'bg-rose-500 text-white' : 'bg-white text-slate-800';
-      h += '<button data-plm="' + pbEsc(b.id) + '" class="plat-btn-hard plat-btn-hard-3 w-full py-3 mb-2 ' + cls + ' border-[3px] border-slate-800 rounded-xl font-black shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + pbEsc(b.label) + '</button>';
+      h += '<button data-plm="' + pbEsc(b.id) + '" class="plat-btn-hard plat-btn-hard-3 w-full py-3 mb-2 ' + cls + ' border-[3px] border-slate-800 rounded-xl font-black shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify(b.label) + '</button>';
     });
-    h += '<button data-plm="cancel" class="w-full py-2 text-slate-400 font-bold hover:text-slate-700">取消</button></div>';
+    h += '<button data-plm="cancel" class="plat-btn-hard plat-btn-hard-2 w-full py-2 text-slate-400 font-bold hover:text-slate-700">取消</button></div>';
     PLM.el.innerHTML = h;
     PLM.el.style.display = 'flex';
   }
@@ -30448,7 +30522,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       if (!PLM.el) {
         PLM.el = document.createElement('div');
         PLM.el.id = 'plat-leave-menu';
-        PLM.el.className = 'fixed inset-0 flex items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4';
+        PLM.el.className = 'fixed inset-0 flex items-center justify-center bg-slate-900/60 p-4';
         PLM.el.style.zIndex = '95'; PLM.el.style.display = 'none';
         PLM.el.setAttribute('data-plm-root', '1');
         PLM.el.addEventListener('click', plmClick);
@@ -30471,15 +30545,15 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     if (!cfg) { PTU.el.style.display = 'none'; PTU.el.innerHTML = ''; PTU.cache = {}; return; }
     var steps = cfg.steps || [], i = Math.min(PTU.step, steps.length - 1), st = steps[i] || { html: '', caption: '' };
     var ac = cfg.accent || '#ffcc00';
-    var h = '<div class="bg-[#fffaf0] border-4 border-slate-800 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,1)] max-w-lg w-full max-h-[92vh] overflow-y-auto p-6 relative" data-ptu-card="1">';
+    var h = '<div class="bg-[#fffaf0] border-4 border-slate-800 rounded-2xl shadow-[8px_8px_0px_rgba(30,41,59,1)] max-w-lg w-full max-h-[92vh] overflow-y-auto p-6 relative" data-ptu-card="1">';
     h += '<button data-ptu="close" class="plat-btn-hard plat-btn-hard-2 absolute top-3 right-3 w-9 h-9 bg-white border-[3px] border-slate-800 rounded-full font-black shadow-[2px_2px_0px_rgba(30,41,59,1)] z-10">✕</button>';
-    h += '<h3 class="text-2xl font-black text-slate-800 inline-block pb-1 mb-5" style="border-bottom:4px solid ' + ac + '">' + pbEsc(cfg.title || '❓ 玩法教學') + '</h3>';
+    h += '<h3 class="text-2xl font-black text-slate-800 inline-block pb-1 mb-5" style="border-bottom:4px solid ' + ac + '">' + platIconify(cfg.title || '❓ 玩法教學') + '</h3>';
     h += '<div class="h-[400px] flex flex-col justify-center bg-white border-[3px] border-slate-800 rounded-xl p-4 mb-4 shadow-[4px_4px_0px_rgba(30,41,59,1)]" data-ptu-step="' + i + '"><div class="flex flex-col items-center justify-center mb-3" data-ptu-content="1"></div><p class="text-center font-bold text-slate-700" data-ptu-cap="1">' + pbEsc(st.caption || '') + '</p></div>';
     h += '<div class="flex justify-center gap-2 mb-5">' + steps.map(function (_, di) { return '<div class="w-2.5 h-2.5 rounded-full border-2 border-slate-800" style="background:' + (di === i ? ac : '#ffffff') + '"></div>'; }).join('') + '</div>';
     h += '<div class="flex gap-3">';
     h += i > 0 ? '<button data-ptu="prev" class="plat-btn-hard flex-1 py-2.5 border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)] bg-white text-slate-800">上一步</button>' : '<div class="flex-1"></div>';
     h += '<button data-ptu="close" class="plat-btn-hard flex-1 py-2.5 border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)] bg-white text-slate-400">跳過</button>';
-    h += i < steps.length - 1 ? '<button data-ptu="next" class="plat-btn-hard flex-1 py-2.5 border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)] text-slate-900" style="background:' + ac + '">下一步</button>' : '<button data-ptu="done" class="plat-btn-hard flex-1 py-2.5 border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)] bg-emerald-400 text-slate-900">開始遊戲 🎮</button>';
+    h += i < steps.length - 1 ? '<button data-ptu="next" class="plat-btn-hard flex-1 py-2.5 border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)] text-slate-900" style="background:' + ac + '">下一步</button>' : '<button data-ptu="done" class="plat-btn-hard flex-1 py-2.5 border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)] bg-emerald-400 text-slate-900">開始遊戲 '+platIcon('play')+'</button>';
     h += '</div></div>';
     PTU.el.innerHTML = h;
     PTU.el.style.display = 'flex';
@@ -30515,7 +30589,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       if (!PTU.el) {
         PTU.el = document.createElement('div');
         PTU.el.id = 'plat-tutorial';
-        PTU.el.className = 'fixed inset-0 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4';
+        PTU.el.className = 'fixed inset-0 flex items-center justify-center bg-slate-900/70 p-4';
         PTU.el.style.zIndex = '120'; PTU.el.style.display = 'none';
         PTU.el.setAttribute('data-ptu-root', '1');
         PTU.el.addEventListener('click', ptuClick);
@@ -30546,15 +30620,15 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     if (!PSE.el || !PSE.cfg || !PSE.cfg.custom) return;
     var v = pseCustValidated(); if (!v) return;
     var note = PSE.el.querySelector('[data-pse-cust-note]'); if (note) note.textContent = v.note || '';
-    var btn = PSE.el.querySelector('[data-pse="cust-start"]'); if (btn) btn.textContent = v.startText || '▶ 開始';
+    var btn = PSE.el.querySelector('[data-pse="cust-start"]'); if (btn) btn.innerHTML = platIconify(v.startText || '▶ 開始'); // v1.78.0：就地更新也要走 SVG（textContent 會把圖示洗回 emoji/▶）
   }
   function pseRender() {
     if (!PSE.el) return;
     var cfg = PSE.cfg;
     if (!cfg) { PSE.el.style.display = 'none'; PSE.el.innerHTML = ''; return; }
     var ac = cfg.accent || '#ffcc00', opts = cfg.options || [];
-    var h = '<div class="bg-[#fffaf0] border-4 border-slate-800 rounded-2xl p-6 shadow-[10px_10px_0px_rgba(30,41,59,1)] w-full max-w-md animate-popIn" data-pse-card="1">';
-    h += '<h2 class="text-2xl font-black text-slate-800 mb-2 inline-block pb-1" style="border-bottom:4px solid ' + ac + '">' + pbEsc(cfg.title || '⚙️ 設定') + '</h2>';
+    var h = '<div class="bg-[#fffaf0] border-4 border-slate-800 rounded-2xl p-6 shadow-[8px_8px_0px_rgba(30,41,59,1)] w-full max-w-md animate-popIn" data-pse-card="1">';
+    h += '<h2 class="text-2xl font-black text-slate-800 mb-2 inline-block pb-1" style="border-bottom:4px solid ' + ac + '">' + platIconify(cfg.title || '⚙️ 設定') + '</h2>';
     if (cfg.subtitle) h += '<p class="text-sm font-bold text-slate-600 mb-4">' + pbEsc(cfg.subtitle) + '</p>';
     if (cfg.groups) {
       cfg.groups.forEach(function (g) {
@@ -30565,14 +30639,14 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
           h += '<div class="grid grid-cols-2 gap-3 plat-seg" data-pse-group="' + pbEsc(g.key) + '" data-seg="pse-' + pbEsc(g.key) + '">';
           (g.options || []).forEach(function (o) {
             var gon = String(o.id) === String(gsel);
-            h += '<button data-pse-gopt="' + pbEsc(g.key) + '" data-pse-gid="' + pbEsc(o.id) + '"' + (gon ? ' data-seg-on="1"' : '') + ' class="py-3 border-2 border-slate-800 rounded-xl font-black text-sm transition-all ' + (gon ? 'seg-on text-slate-900 shadow-[3px_3px_0px_#1e293b] -translate-y-0.5' : 'bg-slate-50 text-slate-400 hover:bg-white') + '"' + (gon ? ' style="background:' + ac + '"' : '') + '>' + pbEsc(o.label) + '</button>';
+            h += '<button data-pse-gopt="' + pbEsc(g.key) + '" data-pse-gid="' + pbEsc(o.id) + '"' + (gon ? ' data-seg-on="1"' : '') + ' class="plat-btn-hard plat-btn-hard-3 py-3 border-2 border-slate-800 rounded-xl font-black text-sm transition-all ' + (gon ? 'seg-on text-slate-900 shadow-[3px_3px_0px_#1e293b] -translate-y-0.5' : 'bg-slate-50 text-slate-400 hover:bg-white') + '"' + (gon ? ' style="background:' + ac + '"' : '') + '>' + platIconify(o.label) + '</button>';
           });
           h += '</div>';
         } else {
           h += '<div class="flex flex-col gap-2">';
           (g.options || []).forEach(function (o) {
             var gon2 = String(o.id) === String(gsel);
-            h += '<button data-pse-gopt="' + pbEsc(g.key) + '" data-pse-gid="' + pbEsc(o.id) + '" class="plat-btn-hard plat-btn-hard-3 w-full text-left px-4 py-3 border-[3px] border-slate-800 rounded-xl font-black shadow-[3px_3px_0px_rgba(30,41,59,1)]" style="' + (gon2 ? 'background:' + ac + ';color:#0f172a' : 'background:#ffffff;color:#1e293b') + '">' + pbEsc(o.label) + '</button>';
+            h += '<button data-pse-gopt="' + pbEsc(g.key) + '" data-pse-gid="' + pbEsc(o.id) + '" class="plat-btn-hard plat-btn-hard-3 w-full text-left px-4 py-3 border-[3px] border-slate-800 rounded-xl font-black shadow-[3px_3px_0px_rgba(30,41,59,1)]" style="' + (gon2 ? 'background:' + ac + ';color:#0f172a' : 'background:#ffffff;color:#1e293b') + '">' + platIconify(o.label) + '</button>';
           });
           h += '</div>';
         }
@@ -30583,30 +30657,30 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       h += '<div class="flex bg-white border-[3px] border-slate-800 rounded-xl overflow-hidden font-black mb-4" data-pse-seg="1">';
       opts.forEach(function (o) {
         var on = String(o.id) === String(PSE.sel);
-        h += '<button data-pse-opt="' + pbEsc(o.id) + '" class="flex-1 px-2 py-3 text-base" style="' + (on ? 'background:' + ac + ';color:#0f172a' : 'color:#64748b') + '">' + pbEsc(o.label) + '</button>';
+        h += '<button data-pse-opt="' + pbEsc(o.id) + '" class="plat-btn-hard plat-btn-hard-2 flex-1 px-2 py-3 text-base" style="' + (on ? 'background:' + ac + ';color:#0f172a' : 'color:#64748b') + '">' + platIconify(o.label) + '</button>';
       });
       h += '</div>';
     } else {
       h += '<div class="flex flex-col gap-2 mb-4">';
       opts.forEach(function (o) {
         var on = String(o.id) === String(PSE.sel);
-        h += '<button data-pse-opt="' + pbEsc(o.id) + '" class="plat-btn-hard plat-btn-hard-3 w-full text-left px-4 py-3 border-[3px] border-slate-800 rounded-xl font-black shadow-[3px_3px_0px_rgba(30,41,59,1)]" style="' + (on ? 'background:' + ac + ';color:#0f172a' : 'background:#ffffff;color:#1e293b') + '">' + pbEsc(o.label) + (o.sub ? '<span class="block text-xs font-bold opacity-70 mt-0.5">' + pbEsc(o.sub) + '</span>' : '') + '</button>';
+        h += '<button data-pse-opt="' + pbEsc(o.id) + '" class="plat-btn-hard plat-btn-hard-3 w-full text-left px-4 py-3 border-[3px] border-slate-800 rounded-xl font-black shadow-[3px_3px_0px_rgba(30,41,59,1)]" style="' + (on ? 'background:' + ac + ';color:#0f172a' : 'background:#ffffff;color:#1e293b') + '">' + platIconify(o.label) + (o.sub ? '<span class="block text-xs font-bold opacity-70 mt-0.5">' + pbEsc(o.sub) + '</span>' : '') + '</button>';
       });
       h += '</div>';
     }
     if (cfg.custom) {
       var cu = cfg.custom, v = pseCustValidated() || { values: {} };
       h += '<div class="w-full bg-white border-[3px] border-slate-800 rounded-xl px-4 py-3 shadow-[3px_3px_0px_rgba(30,41,59,1)] mb-4" data-pse-cust="1">';
-      h += '<button data-pse="cust-toggle" class="w-full flex items-center justify-between font-black text-xl text-slate-800"><span>' + pbEsc(cu.label || '⚙️ 自訂') + '</span><span class="text-sm text-slate-400">' + (PSE.custOpen ? '▾ 收起' : '▸ 展開') + '</span></button>';
+      h += '<button data-pse="cust-toggle" class="plat-btn-hard plat-btn-hard-2 w-full flex items-center justify-between font-black text-xl text-slate-800"><span>' + platIconify(cu.label || '⚙️ 自訂') + '</span><span class="text-sm text-slate-400">' + (PSE.custOpen ? '▾ 收起' : '▸ 展開') + '</span></button>';
       h += '<div class="plat-collapse-y' + (PSE.custOpen ? ' open' : '') + '"><div><div class="mt-3 flex flex-col gap-2">';
       (cu.fields || []).forEach(function (f) {
         h += '<label class="flex items-center justify-between font-bold text-slate-600 text-sm">' + pbEsc(f.label) + '<input data-pse-field="' + pbEsc(f.key) + '" type="number"' + (f.min != null ? ' min="' + f.min + '"' : '') + (f.max != null ? ' max="' + f.max + '"' : '') + ' value="' + pbEsc(PSE.cust && PSE.cust[f.key] != null ? PSE.cust[f.key] : '') + '" class="w-24 bg-white border-2 border-slate-800 rounded-lg p-1.5 font-black text-slate-800 text-center outline-none" /></label>';
       });
       h += '<div class="text-xs font-semibold text-slate-400 leading-relaxed" data-pse-cust-note="1">' + pbEsc(v.note || '') + '</div>';
-      h += '<button data-pse="cust-start" class="plat-btn-hard plat-btn-hard-3 w-full py-3 border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]" style="background:' + ac + '">' + pbEsc(v.startText || '▶ 開始') + '</button>';
+      h += '<button data-pse="cust-start" class="plat-btn-hard plat-btn-hard-3 w-full py-3 border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]" style="background:' + ac + '">' + platIconify(v.startText || '▶ 開始') + '</button>';
       h += '</div></div></div></div>';
     }
-    if (!cfg.instant) h += '<button data-pse="start" class="plat-btn-hard w-full py-3 mb-2 border-4 border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)]" style="background:' + ac + '">' + pbEsc(cfg.confirmText || '▶ 開始') + '</button>';
+    if (!cfg.instant) h += '<button data-pse="start" class="plat-btn-hard w-full py-3 mb-2 border-4 border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)]" style="background:' + ac + '">' + platIconify(cfg.confirmText || '▶ 開始') + '</button>';
     h += '<button data-pse="cancel" class="plat-btn-hard w-full py-3 bg-white border-4 border-slate-800 rounded-xl font-black text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]">取消</button>';
     h += '</div>';
     PSE.el.innerHTML = h;
@@ -30652,8 +30726,8 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
         grpEl.querySelectorAll('[data-pse-gopt]').forEach(function (b) {
           var on = String(b.getAttribute('data-pse-gid')) === String(PSE.grp[gopt]);
           if (g.style === 'seg') {
-            if (on) { b.setAttribute('data-seg-on', '1'); b.className = 'py-3 border-2 border-slate-800 rounded-xl font-black text-sm transition-all seg-on text-slate-900 shadow-[3px_3px_0px_#1e293b] -translate-y-0.5'; b.style.background = ac2; }
-            else { b.removeAttribute('data-seg-on'); b.className = 'py-3 border-2 border-slate-800 rounded-xl font-black text-sm transition-all bg-slate-50 text-slate-400 hover:bg-white'; b.style.background = ''; }
+            if (on) { b.setAttribute('data-seg-on', '1'); b.className = 'plat-btn-hard plat-btn-hard-3 py-3 border-2 border-slate-800 rounded-xl font-black text-sm transition-all seg-on text-slate-900 shadow-[3px_3px_0px_#1e293b] -translate-y-0.5'; b.style.background = ac2; }
+            else { b.removeAttribute('data-seg-on'); b.className = 'plat-btn-hard plat-btn-hard-3 py-3 border-2 border-slate-800 rounded-xl font-black text-sm transition-all bg-slate-50 text-slate-400 hover:bg-white'; b.style.background = ''; }
           } else { b.style.background = on ? ac2 : '#ffffff'; b.style.color = on ? '#0f172a' : '#1e293b'; }
         });
         if (g.style === 'seg' && window.PlatSeg) { var selB = grpEl.querySelector('[data-seg-on="1"]'); if (selB) { try { window.PlatSeg(grpEl, 'pse-' + g.key, selB, ac2); } catch (e) {} } }
@@ -30686,7 +30760,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       if (!PSE.el) {
         PSE.el = document.createElement('div');
         PSE.el.id = 'plat-setup';
-        PSE.el.className = 'fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4';
+        PSE.el.className = 'fixed inset-0 bg-slate-900/60 flex items-center justify-center p-4';
         PSE.el.style.zIndex = '70'; PSE.el.style.display = 'none';
         PSE.el.setAttribute('data-pse-root', '1');
         PSE.el.addEventListener('click', pseClick);
@@ -30715,35 +30789,35 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var ds = dock.getState();
     var dbtn = 'position:relative;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;font-size:17px;line-height:1;background:transparent;border:none;cursor:pointer';
     var h = '<div class="flex items-center gap-0.5 md:gap-1 bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner">';
-    h += '<button data-ph="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac : '') + '">💬' + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + ds.unread + '</span>' : '') + '</button>';
-    h += '<button data-ph="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac : '') + '">' + (ds.videoOn ? '📹' : '🎥') + '</button>';
-    if (ds.videoOn) h += '<button data-ph="dock-mic" title="麥克風" style="' + dbtn + (!ds.micMuted ? ';background:' + ac : '') + '">' + (ds.micMuted ? '🔇' : '🎤') + '</button>';
-    if (ds.videoOn || ds.remoteCount > 0) h += '<button data-ph="dock-speaker" title="喇叭" style="' + dbtn + (ds.speakerOn ? ';background:' + ac : '') + '">' + (ds.speakerOn ? '🔊' : '🔈') + '</button>';
+    h += '<button data-ph="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + ds.unread + '</span>' : '') + '</button>';
+    h += '<button data-ph="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac : '') + '">' + platIcon('video') + '</button>';
+    if (ds.videoOn) h += '<button data-ph="dock-mic" title="麥克風" style="' + dbtn + (!ds.micMuted ? ';background:' + ac : '') + '">' + platIcon(ds.micMuted ? 'micOff' : 'mic') + '</button>';
+    if (ds.videoOn || ds.remoteCount > 0) h += '<button data-ph="dock-speaker" title="喇叭" style="' + dbtn + (ds.speakerOn ? ';background:' + ac : '') + '">' + platIcon(ds.speakerOn ? 'speaker' : 'speakerOff') + '</button>';
     return h + '</div>';
   }
   function phRender() {
     if (!PH.el || !PH.cfg) return;
     var cfg = PH.cfg, st = PH.state || {}, ac = cfg.accent || '#ffcc00';
-    var rots = ['rotate-3', '-rotate-2', 'rotate-2', '-rotate-3'];
+    var rots = ['-rotate-2', 'rotate-2', '-rotate-2', 'rotate-2']; // v1.78.0：僅 logo 字磚微傾（design_system：rotate-2/-rotate-2），卡片/按鈕一律水平
     var bricks = (cfg.titleChars || []).map(function (ch, i) {
       return '<span class="inline-block px-4 py-2 border-4 border-slate-800 rounded-xl transform ' + rots[i % rots.length] + ' shadow-[4px_4px_0px_rgba(30,41,59,1)]" style="background:' + ac + '">' + pbEsc(ch) + '</span>';
     }).join('');
     var h = '<div class="flex-1 flex flex-col justify-center w-full max-w-md items-center">';
-    h += '<div class="bg-[#fffaf0] border-4 border-slate-800 p-10 rounded-xl shadow-[10px_10px_0px_rgba(30,41,59,1)] w-full text-center relative transform -rotate-1 z-10" data-phome-card="1">';
+    h += '<div class="bg-[#fffaf0] border-4 border-slate-800 p-10 rounded-xl shadow-[8px_8px_0px_rgba(30,41,59,1)] w-full text-center relative z-10" data-phome-card="1">';
     h += '<h1 class="text-6xl font-black text-slate-800 mb-6 tracking-widest flex justify-center gap-3">' + bricks + '</h1>';
-    h += '<div class="inline-block border-[3px] border-dashed border-slate-800 rounded-xl px-6 py-2 mb-8 bg-white shadow-[4px_4px_0px_rgba(30,41,59,1)] transform rotate-2"><p class="text-slate-800 font-black text-xl tracking-widest uppercase italic">' + pbEsc(cfg.enName || '') + '</p></div>';
+    h += '<div class="inline-block border-[3px] border-dashed border-slate-800 rounded-xl px-6 py-2 mb-8 bg-white shadow-[4px_4px_0px_rgba(30,41,59,1)]"><p class="text-slate-800 font-black text-xl tracking-widest uppercase italic">' + pbEsc(cfg.enName || '') + '</p></div>';
     h += '<div class="flex flex-col gap-5">';
-    h += '<button data-ph="solo" class="plat-btn-hard w-full py-4 bg-white border-4 border-slate-800 rounded-xl font-black text-xl text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)] transform rotate-1">👤 單機挑戰</button>';
-    h += '<button data-ph="daily" class="plat-btn-hard w-full py-4 border-4 border-slate-800 rounded-xl font-black text-xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)] transform rotate-1" style="background:' + ac + '">📅 每日一題' + (!st.dailyIsToday && st.dailyDate ? '（' + pbEsc(String(st.dailyDate).slice(5)) + '）' : '') + (st.dailyDone ? ' ✓' : '') + '</button>';
+    h += '<button data-ph="solo" class="plat-btn-hard w-full py-4 bg-white border-4 border-slate-800 rounded-xl font-black text-xl text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]">'+platIcon('user')+' 單機挑戰</button>';
+    h += '<button data-ph="daily" class="plat-btn-hard w-full py-4 border-4 border-slate-800 rounded-xl font-black text-xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)]" style="background:' + ac + '">'+platIcon('calendar')+' 每日一題' + (!st.dailyIsToday && st.dailyDate ? '（' + pbEsc(String(st.dailyDate).slice(5)) + '）' : '') + (st.dailyDone ? ' ✓' : '') + '</button>';
     h += '<div class="flex items-center justify-center gap-2 flex-wrap">';
     h += '<button data-ph="prev" ' + (st.canPrev ? '' : 'disabled ') + 'class="plat-btn-hard plat-btn-hard-2 w-9 h-9 bg-white border-[3px] border-slate-800 rounded-lg font-black shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-30">◀</button>';
-    h += '<button data-ph="cal" class="plat-btn-hard plat-btn-hard-2 border-[3px] border-slate-800 rounded-lg px-2 py-1.5 font-black bg-white text-sm text-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)]">📅 ' + pbEsc(st.dailyDate || '') + '</button>';
+    h += '<button data-ph="cal" class="plat-btn-hard plat-btn-hard-2 border-[3px] border-slate-800 rounded-lg px-2 py-1.5 font-black bg-white text-sm text-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)]">'+platIcon('calendar')+' ' + pbEsc(st.dailyDate || '') + '</button>';
     h += '<button data-ph="next" ' + (st.canNext ? '' : 'disabled ') + 'class="plat-btn-hard plat-btn-hard-2 w-9 h-9 bg-white border-[3px] border-slate-800 rounded-lg font-black shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-30">▶</button>';
-    h += '<span class="font-black text-sm text-orange-600">🔥 連續 ' + (st.streak || 0) + ' 天</span>';
+    h += '<span class="font-black text-sm text-orange-600">' + platIcon('flame') + ' 連續 ' + (st.streak || 0) + ' 天</span>';
     if (st.bestText) h += '<span class="font-black text-sm text-emerald-600">最佳 ' + pbEsc(st.bestText) + '</span>';
     h += '</div>';
-    h += '<button data-ph="tutorial" class="plat-btn-hard w-full py-4 bg-white border-4 border-slate-800 rounded-xl font-black text-xl text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)] transform -rotate-1">❓ 玩法教學</button>';
-    if (st.inPlatform) h += '<div class="flex items-center gap-2"><button data-ph="lobby" class="plat-btn-hard flex-1 py-3 bg-sky-400 border-4 border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)]">🏠 回大廳</button>' + phDockHtml(ac) + '</div>';
+    h += '<button data-ph="tutorial" class="plat-btn-hard w-full py-4 bg-white border-4 border-slate-800 rounded-xl font-black text-xl text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]">'+platIcon('help')+' 玩法教學</button>';
+    if (st.inPlatform) h += '<div class="flex items-center gap-2"><button data-ph="lobby" class="plat-btn-hard flex-1 py-3 bg-sky-400 border-4 border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)]">'+platIcon('home')+' 回大廳</button>' + phDockHtml(ac) + '</div>';
     h += '</div></div></div>';
     h += '<div class="shrink-0 pb-4 text-slate-800 font-black text-sm opacity-60 tracking-wider z-10">Copyright © 2026 葉大帥. All rights reserved. (v' + pbEsc(window.PLAT_VERSION || '') + ')</div>';
     PH.el.innerHTML = h;
@@ -30817,7 +30891,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var frameCls = cfg.frame ? ' border-[3px] rounded-xl shadow-[3px_3px_0px_rgba(30,41,59,1)] mb-3' : '';
     PTC.el.innerHTML = '<div class="border-b-[3px] border-slate-800 px-2 md:px-4 py-1.5 flex flex-col gap-1.5 relative z-50' + frameCls + '" style="background:' + ac + '" data-ptc-band="1">'
       + '<div data-ptc-region="row1"></div>'
-      + '<div class="plat-collapse-y w-full" data-ptc-region="ruleswrap">' + (cfg.rulesRaw ? '<div data-ptc-rulesbody="1"></div>' : '<div class="bg-white border-[3px] border-slate-800 rounded-xl p-2 md:p-3 text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]"><h3 class="text-sm md:text-base font-black mb-1 inline-block pb-0.5" style="border-bottom:3px solid ' + ac + '">📜 遊戲規則</h3><div data-ptc-rulesbody="1" class="text-xs md:text-sm leading-relaxed font-bold"></div></div>') + '</div>'
+      + '<div class="plat-collapse-y w-full" data-ptc-region="ruleswrap">' + (cfg.rulesRaw ? '<div data-ptc-rulesbody="1"></div>' : '<div class="bg-white border-[3px] border-slate-800 rounded-xl p-2 md:p-3 text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]"><h3 class="text-sm md:text-base font-black mb-1 inline-block pb-0.5" style="border-bottom:3px solid ' + ac + '">'+platIcon('book')+' 遊戲規則</h3><div data-ptc-rulesbody="1" class="text-xs md:text-sm leading-relaxed font-bold"></div></div>') + '</div>'
       + '<div data-ptc-region="chips"></div>'
       + '<div data-ptc-slot="1"></div></div>';
     PTC.slot = PTC.el.querySelector('[data-ptc-slot]');
@@ -30846,20 +30920,20 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       var hbtn = 'plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 bg-white border-2 border-slate-800 rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] flex items-center gap-1 text-slate-800 shrink-0';
       var h = '<div class="flex items-center justify-between gap-2 w-full overflow-x-auto hide-scrollbar pb-0.5">';
       h += '<div class="flex items-center gap-1.5 flex-nowrap shrink-0">';
-      h += '<button data-ptc="leave" class="' + hbtn + '" title="離開對局">' + pbEsc(st.leaveIcon || '🔌') + '<span class="hidden sm:inline ml-1">' + pbEsc(st.leaveLabel || '退出') + '</span></button>';
-      h += '<h1 class="font-black tracking-tight uppercase text-base md:text-2xl text-slate-900 flex items-center gap-1 shrink-0">' + pbEsc(cfg.logo || '') + '<span class="hidden sm:inline">' + pbEsc(cfg.name || '') + '</span></h1>';
-      if (st.dailyChip) h += '<div class="flex items-center gap-1 bg-emerald-500 text-white px-1.5 py-0.5 rounded font-black shadow-[2px_2px_0px_rgba(0,0,0,0.4)] text-[10px] md:text-sm whitespace-nowrap shrink-0">📅 ' + pbEsc(st.dailyChip) + '</div>';
-      if (st.modeChip) h += '<span class="bg-emerald-400 text-slate-900 px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(30,41,59,1)] whitespace-nowrap shrink-0">' + pbEsc(st.modeChip) + '</span>';
+      h += '<button data-ptc="leave" class="' + hbtn + '" title="離開對局">' + platIconify(st.leaveIcon || '🔌') + '<span class="hidden sm:inline ml-1">' + pbEsc(st.leaveLabel || '退出') + '</span></button>';
+      h += '<h1 class="font-black tracking-tight uppercase text-base md:text-2xl text-slate-900 flex items-center gap-1 shrink-0">' + platIconify(cfg.logo || '') + '<span class="hidden sm:inline">' + pbEsc(cfg.name || '') + '</span></h1>';
+      if (st.dailyChip) h += '<div class="flex items-center gap-1 bg-emerald-500 text-white px-1.5 py-0.5 rounded font-black shadow-[2px_2px_0px_rgba(0,0,0,0.4)] text-[10px] md:text-sm whitespace-nowrap shrink-0">'+platIcon('calendar')+' ' + pbEsc(st.dailyChip) + '</div>';
+      if (st.modeChip) h += '<span class="bg-emerald-400 text-slate-900 px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(30,41,59,1)] whitespace-nowrap shrink-0">' + platIconify(st.modeChip) + '</span>';
       if (st.specLabel) {
         var specCls = 'px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(30,41,59,1)] whitespace-nowrap shrink-0 bg-white text-slate-800';
-        h += st.specClickable ? '<button data-ptc="spec" class="plat-btn-hard plat-btn-hard-1 ' + specCls + '">' + pbEsc(st.specLabel) + '</button>' : '<span class="' + specCls + '">' + pbEsc(st.specLabel) + '</span>';
+        h += st.specClickable ? '<button data-ptc="spec" class="plat-btn-hard plat-btn-hard-1 ' + specCls + '">' + platIconify(st.specLabel) + '</button>' : '<span class="' + specCls + '">' + platIconify(st.specLabel) + '</span>';
       }
       if (st.statText) h += '<span class="font-black text-slate-900 text-sm md:text-base whitespace-nowrap shrink-0">' + ptcCountifyHtml(st.statText, ptcGameKey() + '-stat') + '</span>';
       h += '</div>';
       h += '<div class="flex items-center gap-1.5 flex-nowrap shrink-0">';
-      h += '<div class="flex items-center gap-1 bg-[#1e293b] text-white px-1.5 py-0.5 rounded font-mono font-bold shadow-[2px_2px_0px_rgba(0,0,0,0.4)] text-[10px] md:text-sm whitespace-nowrap shrink-0">⏱ ' + pbEsc(st.timerText || '00:00') + '</div>';
-      h += '<button data-ptc="mute" class="' + hbtn + '" title="靜音切換">' + (st.muted ? '🔇' : '🔊') + '</button>';
-      h += '<button data-ptc="rules" class="shrink-0 flex px-1.5 py-0.5 bg-[#1e293b] text-white border-2 border-[#1e293b] rounded font-bold text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(0,0,0,0.3)] items-center gap-1 whitespace-nowrap">' + (PTC.rulesOpen ? '🔼 縮小面板' : '🔽 展開規則') + '</button>';
+      h += '<div class="flex items-center gap-1 bg-[#1e293b] text-white px-1.5 py-0.5 rounded font-mono font-bold shadow-[2px_2px_0px_rgba(0,0,0,0.4)] text-[10px] md:text-sm whitespace-nowrap shrink-0">'+platIcon('clock')+' ' + pbEsc(st.timerText || '00:00') + '</div>';
+      h += '<button data-ptc="mute" class="' + hbtn + '" title="靜音切換">' + platIcon(st.muted ? 'micOff' : 'speaker') + '</button>';
+      h += '<button data-ptc="rules" class="plat-btn-hard plat-btn-hard-1 shrink-0 flex px-1.5 py-0.5 bg-[#1e293b] text-white border-2 border-[#1e293b] rounded font-bold text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(0,0,0,0.3)] items-center gap-1 whitespace-nowrap">' + platIcon(PTC.rulesOpen ? 'chevUp' : 'chevDown') + (PTC.rulesOpen ? ' 縮小面板' : ' 展開規則') + '</button>';
       h += '</div></div>';
       row1.innerHTML = h;
       platCountify(row1); // statText 數字滾輪接線（v1.72.0 追補：美術燈計數器等 statText 數字比照 PlatCount 規格）
@@ -30943,7 +31017,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       if (!el) return;
       if (PF.el && PF.el !== el) window.PlatFrame.detach(PF.el);
       PF.el = el;
-      el.innerHTML = '<div data-pframe="1" class="w-full h-full max-w-[1200px] mx-auto rounded-xl border-4 border-slate-800 shadow-[10px_10px_0px_rgba(30,41,59,1)] flex flex-col relative z-10 overflow-hidden" style="background:' + ((cfg && cfg.paper) || '#fffaf0') + '">'
+      el.innerHTML = '<div data-pframe="1" class="w-full h-full max-w-[1200px] mx-auto rounded-xl border-4 border-slate-800 shadow-[8px_8px_0px_rgba(30,41,59,1)] flex flex-col relative z-10 overflow-hidden" style="background:' + ((cfg && cfg.paper) || '#fffaf0') + '">'
         + '<div data-pframe-top="1"></div>'
         + '<div data-pframe-body="1" class="' + ((cfg && cfg.bodyCls) || 'flex-1 w-full px-2 py-2 md:px-4 md:py-3') + '"></div></div>';
       PF.top = el.querySelector('[data-pframe-top]');
@@ -30996,16 +31070,16 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var ds = dock.getState();
     var dbtn = 'position:relative;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;font-size:17px;line-height:1;background:transparent;border:none;cursor:pointer';
     var h = '<div class="flex items-center gap-0.5 md:gap-1 bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner">';
-    h += '<button data-pr="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac : '') + '">💬' + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + ds.unread + '</span>' : '') + '</button>';
-    h += '<button data-pr="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac : '') + '">' + (ds.videoOn ? '📹' : '🎥') + '</button>';
-    if (ds.videoOn) h += '<button data-pr="dock-mic" title="麥克風" style="' + dbtn + (!ds.micMuted ? ';background:' + ac : '') + '">' + (ds.micMuted ? '🔇' : '🎤') + '</button>';
-    if (ds.videoOn || ds.remoteCount > 0) h += '<button data-pr="dock-speaker" title="喇叭" style="' + dbtn + (ds.speakerOn ? ';background:' + ac : '') + '">' + (ds.speakerOn ? '🔊' : '🔈') + '</button>';
+    h += '<button data-pr="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + ds.unread + '</span>' : '') + '</button>';
+    h += '<button data-pr="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac : '') + '">' + platIcon('video') + '</button>';
+    if (ds.videoOn) h += '<button data-pr="dock-mic" title="麥克風" style="' + dbtn + (!ds.micMuted ? ';background:' + ac : '') + '">' + platIcon(ds.micMuted ? 'micOff' : 'mic') + '</button>';
+    if (ds.videoOn || ds.remoteCount > 0) h += '<button data-pr="dock-speaker" title="喇叭" style="' + dbtn + (ds.speakerOn ? ';background:' + ac : '') + '">' + platIcon(ds.speakerOn ? 'speaker' : 'speakerOff') + '</button>';
     return h + '</div>';
   }
   function prRenderRegions() {
     if (!PR.el || !PR.state) return;
     var st = PR.state, ac = (PR.cfg && PR.cfg.accent) || '#ffcc00';
-    var t = prRegion('title'); if (t) t.textContent = st.title || '🎮 遊戲大廳';
+    var t = prRegion('title'); if (t) t.innerHTML = platIconify(st.title || '🎮 遊戲大廳'); // v1.78.0：標題 emoji 前綴換 SVG（textContent 仍含遊戲大廳字樣）
     var cd = prRegion('code'); if (cd) cd.textContent = st.code || '';
     var rf = prRegion('refresh'); if (rf) rf.style.display = st.showRefresh ? '' : 'none';
     var ro = prRegion('roster');
@@ -31082,9 +31156,9 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
   function prSkeleton() {
     PR.el.innerHTML =
       '<div data-pr-region="tabs" class="mb-3"></div>' +
-      '<div class="bg-white border-4 border-slate-800 rounded-3xl shadow-[10px_10px_0px_rgba(30,41,59,1)] p-5 md:p-6 w-full animate-popUpCenter">' +
+      '<div class="bg-white border-4 border-slate-800 rounded-3xl shadow-[8px_8px_0px_rgba(30,41,59,1)] p-5 md:p-6 w-full animate-popUpCenter">' +
       '<div class="flex items-center justify-between gap-2 mb-4">' +
-      '<h2 data-pr-region="title" class="text-2xl md:text-3xl font-black text-slate-800 tracking-widest">🎮 遊戲大廳</h2>' +
+      '<h2 data-pr-region="title" class="text-2xl md:text-3xl font-black text-slate-800 tracking-widest">' + platIcon('play') + ' 遊戲大廳</h2>' +
       '<div class="flex items-center gap-2 shrink-0">' +
       '<span class="font-black text-sm text-slate-500">房間代碼 <span data-pr-region="code" class="bg-slate-800 text-white font-mono px-2 py-0.5 rounded-md tracking-widest"></span></span>' +
       '<button data-pr="refresh" data-pr-region="refresh" class="text-xs bg-slate-200 hover:bg-slate-300 text-slate-600 px-2 py-1 rounded border border-slate-400 font-bold shadow-sm transition-colors" style="display:none">🔄 重整名單</button>' +
@@ -31348,7 +31422,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       h += '<div class="flex justify-center gap-2 mt-4 flex-wrap">';
       s.buttons.forEach(function (b) {
         var st = b.kind === 'primary' ? 'background:' + ac + ';color:#0f172a' : (b.kind === 'danger' ? 'background:#f87171;color:#0f172a' : 'background:#ffffff;color:#1e293b');
-        h += '<button data-pres="' + pbEsc(b.id) + '"' + (b.disabled ? ' disabled' : '') + ' class="px-4 py-3 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_rgba(30,41,59,1)] hover:translate-y-[2px] transition-all disabled:opacity-40" style="' + st + '">' + pbEsc(b.label) + '</button>';
+        h += '<button data-pres="' + pbEsc(b.id) + '"' + (b.disabled ? ' disabled' : '') + ' class="px-4 py-3 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_rgba(30,41,59,1)] hover:translate-y-[2px] transition-all disabled:opacity-40" style="' + st + '">' + platIconify(b.label) + '</button>';
       });
       h += '</div>';
     }
@@ -31450,7 +31524,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       var future = ds > today, done = !!rec[ds], isToday = ds === today, picked = ds === cfg.selected;
       var cls = 'relative h-11 rounded-lg font-black text-sm flex items-center justify-center border-2 ';
       if (future) cls += 'bg-slate-100 text-slate-300 border-transparent cursor-not-allowed';
-      else if (done) cls += 'bg-[' + cfg.accent + '] text-slate-900 border-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)] active:translate-y-0.5 active:shadow-none';
+      else if (done) cls += 'plat-btn-hard plat-btn-hard-2 bg-[' + cfg.accent + '] text-slate-900 border-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)] active:translate-y-0.5 active:shadow-none';
       else if (isToday) cls += 'bg-white text-slate-800 border-slate-800 ring-2 ring-inset ring-slate-800 active:translate-y-0.5';
       else if (picked) cls += 'bg-sky-100 text-slate-800 border-sky-500 active:translate-y-0.5';
       else cls += 'bg-white text-slate-600 border-slate-200 active:translate-y-0.5';
@@ -31460,19 +31534,19 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     }
     var total = firstDow + daysInMonth;
     for (i = total; i < 42; i++) cells += '<div class="h-11"></div>';
-    var navBtn = 'w-9 h-9 bg-white border-2 border-slate-800 rounded-lg font-black text-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-30 active:translate-y-0.5 active:shadow-none';
+    var navBtn = 'plat-btn-hard plat-btn-hard-2 w-9 h-9 bg-white border-2 border-slate-800 rounded-lg font-black text-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-30 active:translate-y-0.5 active:shadow-none';
     el.innerHTML =
       '<div class="bg-white border-4 border-slate-800 rounded-2xl shadow-[8px_8px_0px_rgba(30,41,59,1)] w-full max-w-sm p-5">' +
         '<div class="flex items-center justify-between mb-3">' +
           '<button data-pcal="prev" ' + (ym <= '2026-01' ? 'disabled' : '') + ' class="' + navBtn + '">◀</button>' +
-          '<div class="pcal-title font-black text-xl text-slate-800">' + prLiteSpan('pcal-title', '📅 ' + cy + ' 年 ' + (cm + 1) + ' 月') + '</div>' +
+          '<div class="pcal-title font-black text-xl text-slate-800">' + platIcon('calendar') + ' ' + prLiteSpan('pcal-title', cy + ' 年 ' + (cm + 1) + ' 月') + '</div>' +
           '<button data-pcal="next" ' + (ym >= todayYM ? 'disabled' : '') + ' class="' + navBtn + '">▶</button>' +
         '</div>' +
         '<div class="grid grid-cols-7 gap-1 mb-1">' + ['日', '一', '二', '三', '四', '五', '六'].map(function (w) { return '<div class="text-center font-black text-xs text-slate-400 py-1">' + w + '</div>'; }).join('') + '</div>' +
         '<div class="pcal-cells grid grid-cols-7 gap-1">' + cells + '</div>' +
         '<div class="flex items-center justify-between mt-4">' +
           '<span class="text-xs font-bold text-slate-500"><span class="inline-block w-3 h-3 rounded-sm bg-[' + cfg.accent + '] border border-slate-800 align-middle mr-1"></span>亮燈＝已完成・灰色＝還沒到</span>' +
-          '<button data-pcal="close" class="px-4 py-2 bg-white border-2 border-slate-800 rounded-lg font-black text-sm text-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)] active:translate-y-0.5 active:shadow-none">關閉</button>' +
+          '<button data-pcal="close" class="plat-btn-hard plat-btn-hard-2 px-4 py-2 bg-white border-2 border-slate-800 rounded-lg font-black text-sm text-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)] active:translate-y-0.5 active:shadow-none">關閉</button>' +
         '</div>' +
       '</div>';
   }
@@ -31934,7 +32008,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
   function init() {
     var nameInp = $('lob-name');
     if (nameInp) nameInp.value = '';
-    slotName = ''; $('slot-display').textContent = '🎰';
+    slotName = ''; var sd0 = $('slot-display'); if (sd0) sd0.innerHTML = platIcon('slot'); // v1.78.0：拉霸佔位改 SVG（混版防空：元素不存在不丟錯）
     var savedColor = storeGet('plat_color');
     if (savedColor) Net.me.color = savedColor;
     var codeInp = $('lob-code');
@@ -31949,13 +32023,13 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     $('lob-back').onclick = function () { lobbyMsg(''); showStep('entry'); };
     $('slot-spin').onclick = function () { spinSlot(); };
     var csb = $('lob-color-spin'); if (csb) csb.onclick = function () { onColorButton(); };
-    nameInp.addEventListener('input', function () { slotName = nameInp.value; $('slot-display').textContent = nameInp.value || '🎰'; });
+    nameInp.addEventListener('input', function () { slotName = nameInp.value; var sd = $('slot-display'); if (sd) { if (nameInp.value) sd.textContent = nameInp.value; else sd.innerHTML = platIcon('slot'); } });
     $('lob-confirm').onclick = function () {
       if (colorSpinning) return; // 拉霸進行中擋手動連點：否則會先建一次房、拉霸結束的回呼再補點一次，產生兩個 peer（完成回呼是在 colorSpinning 清除後才觸發，不受此守衛影響）
       var name = (nameInp.value || '').replace(/[<>&"']/g, '').trim().slice(0, 12);
       if (!name) {
         if (slotTimer) return;
-        lobbyMsg('🎰 名字空白，幫你拉霸選一個…');
+        lobbyMsg('名字空白，幫你拉霸選一個…');
         spinSlot(function () { $('lob-confirm').click(); });
         return;
       }
@@ -31966,7 +32040,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
         if (joinCode.length !== 4) { lobbyMsg('⚠️ 請輸入 4 位數房號'); return; }
       }
       if (!Net.colorPicked && !colorSpinning) { // 代表色跟暱稱一樣：進房前沒決定就自動拉霸（自己按過拉霸選色就用那個）
-        lobbyMsg('🎰 代表色也幫你拉霸決定…');
+        lobbyMsg('代表色也幫你拉霸決定…');
         spinColor(function () { $('lob-confirm').click(); });
         return;
       }

@@ -22,6 +22,8 @@ body[data-view="akari"] {
 background: #eff6ff;
 }
 
+/* 平台殼樣式（body 背景由 build 依各遊戲 body 規則產生 data-view 版本） */
+
 /* ===== 物理感動畫 token（v1.53.0 規格：Stageshow 紀律——曲線分工、非對稱按壓、重量分級）=====
    全平台共用，三款 CSS 與遊戲內樣式一律引用這些變數，不再各寫各的。 */
 :root {
@@ -29,8 +31,8 @@ background: #eff6ff;
   --plat-ease-settle: cubic-bezier(0.25, 0.8, 0.25, 1);
   --plat-ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
   --plat-ease-press-in: cubic-bezier(0.3, 0.7, 0.4, 1);
-  --plat-press-in: 80ms;
-  --plat-press-out: 220ms;
+  --plat-press-in: 120ms; /* v1.78.0 改版第 2 批：按壓回饋統一 120ms ease-out（design_system motion.press），進/出同速 */
+  --plat-press-out: 120ms;
   --plat-stagger: 60ms;
   /* ===== 設計 token（改版第 0 批 v1.76.0，依 Stitch design_system.md；值與現行寫死色逐一相同，行為零變更）===== */
   --plat-ink: #1e293b;
@@ -92,6 +94,7 @@ body[data-view="home"] {
   padding: 6px 14px; font-weight: 900; font-size: 14px; color: var(--plat-ink);
   box-shadow: 3px 3px 0 rgba(30,41,59,1); cursor: pointer;
 }
+#plat-back { transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out; }
 #plat-back:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(30,41,59,1); }
 body[data-view="lobby"] {
   overscroll-behavior-y: none;
@@ -205,7 +208,8 @@ body.plat-chat-vis .plat-chat-clear { padding-bottom: calc(156px + env(safe-area
   font-weight: 900; font-size: 17px; color: var(--plat-ink); cursor: pointer;
   box-shadow: 2px 2px 0 rgba(30,41,59,1);
 }
-.lob-mode-btn:active { transform: translate(2px,2px); box-shadow: none; }
+.lob-mode-btn { transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out; }
+.lob-mode-btn:active { transform: translate(2px,2px); box-shadow: 0 0 0 rgba(30,41,59,1); }
 
 /* 拉霸機動畫：轉動時抖動＋名字快速翻動，停下時彈一下 */
 @keyframes slotShake { 0% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-2px) rotate(1.5deg); } 100% { transform: translateY(0) rotate(-1.5deg); } }
@@ -214,7 +218,7 @@ body.plat-chat-vis .plat-chat-clear { padding-bottom: calc(156px + env(safe-area
 #slot-display.slot-land { animation: slotLand .35s ease-out; }
 
 @keyframes platCountPulse { from { transform: scale(1); } to { transform: scale(1.07); } }
-.lob-tab { flex: 1; padding: 8px 4px; background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: 12px; font-weight: 900; color: var(--plat-on-surface-muted); box-shadow: 3px 3px 0 rgba(30,41,59,1); transition: background-color 150ms ease, color 150ms ease, transform var(--plat-press-out) var(--plat-ease-spring), box-shadow var(--plat-press-out) var(--plat-ease-spring); cursor: pointer; }
+.lob-tab { flex: 1; padding: 8px 4px; background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius); font-weight: 900; color: var(--plat-on-surface-muted); box-shadow: 3px 3px 0 rgba(30,41,59,1); transition: background-color 150ms ease, color 150ms ease, transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out; cursor: pointer; }
 .lob-tab:active { transform: translate(2px,2px); box-shadow: none; }
 .lob-tab-on { background: var(--plat-ink); color: var(--plat-paper-elevated); }
 @keyframes podIn { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -236,25 +240,25 @@ body.plat-room-on[data-view="mines"] {
    用 :where() 壓低特異度：已有 Tailwind transition/active 效果的按鈕以自身樣式為準（同特異度時其樣式表較晚載入勝出），
    本規則只補齊沒寫按壓效果的按鈕；transform 不撐版面，盤面格子按鈕也適用 */
 :where(button) { -webkit-tap-highlight-color: transparent; }
-:where(button):not(:disabled) { transition: transform var(--plat-press-out) var(--plat-ease-spring), filter var(--plat-press-out) var(--plat-ease-spring), box-shadow var(--plat-press-out) var(--plat-ease-spring), background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
-:where(button):not(:disabled):active { transform: translateY(2px) scale(0.97); filter: brightness(0.95); transition-duration: var(--plat-press-in); transition-timing-function: var(--plat-ease-press-in); }
+:where(button):not(:disabled) { transition: transform var(--plat-press-ms) ease-out, filter var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
+:where(button):not(:disabled):active { transform: translateY(2px) scale(0.97); filter: brightness(0.95); transition-duration: var(--plat-press-ms); transition-timing-function: ease-out; }
 @media (prefers-reduced-motion: reduce) { :where(button):not(:disabled) { transition: none; } }
 
 /* 硬陰影主力鈕（.plat-btn-hard）：位移與影子同步壓縮——按下時影子隨位移一起縮到 0（禁止瞬跳 none），
    放開以 spring 曲線回程。靜止外觀（影子距離/顏色）由各鈕原有 class 決定，本 class 只管動畫過程。
    --ph-press 為按壓位移量（大鈕可 inline 調大）。 */
-.plat-btn-hard { --ph-press: 2px; transition: transform var(--plat-press-out) var(--plat-ease-spring), box-shadow var(--plat-press-out) var(--plat-ease-spring), background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
-.plat-btn-hard:not(:disabled):active { transform: translate(var(--ph-press), var(--ph-press)); box-shadow: 0 0 0 rgba(30,41,59,1) !important; transition-duration: var(--plat-press-in) !important; transition-timing-function: var(--plat-ease-press-in) !important; }
+.plat-btn-hard { --ph-press: 2px; transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
+.plat-btn-hard:not(:disabled):active { transform: translate(var(--ph-press), var(--ph-press)); box-shadow: 0 0 0 rgba(30,41,59,1) !important; transition-duration: var(--plat-press-ms) !important; transition-timing-function: ease-out !important; }
 .plat-btn-hard-1 { --ph-sh: 1px; --ph-press: 1px; }
 .plat-btn-hard-2 { --ph-sh: 2px; }
 .plat-btn-hard-3 { --ph-sh: 3px; }
 .plat-btn-hard-6 { --ph-sh: 6px; --ph-press: 3px; }
 /* PlatBar 鈕（v1.54.0，C 批）：PlatBar 以 inline style 切換選取底色——補 background-color/color 150ms 滑動（原只有全域 transform/shadow 過渡、底色硬切）。
    specificity 高於全域 :where(button)，故把按壓的 transform/box-shadow 過渡一併列回來，不可只寫顏色兩項。 */
-#plat-bar button { transition: transform var(--plat-press-out) var(--plat-ease-spring), box-shadow var(--plat-press-out) var(--plat-ease-spring), background-color 150ms ease, color 150ms ease; }
+#plat-bar button { transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease; }
 /* 選取態填色（.plat-seg）：模式/段位切換鈕的已選填色與文字色 150ms 滑入滑出，不硬切 */
 .plat-seg { transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
-@media (hover: hover) { .plat-btn-hard:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--ph-sh, 4px) + 1px) calc(var(--ph-sh, 4px) + 1px) 0 rgba(30,41,59,1) !important; transition-duration: 150ms; transition-timing-function: var(--plat-ease-travel); } }
+@media (hover: hover) { .plat-btn-hard:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--ph-sh, 4px) + 1px) calc(var(--ph-sh, 4px) + 1px) 0 rgba(30,41,59,1) !important; transition-duration: var(--plat-press-ms); transition-timing-function: ease-out; } }
 @media (prefers-reduced-motion: reduce) { .plat-btn-hard { transition: none !important; } }
 
 /* 進度條同步（.plat-pbar）：width 以 travel 曲線 400ms 移動，與 PlatCount 滾字同窗啟動同向同幅 */
@@ -409,6 +413,22 @@ body.plat-room-on[data-view="mines"] {
   .home-banner-cta { padding: 7px 12px; font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-card, .home-banner { transition: none !important; } }
+
+/* ===== 改版第 2 批 v1.78.0：統一框架換裝（PlatHome/PlatTopCard/PlatBar/PlatSetup/PlatTutorial/PlatLeaveMenu/月曆/拉霸）=====
+   依 design_system.md＋_3/_4：卡片/按鈕水平不旋轉（僅 logo 字磚微傾）、硬邊框＋硬陰影（2/4/8px 三級）、
+   框架圖示 inline SVG（.plat-ic，currentColor、1em）、按壓位移＋陰影收縮統一 120ms ease-out（--plat-press-ms）。 */
+.plat-ic { width: 1em; height: 1em; display: inline-block; vertical-align: -0.12em; flex-shrink: 0; }
+#slot-display .plat-ic { width: 1.15em; height: 1.15em; vertical-align: -0.18em; }
+#slot-spin .plat-ic { margin-right: 2px; }
+/* 框架按鈕（data 屬性錨點，不改 id/事件）：按壓過渡一律 120ms，即使未掛 .plat-btn-hard 的段位/日格也一致 */
+[data-ph], [data-ptc], [data-pb], [data-pr], [data-pse], [data-pse-opt], [data-pse-gopt], [data-ptu], [data-plm], [data-pcal] {
+  /* !important：壓過 Tailwind transition-all 的 150ms（同特異度時 CDN 樣式表較晚載入會勝出），按壓一律 120ms */
+  transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ph], [data-ptc], [data-pb], [data-pr], [data-pse], [data-pse-opt], [data-pse-gopt], [data-ptu], [data-plm], [data-pcal],
+  #plat-back, .lob-mode-btn, .lob-tab { transition: none !important; }
+}
 
 /* v1.77.1 手機首頁一屏不滾動：壓縮字磚/pill/四卡/banner/頁尾，桌面不動 */
 @media (max-width: 719px) {
