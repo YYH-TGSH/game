@@ -181,7 +181,7 @@
   var RealPeer = window.Peer;
   window.__RealPeer = RealPeer;
   window.__PLAT_PLATFORM = true;
-  var PLAT_VERSION = '1.82.0';
+  var PLAT_VERSION = '1.83.0';
   window.PLAT_START_WAIT_MS = 60000; // 開始按鈕門檻（兩款共用單一來源）：全員準備，或等待室開滿此毫秒數（防掛機卡房）房主才能開始；測試可調
   // 連線設定：v1.7.1 回滾 v1.6.1 的 OpenRelay TURN——該組公開帳密已失效，死中繼反而讓交涉整體卡死（使用者實測：加了之後連原本能連的都連不上）。
   // 回到 PeerJS 預設（v1.6.0 以前的做法）：同區網/友善 NAT 直連。跨網路穿透需要有在運作的中繼服務（需註冊），使用者 2026-10-18 決定不註冊任何服務，此路暫擱置。
@@ -1178,7 +1178,7 @@
     if (Net.hub) return Net.hub;
     var cfg = hubDefaults();
     try { var saved = JSON.parse(storeGet('plat_hub_cfg') || 'null'); if (saved) { for (var g in cfg) { if (saved[g]) { for (var k in cfg[g]) { if (saved[g][k] !== undefined) cfg[g][k] = saved[g][k]; } } } } } catch (e) {}
-    Net.hub = { ready: {}, spec: {}, cfg: cfg, enteredAt: 0, _accent: null, _wired: false, tournPick: { count: 5, rounds: ['sudoku', 'hashi', 'mines', 'akari', 'sudoku'] } };
+    Net.hub = { ready: {}, spec: {}, cfg: cfg, enteredAt: 0, _accent: null, _wired: false, tournPick: { count: 5, mode: 'custom', rounds: ['sudoku', 'hashi', 'mines', 'akari', 'sudoku'], specs: [null, null, null, null, null] } }; // v1.83.0：預設與舊版相同（5 局・自訂・四款輪替起頭・規格跟隨下方設定）
     return Net.hub;
   }
   function hubSaveCfg() { var H = ensureHub(); try { storeSet('plat_hub_cfg', JSON.stringify(H.cfg)); } catch (e) {} }
@@ -1186,35 +1186,145 @@
   function hubGameMode(game) { var H = ensureHub(); return H.cfg[game].mode; }
   function hubStateBroadcast() { platBroadcast({ kind: 'hubstate', ready: ensureHub().ready, spec: ensureHub().spec }); }
   function hubCfgBroadcast(game) { platBroadcast({ kind: 'hubcfg', game: game, cfg: ensureHub().cfg[game] }); }
-  // ---------- 錦標賽卡片式選關（v1.74.0 項4）：房主點卡選每關遊戲；來賓唯讀同步 ----------
+  // ---------- 錦標賽卡片式選關（v1.74.0 項4；v1.83.0 升級：1–20 站・每站規格・平均循環/隨機/自訂排程）----------
+  // 協定（附加式混版相容）：pick 新增 mode/specs、tourn-setup cfg 新增 mode/stations，舊欄位（count/rounds/四款全域設定）原樣保留；
+  // 每站規格在開局時烘進 launch 的 sess.settings/sizeId/diffId（舊版既有欄位），舊來賓不認新欄位也能照每站規格跟完賽程。
+  // specs[i] = null（跟隨下方四款全域設定）或 { game, sizeId?, diffId? }（只記有改的欄位；game 標籤不符該站遊戲時不生效，切回自動恢復）。
   var TOURN_SEQ = ['sudoku', 'hashi', 'mines', 'akari'];
   var TOURN_ACC = { sudoku: '#ffcc00', hashi: '#4ade80', mines: '#fb923c', akari: '#60a5fa' }; // v1.80.0：主題色對齊 --plat-mines/--plat-akari token
   var TOURN_SHORT = { sudoku: '🔢 數獨', hashi: '🌉 數橋', mines: '💣 地雷', akari: '💡 美術燈' };
-  function tournPickGet() { var H = ensureHub(); if (!H.tournPick || !H.tournPick.rounds) H.tournPick = { count: 5, rounds: tournBuildRounds('alt-s', 5) }; return H.tournPick; }
+  var TOURN_MODES = ['rotate', 'random', 'custom'];
+  function tournNearest(v, list, fallback) { var n = Number(v); if (isNaN(n)) return fallback; var best = list[0], bd = 1e9; list.forEach(function (x) { var d = Math.abs(x - n); if (d < bd) { bd = d; best = x; } }); return best; }
+  function tournNormMinesCustom(c) { c = c && typeof c === 'object' ? c : {}; return hubMinesCustom({ customW: c.w != null ? c.w : c.customW, customH: c.h != null ? c.h : c.customH, customMines: c.mines != null ? c.mines : c.customMines }); }
+  function tournNormSpec(game, spec, fb) { // 具體規格正規化：不支援的值夾回支援範圍/最接近值，舊版規格或損毀訊息都不讓開局失敗
+    spec = spec && typeof spec === 'object' ? spec : {}; fb = fb && typeof fb === 'object' ? fb : {};
+    function pick(k) { return spec[k] != null && spec[k] !== '' ? spec[k] : fb[k]; }
+    if (game === 'sudoku') return { sizeId: tournNearest(pick('sizeId'), [4, 9, 16], 9), diffId: ['easy', 'medium', 'hard'].indexOf(pick('diffId')) >= 0 ? pick('diffId') : 'medium' };
+    if (game === 'hashi') { var hs = Number(pick('sizeId')); if (isNaN(hs)) hs = 2; return { sizeId: Math.max(1, Math.min(5, Math.round(hs))) }; } // 'custom' 尺寸錦標賽不支援→回標準 2（與舊版 Number('custom')||2 行為一致）
+    if (game === 'mines') { if (pick('sizeId') === 'custom') return { sizeId: 'custom', custom: tournNormMinesCustom(spec.custom || fb.custom || fb) }; return { sizeId: tournNearest(pick('sizeId'), [9, 16], 9), custom: null }; }
+    return { sizeId: tournNearest(pick('sizeId'), [7, 10, 12], 10) }; // akari
+  }
+  function tournNormPickSpec(spec) { // pick 層的「逐站覆寫」正規化：保留 game 標籤與有改的欄位，值先夾到支援範圍
+    if (!spec || typeof spec !== 'object' || TOURN_SEQ.indexOf(spec.game) < 0) return null;
+    var out = { game: spec.game };
+    if (spec.sizeId != null && spec.sizeId !== '') out.sizeId = (spec.game === 'mines' && spec.sizeId === 'custom') ? 'custom' : tournNormSpec(spec.game, spec, {}).sizeId;
+    if (spec.game === 'sudoku' && ['easy', 'medium', 'hard'].indexOf(spec.diffId) >= 0) out.diffId = spec.diffId;
+    if (spec.game === 'mines' && out.sizeId === 'custom' && spec.custom) out.custom = tournNormMinesCustom(spec.custom);
+    return (out.sizeId != null || out.diffId) ? out : null;
+  }
+  function tournNormPick(raw) { // 任何來源（舊版房主無新欄位/損毀訊息）→ 安全 pick：站數夾 1–20、遊戲白名單、缺站以輪替補齊
+    raw = raw && typeof raw === 'object' ? raw : {};
+    var roundsIn = Array.isArray(raw.rounds) ? raw.rounds : [];
+    var count = Math.round(Number(raw.count)) || roundsIn.length || 5;
+    count = Math.max(1, Math.min(20, count));
+    var rounds = [], specs = [];
+    for (var i = 0; i < count; i++) {
+      var g = roundsIn[i];
+      if (TOURN_SEQ.indexOf(g) < 0) g = rounds.length ? TOURN_SEQ[(TOURN_SEQ.indexOf(rounds[rounds.length - 1]) + 1) % 4] : 'sudoku';
+      rounds.push(g);
+      specs.push(tournNormPickSpec(Array.isArray(raw.specs) ? raw.specs[i] : null));
+    }
+    return { count: count, mode: TOURN_MODES.indexOf(raw.mode) >= 0 ? raw.mode : 'custom', rounds: rounds, specs: specs };
+  }
+  function tournPickGet() {
+    var H = ensureHub();
+    if (!H.tournPick || !H.tournPick.rounds) H.tournPick = tournNormPick(null);
+    var p = H.tournPick;
+    if (TOURN_MODES.indexOf(p.mode) < 0) p.mode = 'custom';
+    if (!Array.isArray(p.specs)) p.specs = [];
+    while (p.specs.length < p.count) p.specs.push(null);
+    return p;
+  }
   function tournPickChanged() { renderTournCards(); if (Net.isHost && Net.active) platBroadcast({ kind: 'tournpick', pick: tournPickGet() }); }
-  function tournPickSetCount(n) { var p = tournPickGet(); if ([3, 5, 7, 10].indexOf(n) < 0) return; p.count = n; var r = p.rounds.slice(0, n); while (r.length < n) { var last = r.length ? r[r.length - 1] : 'akari'; r.push(TOURN_SEQ[(TOURN_SEQ.indexOf(last) + 1) % 4]); } p.rounds = r; tournPickChanged(); }
-  function tournPickSetRound(i, g) { var p = tournPickGet(); if (i >= 0 && i < p.count && TOURN_SEQ.indexOf(g) >= 0) { p.rounds[i] = g; tournPickChanged(); } }
-  function tournPickRotate() { var p = tournPickGet(); p.rounds = tournBuildRounds('alt-s', p.count); tournPickChanged(); }
+  function tournPickSetCount(n) {
+    var p = tournPickGet(); n = Math.round(Number(n));
+    if (isNaN(n) || n < 1 || n > 20) return;
+    p.count = n;
+    if (p.mode === 'rotate') p.rounds = tournBuildRounds('alt-s', n); // 平均循環：改站數整串重排均分
+    else { var r = p.rounds.slice(0, n); while (r.length < n) { var last = r.length ? r[r.length - 1] : 'akari'; r.push(TOURN_SEQ[(TOURN_SEQ.indexOf(last) + 1) % 4]); } p.rounds = r; }
+    p.specs = p.specs.slice(0, n); while (p.specs.length < n) p.specs.push(null);
+    tournPickChanged();
+  }
+  function tournPickSetRound(i, g) { var p = tournPickGet(); if (p.mode === 'random') return; if (i >= 0 && i < p.count && TOURN_SEQ.indexOf(g) >= 0) { p.rounds[i] = g; p.mode = 'custom'; tournPickChanged(); } } // 手動點卡＝自訂（平均循環下點卡自動轉自訂）
+  function tournPickSetMode(m) { var p = tournPickGet(); if (TOURN_MODES.indexOf(m) < 0) return; p.mode = m; if (m === 'rotate') p.rounds = tournBuildRounds('alt-s', p.count); tournPickChanged(); }
+  function tournPickRotate() { tournPickSetMode('rotate'); }
+  function tournPickSetSpec(i, field, value) {
+    var p = tournPickGet();
+    if (p.mode === 'random' || i < 0 || i >= p.count) return;
+    var game = p.rounds[i];
+    var cur = p.specs[i] && p.specs[i].game === game ? { game: game, sizeId: p.specs[i].sizeId, diffId: p.specs[i].diffId, custom: p.specs[i].custom } : { game: game };
+    if (value === '' || value == null) delete cur[field];
+    else if (field === 'sizeId') cur.sizeId = (game === 'mines' && value === 'custom') ? 'custom' : Number(value);
+    else if (field === 'diffId') cur.diffId = value;
+    else return;
+    p.specs[i] = tournNormPickSpec(cur);
+    tournPickChanged();
+  }
+  function tournGlobalCfg(game) { var c = ensureHub().cfg[game]; return c && typeof c === 'object' ? c : {}; }
+  function tournSpecText(game, spec) { // 具體規格的人話標籤（卡片摘要/跟隨下方提示）
+    var s = tournNormSpec(game, spec, tournGlobalCfg(game));
+    function nameOf(list, id) { for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i].name; return String(id); }
+    if (game === 'sudoku') return nameOf(HUB_SIZES, s.sizeId) + '・' + nameOf(HUB_DIFFS, s.diffId);
+    if (game === 'hashi') return nameOf(HUB_LEVELS, s.sizeId);
+    if (game === 'mines') return s.sizeId === 'custom' ? '自訂盤面' : nameOf(HUB_MINES_SIZES, s.sizeId);
+    return nameOf(HUB_AKARI_SIZES, s.sizeId);
+  }
+  function tournSpecSelect(i, field, options, curVal, followName, editable) {
+    var h = '<select data-tspec="' + i + ':' + field + '"' + (editable ? '' : ' disabled') + ' class="flex-1 min-w-0 bg-white border-2 border-slate-800 rounded-lg px-1.5 py-1 text-[11px] font-black text-slate-800">';
+    h += '<option value=""' + (curVal == null || curVal === '' ? ' selected' : '') + '>跟隨下方</option>'; // 有效規格看卡片標題摘要，下拉只標跟隨（390 窄欄不截字）
+    options.forEach(function (o) { h += '<option value="' + o.id + '"' + (String(curVal) === String(o.id) ? ' selected' : '') + '>' + o.name + '</option>'; });
+    return h + '</select>';
+  }
   function tournCardsHtml(editable) {
     var p = tournPickGet();
     var h = '';
+    if (p.mode === 'rotate') h += '<div class="text-[11px] font-black text-amber-700 bg-amber-50 border-2 border-amber-300 rounded-lg px-2 py-1">平均循環：四款輪替均分，規格可逐關改；點任一關遊戲即改為自訂。</div>';
+    else if (p.mode === 'random') h += '<div class="text-[11px] font-black text-amber-700 bg-amber-50 border-2 border-amber-300 rounded-lg px-2 py-1">隨機排程：每關遊戲開賽時決定並同步全員，規格跟隨下方四款設定。</div>';
     for (var i = 0; i < p.count; i++) {
       var cur = p.rounds[i] || 'sudoku';
-      h += '<div class="tourn-pick-card"><div class="flex items-center gap-1.5 mb-1.5"><span class="tourn-pick-stage">第 ' + (i + 1) + ' 關</span><span class="text-xs font-black" style="color:' + TOURN_ACC[cur] + '">● ' + platIconify(TOURN_SHORT[cur]) + '</span></div><div class="flex gap-1">'; // v1.79.0：卡片硬邊框硬陰影＋遊戲圖示 SVG（_21/_22）
+      var spec = p.specs[i] && p.specs[i].game === cur ? p.specs[i] : null;
+      var isRandom = p.mode === 'random';
+      h += '<div class="tourn-pick-card"><div class="flex items-center gap-1.5 mb-1.5"><span class="tourn-pick-stage shrink-0 whitespace-nowrap">第 ' + (i + 1) + ' 關</span>';
+      if (isRandom) h += '<span class="text-xs font-black text-slate-500">● ' + platIconify('🎲 開賽隨機') + '</span>';
+      else h += '<span class="text-xs font-black shrink-0 whitespace-nowrap" style="color:' + TOURN_ACC[cur] + '">● ' + platIconify(TOURN_SHORT[cur]) + '</span><span class="ml-auto text-[11px] font-bold text-slate-400 text-right">' + tournSpecText(cur, spec) + '</span>';
+      h += '</div><div class="flex gap-1">'; // v1.79.0：卡片硬邊框硬陰影＋遊戲圖示 SVG（_21/_22）
       for (var k = 0; k < TOURN_SEQ.length; k++) {
-        var g = TOURN_SEQ[k], on = g === cur;
-        h += '<button data-tpick="' + i + ':' + g + '"' + (editable ? '' : ' disabled') + ' class="plat-btn-hard plat-btn-hard-2 flex-1 px-1 py-1.5 rounded-lg border-2 text-[11px] font-black" style="' + (on ? 'background:' + TOURN_ACC[g] + ';border-color:#1e293b;color:#1e293b' : 'background:#f8fafc;border-color:#cbd5e1;color:#94a3b8') + '">' + platIconify(TOURN_SHORT[g]) + '</button>';
+        var g = TOURN_SEQ[k], on = !isRandom && g === cur;
+        h += '<button data-tpick="' + i + ':' + g + '"' + (editable && !isRandom ? '' : ' disabled') + ' class="plat-btn-hard plat-btn-hard-2 flex-1 min-w-0 whitespace-nowrap px-0.5 py-1.5 rounded-lg border-2 text-[10px] font-black" style="' + (on ? 'background:' + TOURN_ACC[g] + ';border-color:#1e293b;color:#1e293b' : 'background:#f8fafc;border-color:#cbd5e1;color:#94a3b8') + '">' + platIconify(TOURN_SHORT[g]) + '</button>';
       }
-      h += '</div></div>';
+      h += '</div>';
+      if (!isRandom) {
+        var gc = tournGlobalCfg(cur);
+        h += '<div class="flex gap-1 mt-1.5">';
+        if (cur === 'sudoku') {
+          h += tournSpecSelect(i, 'sizeId', HUB_SIZES, spec && spec.sizeId, tournSpecText(cur, { sizeId: gc.sizeId, diffId: gc.diffId }).split('・')[0], editable);
+          h += tournSpecSelect(i, 'diffId', HUB_DIFFS, spec && spec.diffId, tournSpecText(cur, { sizeId: gc.sizeId, diffId: gc.diffId }).split('・')[1] || '', editable);
+        } else if (cur === 'hashi') h += tournSpecSelect(i, 'sizeId', HUB_LEVELS.filter(function (l) { return l.id !== 'custom'; }), spec && spec.sizeId, tournSpecText(cur, gc), editable);
+        else if (cur === 'mines') h += tournSpecSelect(i, 'sizeId', HUB_MINES_SIZES.map(function (l) { return { id: l.id, name: l.id === 'custom' ? '自訂盤面（用對局自訂值）' : l.name }; }), spec && spec.sizeId, tournSpecText(cur, gc), editable);
+        else h += tournSpecSelect(i, 'sizeId', HUB_AKARI_SIZES, spec && spec.sizeId, tournSpecText(cur, gc), editable);
+        h += '</div>';
+      }
+      h += '</div>';
     }
     return h;
   }
+  var _tRenderCache = {};
+  function tournSetHtml(id, html) { var el = $(id); if (!el) return null; if (_tRenderCache[id] !== html) { _tRenderCache[id] = html; el.innerHTML = html; } return el; } // 內容沒變不重建：下拉選單開著時不被 renderLobby 打斷
   function renderTournCards() {
     var p = tournPickGet();
-    var cr = $('t-count-row');
-    if (cr) { var ch = ''; [3, 5, 7, 10].forEach(function (n) { ch += '<button data-tcount="' + n + '" class="plat-btn-hard plat-btn-hard-2 flex-1 px-2 py-1.5 rounded-lg border-2 font-black text-sm" style="' + (p.count === n ? 'background:#f59e0b;border-color:#1e293b;color:#1e293b' : 'background:#ffffff;border-color:#cbd5e1;color:#94a3b8') + '">' + n + ' 局</button>'; }); cr.innerHTML = ch; }
-    var host = $('t-cards'); if (host) host.innerHTML = tournCardsHtml(true);
-    var guest = $('t-cards-guest'); if (guest) { guest.innerHTML = tournCardsHtml(false); guest.style.display = (!Net.isHost && Net.active && Net.roomTab === 'tourn' && !Net.tourn) ? 'flex' : 'none'; }
+    var ch = '';
+    [3, 5, 7, 10].forEach(function (n) { ch += '<button data-tcount="' + n + '" class="plat-btn-hard plat-btn-hard-2 flex-1 min-w-0 whitespace-nowrap px-0.5 py-1.5 rounded-lg border-2 font-black text-xs" style="' + (p.count === n ? 'background:#f59e0b;border-color:#1e293b;color:#1e293b' : 'background:#ffffff;border-color:#cbd5e1;color:#94a3b8') + '">' + n + '</button>'; }); // 快捷鈕只放數字（390 窄欄＋站數下拉並排不擠）
+    ch += '<select data-tcount-sel="1" aria-label="站數（1 到 20）" class="shrink-0 bg-white border-2 border-slate-800 rounded-lg px-1 py-1.5 text-sm font-black text-slate-800" style="width:74px">';
+    for (var n2 = 1; n2 <= 20; n2++) ch += '<option value="' + n2 + '"' + (p.count === n2 ? ' selected' : '') + '>' + n2 + ' 站</option>';
+    ch += '</select>';
+    tournSetHtml('t-count-row', ch);
+    var mh = '';
+    [['rotate', '平均循環'], ['random', '隨機'], ['custom', '自訂']].forEach(function (m) { mh += '<button data-tmode="' + m[0] + '" class="plat-btn-hard plat-btn-hard-2 flex-1 min-w-0 whitespace-nowrap px-0.5 py-1.5 rounded-lg border-2 font-black text-xs" style="' + (p.mode === m[0] ? 'background:#f59e0b;border-color:#1e293b;color:#1e293b' : 'background:#ffffff;border-color:#cbd5e1;color:#94a3b8') + '">' + m[1] + '</button>'; });
+    tournSetHtml('t-mode-row', mh); // 舊頁面無此元素時 tournSetHtml 防空跳過
+    var lab = $('t-sched-label'); if (lab) lab.textContent = p.mode === 'random' ? '賽程（開賽時隨機決定）' : (p.mode === 'rotate' ? '賽程（四款輪替均分）' : '賽程（點卡片換該關遊戲）');
+    tournSetHtml('t-cards', tournCardsHtml(true));
+    var guest = tournSetHtml('t-cards-guest', tournCardsHtml(false));
+    if (guest) guest.style.display = (!Net.isHost && Net.active && Net.roomTab === 'tourn' && !Net.tourn) ? 'flex' : 'none';
   }
   function hubMinesCustom(c) { // 地雷自訂規格 clamp（與遊戲端 clampCustomSpec 同界：寬 8–30、高 8–24、雷 5..格數−9，首點保護圈要留 9 格）
     var w = Math.max(8, Math.min(30, Math.round(Number(c.customW) || 16)));
@@ -1751,7 +1861,7 @@
       }
       case 'hubstate': { if (!fromHost) break; var H10 = ensureHub(); H10.ready = d.ready || {}; H10.spec = d.spec || {}; renderLobby(); break; }
       case 'hubcfg': { if (!fromHost) break; var H11 = ensureHub(); if (d.game && d.cfg) H11.cfg[d.game] = d.cfg; if (hubVisible()) hubRender(); break; }
-      case 'tournpick': { if (!fromHost) break; var H12 = ensureHub(); if (d.pick && d.pick.rounds && d.pick.rounds.length) { H12.tournPick = { count: Number(d.pick.count) || d.pick.rounds.length, rounds: d.pick.rounds.slice() }; renderTournCards(); } break; }
+      case 'tournpick': { if (!fromHost) break; var H12 = ensureHub(); if (d.pick && d.pick.rounds && d.pick.rounds.length) { H12.tournPick = tournNormPick(d.pick); renderTournCards(); } break; } // v1.83.0：舊房主 pick 無 mode/specs→正規化為自訂＋跟隨下方，照舊跟賽程
       case 'identity': { // 房間頁改暱稱/代表色：來賓只能改自己（以寄件者 pid 為準，不信任訊息裡的 uid），房主驗證後套用到名單並廣播
         if (!Net.isHost) break;
         var ie2 = null; Net.roster.forEach(function (p) { if (p.pid === pid) ie2 = p; });
@@ -2076,18 +2186,28 @@
       for (var i = 0; i < Net.roster.length; i++) { var rp = Net.roster[i]; if (rp.uid === e.uid) { e.pid = rp.pid; e.name = rp.name || e.name; e.color = rp.color || e.color; break; } }
     });
   }
+  function tournStationSpec(t) { // 本站具體規格（v1.83.0）：stations 缺失（舊房主）/加賽/遊戲不符→null，走四款全域設定照舊
+    if (!t || t.phase === 'playoff' || !Array.isArray(t.stations)) return null;
+    var st = t.stations[t.round - 1];
+    if (!st || st.game !== t.curGame) return null;
+    return tournNormSpec(t.curGame, st.spec, t[t.curGame]);
+  }
   function tournSess() {
     var t = Net.tourn; if (!t) return null;
+    var S = t.sudoku || {}, Hh = t.hashi || {}, M = t.mines || {}, A = t.akari || {};
+    var sp = tournStationSpec(t); // 每站規格烘進既有 settings/sizeId/diffId：舊版來賓不認 stations 也照本站規格開局
+    var eff = sp || tournNormSpec(t.curGame, null, t[t.curGame]); // 全域值也正規化夾回支援範圍（跨版/損毀 cfg 不讓開局失敗）
     var settings = null;
-    if (t.curGame === 'sudoku') settings = { mode: 'brawl', sizeId: t.sudoku.sizeId, diffId: t.sudoku.diffId,
-      brawl: { winnersCount: t.entrants.length, allowWeapons: t.sudoku.allowWeapons !== false, allowGifts: t.sudoku.allowGifts !== false, allowYellowHint: !!t.sudoku.allowYellowHint, showNumbersInGodMode: !!t.sudoku.showNumbersInGodMode, allowOthersToPlayAgain: true, allowQuickFill: !!t.sudoku.allowQuickFill, allowTraversal: !!t.sudoku.allowTraversal, hideAnswers: true, weaponStartTime: (t.sudoku.weaponStartTime == null ? 60 : t.sudoku.weaponStartTime) } };
-    else if (t.curGame === 'hashi') settings = { mode: 'brawl', sizeId: t.hashi.sizeId,
-      brawl: { itemsEnabled: t.hashi.itemsEnabled !== false, godNumbers: t.hashi.godNumbers !== false } };
-    else if (t.curGame === 'mines') settings = { mode: 'brawl', sizeId: t.mines.sizeId, custom: t.mines.custom || undefined, allowItems: true, itemStartTime: 60, brawl: {} };
-    else if (t.curGame === 'akari') settings = { mode: 'race', sizeId: t.akari.sizeId, allowItems: true, itemStartTime: 60, brawl: {} };
+    if (t.curGame === 'sudoku') settings = { mode: 'brawl', sizeId: eff.sizeId, diffId: eff.diffId,
+      brawl: { winnersCount: t.entrants.length, allowWeapons: S.allowWeapons !== false, allowGifts: S.allowGifts !== false, allowYellowHint: !!S.allowYellowHint, showNumbersInGodMode: !!S.showNumbersInGodMode, allowOthersToPlayAgain: true, allowQuickFill: !!S.allowQuickFill, allowTraversal: !!S.allowTraversal, hideAnswers: true, weaponStartTime: (S.weaponStartTime == null ? 60 : S.weaponStartTime) } };
+    else if (t.curGame === 'hashi') settings = { mode: 'brawl', sizeId: eff.sizeId,
+      brawl: { itemsEnabled: Hh.itemsEnabled !== false, godNumbers: Hh.godNumbers !== false } };
+    else if (t.curGame === 'mines') settings = { mode: 'brawl', sizeId: eff.sizeId, custom: eff.custom || undefined, allowItems: true, itemStartTime: 60, brawl: {} };
+    else if (t.curGame === 'akari') settings = { mode: 'race', sizeId: eff.sizeId, allowItems: true, itemStartTime: 60, brawl: {} };
     return { round: t.round, total: t.totalRounds, playoff: t.phase === 'playoff', entrants: t.entrants.length,
       roster: t.entrants.map(function (e) { return { uid: e.uid, name: e.name, color: e.color }; }),
-      sizeId: t.curGame === 'sudoku' ? t.sudoku.sizeId : (t.curGame === 'mines' ? t.mines.sizeId : (t.curGame === 'akari' ? t.akari.sizeId : t.hashi.sizeId)), diffId: t.sudoku.diffId, roundSecs: t.roundSecs, settings: settings };
+      sizeId: eff.sizeId, diffId: t.curGame === 'sudoku' ? eff.diffId : tournNormSpec('sudoku', null, S).diffId, roundSecs: t.roundSecs, settings: settings,
+      station: sp ? { game: t.curGame, spec: sp } : undefined }; // station 為附加欄位（新版顯示/除錯用），舊版忽略
   }
   function tournBuildRounds(order, n) {
     n = n || 5;
@@ -2102,14 +2222,25 @@
   // （v1.11.0 起錦標賽設定改讀房間框架的表單 hub cfg，不再讀各遊戲的等待室——遊戲在開賽前根本不載入）
   function tournPublicCfg() {
     var t = Net.tourn;
-    return { rounds: t.rounds, order: t.order, sudoku: t.sudoku, hashi: t.hashi, mines: t.mines, akari: t.akari, roundSecs: t.roundSecs, totalRounds: t.totalRounds, entrants: t.entrants };
+    return { rounds: t.rounds, order: t.order, mode: t.mode, stations: t.stations, sudoku: t.sudoku, hashi: t.hashi, mines: t.mines, akari: t.akari, roundSecs: t.roundSecs, totalRounds: t.totalRounds, entrants: t.entrants }; // mode/stations 為 v1.83.0 附加欄位，舊版忽略、照 rounds＋全域設定跟賽程
   }
   function tournNewState(cfg, phase) {
     Net._podiumKey = '';
+    cfg = cfg && typeof cfg === 'object' ? cfg : {};
+    var entrants = Array.isArray(cfg.entrants) ? cfg.entrants : [];
     var totals = {}, wins = {};
-    cfg.entrants.forEach(function (e) { totals[e.uid] = 0; wins[e.uid] = 0; });
-    return { phase: phase, round: 1, totalRounds: cfg.totalRounds, order: cfg.order, rounds: cfg.rounds,
-      sudoku: cfg.sudoku, hashi: cfg.hashi, mines: cfg.mines, akari: cfg.akari || { sizeId: 10 }, roundSecs: cfg.roundSecs, entrants: cfg.entrants,
+    entrants.forEach(function (e) { totals[e.uid] = 0; wins[e.uid] = 0; });
+    var roundsIn = Array.isArray(cfg.rounds) ? cfg.rounds : [];
+    var total = Math.round(Number(cfg.totalRounds)) || roundsIn.length || 5;
+    total = Math.max(1, Math.min(20, total)); // v1.83.0：站數 1–20（舊房主最多 10，照舊）
+    var rounds = [];
+    for (var i = 0; i < total; i++) { var g = roundsIn[i]; if (TOURN_SEQ.indexOf(g) < 0) g = rounds.length ? TOURN_SEQ[(TOURN_SEQ.indexOf(rounds[rounds.length - 1]) + 1) % 4] : 'sudoku'; rounds.push(g); }
+    var stations = null; // 舊房主 cfg 無 stations→null，全程走全域設定（行為與舊版逐字相同）
+    if (Array.isArray(cfg.stations)) stations = rounds.map(function (g2, i2) { var st = cfg.stations[i2]; return { game: g2, spec: tournNormSpec(g2, st && st.game === g2 ? st.spec : null, cfg[g2]) }; });
+    var mode = TOURN_MODES.indexOf(cfg.mode) >= 0 ? cfg.mode : (TOURN_MODES.indexOf(cfg.order) >= 0 ? cfg.order : 'custom');
+    var secs = Number(cfg.roundSecs); if (isNaN(secs)) secs = 300;
+    return { phase: phase, round: 1, totalRounds: total, order: cfg.order || mode, mode: mode, rounds: rounds, stations: stations,
+      sudoku: cfg.sudoku || { sizeId: 9, diffId: 'medium' }, hashi: cfg.hashi || { sizeId: 2 }, mines: cfg.mines || { sizeId: 9, custom: null }, akari: cfg.akari || { sizeId: 10 }, roundSecs: Math.max(0, secs), entrants: entrants,
       totals: totals, wins: wins, history: [], curGame: null, settled: false, startedAt: 0, endsAt: 0,
       progress: {}, finishOrder: [], boom: {}, uidMap: {}, cellTrack: {}, totalBlanks: 0, disc: {}, acks: {}, timer: null, armTimer: null, tiedPids: null, champion: null, endNote: '' };
   }
@@ -2117,14 +2248,24 @@
     if (!Net.isHost || Net.tourn) return;
     var sC = ensureHub().cfg.sudoku, hC = ensureHub().cfg.hashi, mC = ensureHub().cfg.mines, aC = ensureHub().cfg.akari || { sizeId: 10 };
     var pick = tournPickGet();
-    var cfg = { order: 'custom',
-      sudoku: { sizeId: Number(sC.sizeId) || 9, diffId: sC.diffId || 'medium', allowWeapons: sC.allowWeapons !== false, allowGifts: sC.allowGifts !== false, allowYellowHint: !!sC.allowYellowHint, showNumbersInGodMode: !!sC.showNumbersInGodMode, allowQuickFill: !!sC.allowQuickFill, allowTraversal: !!sC.allowTraversal, weaponStartTime: (function () { var w = Number(sC.weaponStartTime); return isNaN(w) ? 60 : Math.max(0, Math.min(600, w)); })() },
+    var mode = TOURN_MODES.indexOf(pick.mode) >= 0 ? pick.mode : 'custom';
+    // 排程模式（v1.83.0）：平均循環整串重排均分；隨機在開賽這一刻決定（房主權威，經 tourn-setup 同步全員）；自訂照卡片
+    var rounds = mode === 'rotate' ? tournBuildRounds('alt-s', pick.count)
+      : (mode === 'random' ? tournBuildRounds('random', pick.count) : pick.rounds.slice(0, pick.count));
+    var cfg = { order: mode, mode: mode,
+      sudoku: { sizeId: tournNormSpec('sudoku', sC, {}).sizeId, diffId: tournNormSpec('sudoku', sC, {}).diffId, allowWeapons: sC.allowWeapons !== false, allowGifts: sC.allowGifts !== false, allowYellowHint: !!sC.allowYellowHint, showNumbersInGodMode: !!sC.showNumbersInGodMode, allowQuickFill: !!sC.allowQuickFill, allowTraversal: !!sC.allowTraversal, weaponStartTime: (function () { var w = Number(sC.weaponStartTime); return isNaN(w) ? 60 : Math.max(0, Math.min(600, w)); })() },
       hashi: { sizeId: Number(hC.sizeId) || 2, itemsEnabled: hC.itemsEnabled !== false, godNumbers: hC.godNumbers !== false },
-      mines: { sizeId: String(mC.sizeId) === 'custom' ? 'custom' : (Number(mC.sizeId) || 9), custom: String(mC.sizeId) === 'custom' ? hubMinesCustom(mC) : null }, // 錦標賽地雷回合沿用對局設定的盤面（含自訂）
-      akari: { sizeId: [7, 10, 12].indexOf(Number(aC.sizeId)) >= 0 ? Number(aC.sizeId) : 10 },
-      roundSecs: Number(($('t-secs') || {}).value) || 300, totalRounds: pick.count, rounds: null,
+      mines: { sizeId: String(mC.sizeId) === 'custom' ? 'custom' : tournNormSpec('mines', mC, {}).sizeId, custom: String(mC.sizeId) === 'custom' ? hubMinesCustom(mC) : null }, // 錦標賽地雷回合沿用對局設定的盤面（含自訂）
+      akari: { sizeId: tournNormSpec('akari', aC, {}).sizeId },
+      roundSecs: Number(($('t-secs') || {}).value) || 300, totalRounds: pick.count, rounds: rounds,
       entrants: Net.roster.map(function (p) { return { pid: p.pid, uid: p.uid || p.pid, name: p.name, color: p.color }; }) };
-    cfg.rounds = pick.rounds.slice(0, pick.count);
+    // 每站具體規格：逐站覆寫（標籤相符才生效）疊在四款全域設定上，開賽即定版同步；隨機站抽到不同遊戲時覆寫不生效、跟隨全域
+    cfg.stations = rounds.map(function (g, i) {
+      var specIn = pick.specs[i] && pick.specs[i].game === g ? pick.specs[i] : null;
+      var fb = g === 'mines' ? { sizeId: cfg.mines.sizeId, custom: cfg.mines.custom || hubMinesCustom(mC) } : cfg[g];
+      return { game: g, spec: tournNormSpec(g, specIn, fb) };
+    });
+    if (mode === 'random') pick.rounds = rounds.slice(); // 中止賽程後房主卡片顯示本屆抽到的賽程（再開賽會重抽）
     var badVer = Net.roster.filter(function (p) { return p.ver && p.ver !== PLAT_VERSION; });
     if (badVer.length) sysChat('⚠️ ' + badVer.map(function (p) { return (p.name || '玩家') + '（' + p.ver + '）'; }).join('、') + ' 的版本和房主（' + PLAT_VERSION + '）不同，可能連線異常');
     Net.tourn = tournNewState(cfg, 'playing');
@@ -2338,7 +2479,7 @@
     if (Net.inMatch) doReturnToLobby();
   }
   function tournAbort() {
-    if (Net.isHost) platBroadcast({ kind: 'tourn-abort' });
+    if (Net.isHost) { platBroadcast({ kind: 'tourn-abort' }); platBroadcast({ kind: 'tournpick', pick: tournPickGet() }); } // v1.83.0：中止後重同步賽程卡（隨機模式抽到的賽程也讓來賓一致）
     tournClear();
     renderLobby();
   }
@@ -2442,7 +2583,8 @@
       var doneR = false; t.history.forEach(function (h) { if (h.round === rn) doneR = true; });
       if (doneR) { st = 'bg-emerald-100 text-emerald-700'; mark = '✓ '; }
       else if (t.round === rn && (t.phase === 'playing' || t.phase === 'playoff')) { st = 'bg-amber-200 text-slate-800'; mark = '▶ '; }
-      html += '<span class="tourn-chip px-2 py-1 rounded-lg border-2 border-slate-800 text-xs font-black ' + st + '">' + platIconify(mark + '第' + rn + '局 ' + tournGameName(g)) + '</span>';
+      var chipSpec = (Array.isArray(t.stations) && t.stations[i] && t.stations[i].game === g) ? '・' + tournSpecText(g, t.stations[i].spec) : ''; // v1.83.0：賽程 chip 帶本站規格
+      html += '<span class="tourn-chip px-2 py-1 rounded-lg border-2 border-slate-800 text-xs font-black ' + st + '">' + platIconify(mark + '第' + rn + '局 ' + tournGameName(g)) + chipSpec + '</span>';
     }
     var hasPlayoff = t.phase === 'playoff' || t.phase === 'playoff-pending';
     t.history.forEach(function (h) { if (h.round > t.totalRounds) hasPlayoff = true; });
@@ -4377,7 +4519,15 @@
       if (cb) { if (Net.isHost && !Net.tourn) tournPickSetCount(Number(cb.getAttribute('data-tcount'))); return; }
       var pk = t.closest('[data-tpick]');
       if (pk) { if (Net.isHost && !Net.tourn) { var pr = String(pk.getAttribute('data-tpick')).split(':'); tournPickSetRound(Number(pr[0]), pr[1]); } return; }
+      var md = t.closest('[data-tmode]');
+      if (md) { if (Net.isHost && !Net.tourn) tournPickSetMode(md.getAttribute('data-tmode')); return; }
       if (t.closest('#t-rotate')) { if (Net.isHost && !Net.tourn) tournPickRotate(); }
+    });
+    document.addEventListener('change', function (e) { // v1.83.0：站數下拉（1–20）＋逐站規格下拉；房主權威，來賓唯讀（select 本身 disabled，handler 再擋一層）
+      var t = e.target; if (!t || !t.getAttribute || !Net.isHost || Net.tourn) return;
+      if (t.getAttribute('data-tcount-sel')) { tournPickSetCount(Number(t.value)); return; }
+      var sp = t.getAttribute('data-tspec');
+      if (sp) { var parts = String(sp).split(':'); tournPickSetSpec(Number(parts[0]), parts[1], t.value); }
     });
     $('plat-chat-close').onclick = function (e) { e.stopPropagation(); closeChat(); };
     $('plat-chat-min').onclick = function (e) {
