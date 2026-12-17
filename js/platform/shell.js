@@ -165,6 +165,7 @@
       try { boot(name); } catch (e) { status('❌ ' + name + ' 啟動例外: ' + (e && e.message ? e.message : e)); }
       try { if (window.PlatHome && window.PlatHome._showGame) window.PlatHome._showGame(name); } catch (e) {} // 已 boot 的遊戲：主畫面單例若被他款搶走，切回來時以註冊表重掛（見 PlatHome.PHREG）
     }
+    if (name === 'home') { try { if (window.__PLAT_HOME_DAILY) window.__PLAT_HOME_DAILY(); } catch (e) {} } // 回首頁刷新每日狀態（完成每日題回來立刻看得到）
     try { if (window.__PLAT_UPDATE_DOCK) window.__PLAT_UPDATE_DOCK(); } catch (e) { status('dock 更新失敗（不擋遊戲）: ' + (e && e.message ? e.message : e)); } // updateDock 在另一個 IIFE：舊版直接寫函數名永遠是 undefined、dock 在回主頁時不會收
     if (name === 'lobby' && window.__PLAT_REFRESH_REJOIN) window.__PLAT_REFRESH_REJOIN(); // 進多人連線才探測房間存續（主畫面不放重連鈕）
     window.scrollTo(0, 0);
@@ -179,7 +180,7 @@
   var RealPeer = window.Peer;
   window.__RealPeer = RealPeer;
   window.__PLAT_PLATFORM = true;
-  var PLAT_VERSION = '1.76.0';
+  var PLAT_VERSION = '1.77.0';
   window.PLAT_START_WAIT_MS = 60000; // 開始按鈕門檻（兩款共用單一來源）：全員準備，或等待室開滿此毫秒數（防掛機卡房）房主才能開始；測試可調
   // 連線設定：v1.7.1 回滾 v1.6.1 的 OpenRelay TURN——該組公開帳密已失效，死中繼反而讓交涉整體卡死（使用者實測：加了之後連原本能連的都連不上）。
   // 回到 PeerJS 預設（v1.6.0 以前的做法）：同區網/友善 NAT 直連。跨網路穿透需要有在運作的中繼服務（需註冊），使用者 2026-10-18 決定不註冊任何服務，此路暫擱置。
@@ -4026,6 +4027,50 @@
   }
   window.Peer = PlatPeer;
 
+
+  // ===== 改版第 1 批：首頁每日狀態（殼唯讀四款每日紀錄；形狀不符/讀不到一律中性顯示，絕不刪存檔、絕不造假）=====
+  function homeDailyRead(key) {
+    try {
+      var raw = storeGet(key); if (!raw) return null;
+      var p = JSON.parse(raw);
+      if (p && typeof p === 'object' && p.__psv === 1 && 'data' in p) p = p.data; // PlatSave envelope 解包
+      return (p && typeof p === 'object' && !Array.isArray(p)) ? p : null;
+    } catch (e) { return null; }
+  }
+  function homeDateStr(d) { var m = d.getMonth() + 1, day = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day; }
+  function homeFmtSecs(sec) { sec = Math.round(sec); var m = Math.floor(sec / 60), s2 = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s2 < 10 ? '0' : '') + s2; }
+  function renderHomeDaily() {
+    try {
+      var today = homeDateStr(new Date());
+      var yest = homeDateStr(new Date(Date.now() - 86400000));
+      // 四款紀錄形狀（2026-12-18 查原始碼定案）：數獨/地雷/美術燈 <game>_daily_records={日期:秒數}；
+      // 數橋 hashi_daily_map={v:1,days:{日期:{time:秒數}}}。連勝：數獨/數橋 {count,lastDate}、地雷/美術燈 {count,last}。
+      var defs = [
+        { g: 'sudoku', rec: homeDailyRead('sudoku_daily_records'), streak: homeDailyRead('sudoku_daily_streak'), lastKey: 'lastDate' },
+        { g: 'hashi', rec: (function () { var m = homeDailyRead('hashi_daily_map'); var out = {}; if (m && m.days && typeof m.days === 'object') { for (var k in m.days) { if (m.days[k] && typeof m.days[k].time === 'number') out[k] = m.days[k].time; } } return out; })(), streak: homeDailyRead('hashi_daily_streak'), lastKey: 'lastDate' },
+        { g: 'mines', rec: homeDailyRead('mines_daily_records'), streak: homeDailyRead('mines_daily_streak'), lastKey: 'last' },
+        { g: 'akari', rec: homeDailyRead('akari_daily_records'), streak: homeDailyRead('akari_daily_streak'), lastKey: 'last' }
+      ];
+      var doneCount = 0, bestStreak = 0;
+      defs.forEach(function (d) {
+        var rec = d.rec || {};
+        var todaySec = (typeof rec[today] === 'number' && isFinite(rec[today]) && rec[today] > 0) ? rec[today] : null;
+        var best = null;
+        for (var k in rec) { var v = rec[k]; if (typeof v === 'number' && isFinite(v) && v > 0 && (best === null || v < best)) best = v; }
+        if (todaySec !== null) doneCount++;
+        var st = d.streak;
+        if (st && typeof st.count === 'number' && (st[d.lastKey] === today || st[d.lastKey] === yest) && st.count > bestStreak) bestStreak = st.count;
+        var stEl = $('home-daily-' + d.g + '-status');
+        if (stEl) { stEl.textContent = todaySec !== null ? '今日已完成 ✓' : '今日待挑戰'; stEl.classList.toggle('home-pill-done', todaySec !== null); }
+        var bestEl = $('home-daily-' + d.g + '-best');
+        if (bestEl) { if (best !== null) { bestEl.textContent = '最佳 ' + homeFmtSecs(best); bestEl.style.display = ''; } else bestEl.style.display = 'none'; }
+      });
+      var progEl = $('home-daily-progress'); if (progEl) progEl.textContent = '今日進度 ' + doneCount + '/4';
+      var streakEl = $('home-daily-streak'); if (streakEl) streakEl.textContent = '連續 ' + bestStreak + ' 天';
+    } catch (e) {}
+  }
+  window.__PLAT_HOME_DAILY = renderHomeDaily;
+
   // ---------- 初始化 UI 綁定 ----------
   function init() {
     var nameInp = $('lob-name');
@@ -4037,6 +4082,7 @@
     if (codeInp) codeInp.value = storeGet('plat_last_code') || '';
     renderColors();
     var pvEl = $('plat-ver'); if (pvEl) pvEl.textContent = 'v' + PLAT_VERSION;
+    renderHomeDaily();
     $('lob-go-create').onclick = function () { Net.lobMode = 'create'; $('lob-joinrow').style.display = 'none'; lobbyMsg(''); showStep('nick'); };
     $('lob-go-join').onclick = function () { Net.lobMode = 'join'; $('lob-joinrow').style.display = 'block'; lobbyMsg(''); showStep('nick'); };
     var rjBtn = $('lob-rejoin');

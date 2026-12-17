@@ -2380,6 +2380,54 @@ body.plat-room-on[data-view="mines"] {
 @keyframes platStarPop { 0% { transform: scale(0) rotate(-30deg); opacity: 0; } 70% { transform: scale(1.25) rotate(6deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
 @keyframes platGenIn { from { opacity: 0; transform: translateX(-50%) scale(.85); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
 .plat-gen-in { animation: platGenIn .18s cubic-bezier(.22,1,.36,1) both; }
+
+/* ===== 改版第 1 批：首頁大廳（依 Stitch _1 桌面/_2 手機；token 全引用 --plat-*，卡片不旋轉、僅 logo 字磚微傾）===== */
+.home-wrap { min-height: 100vh; min-height: 100dvh; width: 100%; display: flex; flex-direction: column; align-items: center; padding: var(--plat-space-md); box-sizing: border-box; position: relative; overflow-x: hidden; }
+.home-main { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 896px; }
+.home-sheet { background: var(--plat-paper); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-xl); box-shadow: var(--plat-shadow-lg); padding: var(--plat-space-xl); box-sizing: border-box; width: 100%; }
+.home-bricks { display: flex; justify-content: center; gap: 8px; flex-wrap: nowrap; margin: 0 0 var(--plat-space-md); }
+.home-brick { display: inline-block; padding: 8px 14px; border: 4px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow); font-size: 44px; line-height: 1.15; font-weight: 900; color: var(--plat-ink); }
+.home-brick-1 { background: var(--plat-sudoku); transform: rotate(-2deg); }
+.home-brick-2 { background: var(--plat-mines); transform: rotate(2deg); }
+.home-brick-3 { background: var(--plat-hashi); transform: rotate(-1deg); }
+.home-brick-4 { background: var(--plat-akari); transform: rotate(2deg); }
+.home-subtitle { text-align: center; font-weight: 900; font-size: 17px; letter-spacing: .25em; margin-bottom: var(--plat-space-md); white-space: nowrap; }
+.home-sub-sudoku { color: var(--plat-warning); } .home-sub-hashi { color: #16a34a; }
+.home-sub-mines { color: #ea580c; } .home-sub-akari { color: #2563eb; }
+.home-sub-dot { color: var(--plat-outline-subtle); margin: 0 2px; }
+.home-statusrow { display: flex; justify-content: center; gap: var(--plat-space-sm); flex-wrap: wrap; margin-bottom: var(--plat-space-lg); }
+.home-status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; background: var(--plat-paper-elevated); color: var(--plat-ink); border: 2px solid var(--plat-ink); border-radius: var(--plat-radius-full); box-shadow: var(--plat-shadow-sm); font-weight: 900; font-size: 14px; font-variant-numeric: tabular-nums; }
+.home-grid { display: grid; grid-template-columns: 1fr; gap: var(--plat-space-md); }
+.home-card { --ph-sh: 4px; display: flex; flex-direction: column; justify-content: space-between; gap: var(--plat-space-md); width: 100%; text-align: left; padding: var(--plat-space-lg); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-lg); box-shadow: var(--plat-shadow); color: var(--plat-ink); cursor: pointer; font-family: inherit; box-sizing: border-box; }
+.home-card-sudoku { background: var(--plat-sudoku); } .home-card-hashi { background: var(--plat-hashi); }
+.home-card-mines { background: var(--plat-mines); } .home-card-akari { background: var(--plat-akari); }
+.home-card-top { display: flex; align-items: flex-start; gap: var(--plat-space-md); width: 100%; }
+.home-ic-tile { width: 48px; height: 48px; flex-shrink: 0; border-radius: 8px; background: var(--plat-paper-elevated); border: 2px solid var(--plat-ink); display: flex; align-items: center; justify-content: center; color: var(--plat-ink); }
+.home-ic-tile-ink { background: var(--plat-ink); color: var(--plat-paper-elevated); }
+.home-ic { width: 30px; height: 30px; }
+.home-card-titles, .home-banner-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.home-card-name { font-size: 26px; font-weight: 900; line-height: 1.2; color: var(--plat-ink); }
+.home-card-sub { font-size: 13px; font-weight: 700; color: rgba(30,41,59,.72); }
+.home-card-arrow { width: 32px; height: 32px; flex-shrink: 0; border-radius: var(--plat-radius-full); background: var(--plat-paper-elevated); border: 2px solid var(--plat-ink); display: flex; align-items: center; justify-content: center; color: var(--plat-ink); }
+.home-card-arrow svg { width: 18px; height: 18px; }
+.home-card-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--plat-space-sm); width: 100%; }
+.home-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; background: var(--plat-paper-elevated); color: var(--plat-ink); border: 2px solid var(--plat-ink); border-radius: 6px; font-size: 12.5px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.home-pill-done { background: var(--plat-success); color: #fff; }
+.home-pill-best { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.home-banner { --ph-sh: 4px; display: flex; align-items: center; gap: var(--plat-space-md); width: 100%; text-align: left; margin-top: var(--plat-space-md); padding: var(--plat-space-lg); background: var(--plat-paper-elevated); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-lg); box-shadow: var(--plat-shadow); color: var(--plat-ink); cursor: pointer; font-family: inherit; box-sizing: border-box; }
+.home-banner-cta { flex-shrink: 0; padding: 8px 18px; background: var(--plat-sudoku); border: 2px solid var(--plat-ink); border-radius: 8px; box-shadow: var(--plat-shadow-sm); font-weight: 900; font-size: 15px; color: var(--plat-ink); white-space: nowrap; }
+.home-footer { flex-shrink: 0; padding: var(--plat-space-md) 0 var(--plat-space-sm); color: var(--plat-ink); font-weight: 900; font-size: 13px; opacity: .6; letter-spacing: .05em; text-align: center; }
+@media (min-width: 720px) { .home-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 719px) {
+  .home-sheet { padding: var(--plat-space-lg) var(--plat-space-md); }
+  .home-brick { font-size: 34px; padding: 6px 11px; }
+  .home-subtitle { font-size: 15px; }
+  .home-card { padding: var(--plat-space-md); gap: var(--plat-space-sm); }
+  .home-card-name { font-size: 22px; }
+  .home-banner { padding: var(--plat-space-md); }
+  .home-banner-cta { padding: 7px 12px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .home-card, .home-banner { transition: none !important; } }
   </style>
 </head>
 <body data-view="home">
@@ -2388,29 +2436,53 @@ body.plat-room-on[data-view="mines"] {
   
 
   <div id="view-home" class="plat-view active">
-    <div class="min-h-screen w-full flex flex-col items-center justify-center p-4 relative overflow-hidden">
-      <div class="flex-1 flex flex-col justify-center w-full max-w-md items-center">
-        <div class="bg-white border-4 border-slate-800 p-8 rounded-xl shadow-[8px_8px_0px_rgba(30,41,59,1)] w-full text-center relative transform -rotate-1 z-10">
-          <h1 class="font-black text-slate-800 mb-3 flex justify-center gap-1.5 md:gap-2 flex-wrap">
-            <span class="inline-block px-3 md:px-3.5 py-2 border-4 border-slate-800 rounded-xl transform shadow-[4px_4px_0px_rgba(30,41,59,1)] text-4xl md:text-5xl bg-[#ffcc00] rotate-3">三</span>
-            <span class="inline-block px-3 md:px-3.5 py-2 border-4 border-slate-800 rounded-xl transform shadow-[4px_4px_0px_rgba(30,41,59,1)] text-4xl md:text-5xl bg-[#fb923c] -rotate-2">磚</span>
-            <span class="inline-block px-3 md:px-3.5 py-2 border-4 border-slate-800 rounded-xl transform shadow-[4px_4px_0px_rgba(30,41,59,1)] text-4xl md:text-5xl bg-[#4ade80] rotate-2">益</span>
-            <span class="inline-block px-3 md:px-3.5 py-2 border-4 border-slate-800 rounded-xl transform shadow-[4px_4px_0px_rgba(30,41,59,1)] text-4xl md:text-5xl bg-[#60a5fa] -rotate-3">智</span>
+    <div class="home-wrap">
+      <div class="home-main">
+        <div class="home-sheet">
+          <h1 class="home-bricks" aria-label="三磚益智">
+            <span class="home-brick home-brick-1">三</span><span class="home-brick home-brick-2">磚</span><span class="home-brick home-brick-3">益</span><span class="home-brick home-brick-4">智</span>
           </h1>
-          <div class="font-black text-base md:text-lg tracking-[0.25em] mb-8"><span class="text-[#d97706]">數獨</span><span class="text-slate-300 mx-0.5">・</span><span class="text-green-600">數橋</span><span class="text-slate-300 mx-0.5">・</span><span class="text-orange-600">踩地雷</span><span class="text-slate-300 mx-0.5">・</span><span class="text-amber-600">美術燈</span></div>
-          <div class="flex flex-col gap-5">
-            <button onclick="PLAT_show('sudoku')" class="plat-btn-hard w-full py-5 bg-[#ffcc00] border-4 border-slate-800 rounded-xl font-black text-2xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)] transform rotate-1">🔢 數獨 Sudoku</button>
-            <button onclick="PLAT_show('hashi')" class="plat-btn-hard w-full py-5 bg-[#4ade80] border-4 border-slate-800 rounded-xl font-black text-2xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)] transform -rotate-1">🌉 數橋 Hashi</button>
-            <button onclick="PLAT_show('mines')" class="plat-btn-hard w-full py-5 bg-[#fb923c] border-4 border-slate-800 rounded-xl font-black text-2xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)] transform rotate-1">💣 踩地雷 Minesweeper</button>
-            <button onclick="PLAT_show('akari')" class="plat-btn-hard w-full py-5 bg-[#60a5fa] border-4 border-slate-800 rounded-xl font-black text-2xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)] transform -rotate-1">💡 美術燈 Akari</button>
-            <button onclick="PLAT_show('lobby')" class="plat-btn-hard w-full py-4 bg-white border-4 border-slate-800 rounded-xl font-black text-xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)]">👥 多人連線（先進大廳）</button>
+          <div class="home-subtitle"><span class="home-sub-sudoku">數獨</span><span class="home-sub-dot">・</span><span class="home-sub-hashi">數橋</span><span class="home-sub-dot">・</span><span class="home-sub-mines">踩地雷</span><span class="home-sub-dot">・</span><span class="home-sub-akari">美術燈</span></div>
+          <div class="home-statusrow">
+            <span class="home-status-pill" id="home-daily-progress">今日進度 0/4</span>
+            <span class="home-status-pill" id="home-daily-streak">連續 0 天</span>
           </div>
+          <div class="home-grid">
+            <button type="button" onclick="PLAT_show('sudoku')" class="plat-btn-hard home-card home-card-sudoku" data-home-game="sudoku">
+              <span class="home-card-top"><span class="home-ic-tile"><svg class="home-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/><circle cx="6.3" cy="6.3" r="1" fill="currentColor" stroke="none"/><circle cx="17.7" cy="17.7" r="1" fill="currentColor" stroke="none"/></svg></span>
+                <span class="home-card-titles"><span class="home-card-name">數獨</span><span class="home-card-sub">Sudoku · 邏輯填數</span></span>
+                <span class="home-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></span>
+              <span class="home-card-meta"><span class="home-pill" id="home-daily-sudoku-status">今日待挑戰</span><span class="home-pill home-pill-best" id="home-daily-sudoku-best" style="display:none"></span></span>
+            </button>
+            <button type="button" onclick="PLAT_show('hashi')" class="plat-btn-hard home-card home-card-hashi" data-home-game="hashi">
+              <span class="home-card-top"><span class="home-ic-tile"><svg class="home-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="6" r="2.6"/><circle cx="18.5" cy="6" r="2.6"/><circle cx="5.5" cy="18" r="2.6"/><circle cx="18.5" cy="18" r="2.6"/><path d="M8.1 5h7.8M8.1 7h7.8M5.5 8.6v6.8M18.5 8.6v6.8M8.1 18h7.8"/></svg></span>
+                <span class="home-card-titles"><span class="home-card-name">數橋</span><span class="home-card-sub">Hashi · 島嶼連線</span></span>
+                <span class="home-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></span>
+              <span class="home-card-meta"><span class="home-pill" id="home-daily-hashi-status">今日待挑戰</span><span class="home-pill home-pill-best" id="home-daily-hashi-best" style="display:none"></span></span>
+            </button>
+            <button type="button" onclick="PLAT_show('mines')" class="plat-btn-hard home-card home-card-mines" data-home-game="mines">
+              <span class="home-card-top"><span class="home-ic-tile"><svg class="home-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="13.5" r="6.5"/><path d="M11 4v3M4.5 6.5l2 2M17.5 6.5l-2 2M15.5 5.5l2-2.2M8.8 10.6a3.4 3.4 0 0 1 2-1.8"/></svg></span>
+                <span class="home-card-titles"><span class="home-card-name">踩地雷</span><span class="home-card-sub">Minesweeper · 掃雷推演</span></span>
+                <span class="home-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></span>
+              <span class="home-card-meta"><span class="home-pill" id="home-daily-mines-status">今日待挑戰</span><span class="home-pill home-pill-best" id="home-daily-mines-best" style="display:none"></span></span>
+            </button>
+            <button type="button" onclick="PLAT_show('akari')" class="plat-btn-hard home-card home-card-akari" data-home-game="akari">
+              <span class="home-card-top"><span class="home-ic-tile"><svg class="home-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18h5M10.2 21h3.6"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.6.5-1 1.2-1.1 2.2h-5c-.1-1-.5-1.7-1.1-2.2A6 6 0 0 1 12 3z"/><path d="M12 6.5v3M9.8 8l1.4 1.4M14.2 8l-1.4 1.4"/></svg></span>
+                <span class="home-card-titles"><span class="home-card-name">美術燈</span><span class="home-card-sub">Akari · 燈泡照明</span></span>
+                <span class="home-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></span>
+              <span class="home-card-meta"><span class="home-pill" id="home-daily-akari-status">今日待挑戰</span><span class="home-pill home-pill-best" id="home-daily-akari-best" style="display:none"></span></span>
+            </button>
+          </div>
+          <button type="button" onclick="PLAT_show('lobby')" class="plat-btn-hard home-banner" data-home-game="lobby">
+            <span class="home-ic-tile home-ic-tile-ink"><svg class="home-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.5" cy="8" r="3.2"/><path d="M3 20c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.2 15.2c2.4.2 4.2 1.9 4.8 4.8"/></svg></span>
+            <span class="home-banner-titles"><span class="home-card-name">多人連線大廳</span><span class="home-card-sub">邀請好友同場對戰，或輸入 4 位數房號直接加入</span></span>
+            <span class="home-banner-cta">進入大廳</span>
+          </button>
         </div>
       </div>
-      <div class="shrink-0 pb-4 text-slate-800 font-black text-sm opacity-60 tracking-wider z-10">Copyright © 2026 葉大帥. All rights reserved.（三磚益智 <span id="plat-ver">v1.76.0</span>）</div>
+      <div class="home-footer">Copyright © 2026 葉大帥. All rights reserved.（三磚益智 <span id="plat-ver">v1.77.0</span>）</div>
     </div>
   </div>
-
 
   <div id="view-lobby" class="plat-view">
     <div class="min-h-screen w-full flex flex-col items-center p-4">
@@ -27922,6 +27994,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
       try { boot(name); } catch (e) { status('❌ ' + name + ' 啟動例外: ' + (e && e.message ? e.message : e)); }
       try { if (window.PlatHome && window.PlatHome._showGame) window.PlatHome._showGame(name); } catch (e) {} // 已 boot 的遊戲：主畫面單例若被他款搶走，切回來時以註冊表重掛（見 PlatHome.PHREG）
     }
+    if (name === 'home') { try { if (window.__PLAT_HOME_DAILY) window.__PLAT_HOME_DAILY(); } catch (e) {} } // 回首頁刷新每日狀態（完成每日題回來立刻看得到）
     try { if (window.__PLAT_UPDATE_DOCK) window.__PLAT_UPDATE_DOCK(); } catch (e) { status('dock 更新失敗（不擋遊戲）: ' + (e && e.message ? e.message : e)); } // updateDock 在另一個 IIFE：舊版直接寫函數名永遠是 undefined、dock 在回主頁時不會收
     if (name === 'lobby' && window.__PLAT_REFRESH_REJOIN) window.__PLAT_REFRESH_REJOIN(); // 進多人連線才探測房間存續（主畫面不放重連鈕）
     window.scrollTo(0, 0);
@@ -27936,7 +28009,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
   var RealPeer = window.Peer;
   window.__RealPeer = RealPeer;
   window.__PLAT_PLATFORM = true;
-  var PLAT_VERSION = '1.76.0';
+  var PLAT_VERSION = '1.77.0';
   window.PLAT_START_WAIT_MS = 60000; // 開始按鈕門檻（兩款共用單一來源）：全員準備，或等待室開滿此毫秒數（防掛機卡房）房主才能開始；測試可調
   // 連線設定：v1.7.1 回滾 v1.6.1 的 OpenRelay TURN——該組公開帳密已失效，死中繼反而讓交涉整體卡死（使用者實測：加了之後連原本能連的都連不上）。
   // 回到 PeerJS 預設（v1.6.0 以前的做法）：同區網/友善 NAT 直連。跨網路穿透需要有在運作的中繼服務（需註冊），使用者 2026-10-18 決定不註冊任何服務，此路暫擱置。
@@ -31783,6 +31856,50 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
   }
   window.Peer = PlatPeer;
 
+
+  // ===== 改版第 1 批：首頁每日狀態（殼唯讀四款每日紀錄；形狀不符/讀不到一律中性顯示，絕不刪存檔、絕不造假）=====
+  function homeDailyRead(key) {
+    try {
+      var raw = storeGet(key); if (!raw) return null;
+      var p = JSON.parse(raw);
+      if (p && typeof p === 'object' && p.__psv === 1 && 'data' in p) p = p.data; // PlatSave envelope 解包
+      return (p && typeof p === 'object' && !Array.isArray(p)) ? p : null;
+    } catch (e) { return null; }
+  }
+  function homeDateStr(d) { var m = d.getMonth() + 1, day = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day; }
+  function homeFmtSecs(sec) { sec = Math.round(sec); var m = Math.floor(sec / 60), s2 = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s2 < 10 ? '0' : '') + s2; }
+  function renderHomeDaily() {
+    try {
+      var today = homeDateStr(new Date());
+      var yest = homeDateStr(new Date(Date.now() - 86400000));
+      // 四款紀錄形狀（2026-12-18 查原始碼定案）：數獨/地雷/美術燈 <game>_daily_records={日期:秒數}；
+      // 數橋 hashi_daily_map={v:1,days:{日期:{time:秒數}}}。連勝：數獨/數橋 {count,lastDate}、地雷/美術燈 {count,last}。
+      var defs = [
+        { g: 'sudoku', rec: homeDailyRead('sudoku_daily_records'), streak: homeDailyRead('sudoku_daily_streak'), lastKey: 'lastDate' },
+        { g: 'hashi', rec: (function () { var m = homeDailyRead('hashi_daily_map'); var out = {}; if (m && m.days && typeof m.days === 'object') { for (var k in m.days) { if (m.days[k] && typeof m.days[k].time === 'number') out[k] = m.days[k].time; } } return out; })(), streak: homeDailyRead('hashi_daily_streak'), lastKey: 'lastDate' },
+        { g: 'mines', rec: homeDailyRead('mines_daily_records'), streak: homeDailyRead('mines_daily_streak'), lastKey: 'last' },
+        { g: 'akari', rec: homeDailyRead('akari_daily_records'), streak: homeDailyRead('akari_daily_streak'), lastKey: 'last' }
+      ];
+      var doneCount = 0, bestStreak = 0;
+      defs.forEach(function (d) {
+        var rec = d.rec || {};
+        var todaySec = (typeof rec[today] === 'number' && isFinite(rec[today]) && rec[today] > 0) ? rec[today] : null;
+        var best = null;
+        for (var k in rec) { var v = rec[k]; if (typeof v === 'number' && isFinite(v) && v > 0 && (best === null || v < best)) best = v; }
+        if (todaySec !== null) doneCount++;
+        var st = d.streak;
+        if (st && typeof st.count === 'number' && (st[d.lastKey] === today || st[d.lastKey] === yest) && st.count > bestStreak) bestStreak = st.count;
+        var stEl = $('home-daily-' + d.g + '-status');
+        if (stEl) { stEl.textContent = todaySec !== null ? '今日已完成 ✓' : '今日待挑戰'; stEl.classList.toggle('home-pill-done', todaySec !== null); }
+        var bestEl = $('home-daily-' + d.g + '-best');
+        if (bestEl) { if (best !== null) { bestEl.textContent = '最佳 ' + homeFmtSecs(best); bestEl.style.display = ''; } else bestEl.style.display = 'none'; }
+      });
+      var progEl = $('home-daily-progress'); if (progEl) progEl.textContent = '今日進度 ' + doneCount + '/4';
+      var streakEl = $('home-daily-streak'); if (streakEl) streakEl.textContent = '連續 ' + bestStreak + ' 天';
+    } catch (e) {}
+  }
+  window.__PLAT_HOME_DAILY = renderHomeDaily;
+
   // ---------- 初始化 UI 綁定 ----------
   function init() {
     var nameInp = $('lob-name');
@@ -31794,6 +31911,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     if (codeInp) codeInp.value = storeGet('plat_last_code') || '';
     renderColors();
     var pvEl = $('plat-ver'); if (pvEl) pvEl.textContent = 'v' + PLAT_VERSION;
+    renderHomeDaily();
     $('lob-go-create').onclick = function () { Net.lobMode = 'create'; $('lob-joinrow').style.display = 'none'; lobbyMsg(''); showStep('nick'); };
     $('lob-go-join').onclick = function () { Net.lobMode = 'join'; $('lob-joinrow').style.display = 'block'; lobbyMsg(''); showStep('nick'); };
     var rjBtn = $('lob-rejoin');

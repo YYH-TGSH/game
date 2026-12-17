@@ -363,3 +363,51 @@ body.plat-room-on[data-view="mines"] {
 @keyframes platStarPop { 0% { transform: scale(0) rotate(-30deg); opacity: 0; } 70% { transform: scale(1.25) rotate(6deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
 @keyframes platGenIn { from { opacity: 0; transform: translateX(-50%) scale(.85); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
 .plat-gen-in { animation: platGenIn .18s cubic-bezier(.22,1,.36,1) both; }
+
+/* ===== 改版第 1 批：首頁大廳（依 Stitch _1 桌面/_2 手機；token 全引用 --plat-*，卡片不旋轉、僅 logo 字磚微傾）===== */
+.home-wrap { min-height: 100vh; min-height: 100dvh; width: 100%; display: flex; flex-direction: column; align-items: center; padding: var(--plat-space-md); box-sizing: border-box; position: relative; overflow-x: hidden; }
+.home-main { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 896px; }
+.home-sheet { background: var(--plat-paper); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-xl); box-shadow: var(--plat-shadow-lg); padding: var(--plat-space-xl); box-sizing: border-box; width: 100%; }
+.home-bricks { display: flex; justify-content: center; gap: 8px; flex-wrap: nowrap; margin: 0 0 var(--plat-space-md); }
+.home-brick { display: inline-block; padding: 8px 14px; border: 4px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow); font-size: 44px; line-height: 1.15; font-weight: 900; color: var(--plat-ink); }
+.home-brick-1 { background: var(--plat-sudoku); transform: rotate(-2deg); }
+.home-brick-2 { background: var(--plat-mines); transform: rotate(2deg); }
+.home-brick-3 { background: var(--plat-hashi); transform: rotate(-1deg); }
+.home-brick-4 { background: var(--plat-akari); transform: rotate(2deg); }
+.home-subtitle { text-align: center; font-weight: 900; font-size: 17px; letter-spacing: .25em; margin-bottom: var(--plat-space-md); white-space: nowrap; }
+.home-sub-sudoku { color: var(--plat-warning); } .home-sub-hashi { color: #16a34a; }
+.home-sub-mines { color: #ea580c; } .home-sub-akari { color: #2563eb; }
+.home-sub-dot { color: var(--plat-outline-subtle); margin: 0 2px; }
+.home-statusrow { display: flex; justify-content: center; gap: var(--plat-space-sm); flex-wrap: wrap; margin-bottom: var(--plat-space-lg); }
+.home-status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; background: var(--plat-paper-elevated); color: var(--plat-ink); border: 2px solid var(--plat-ink); border-radius: var(--plat-radius-full); box-shadow: var(--plat-shadow-sm); font-weight: 900; font-size: 14px; font-variant-numeric: tabular-nums; }
+.home-grid { display: grid; grid-template-columns: 1fr; gap: var(--plat-space-md); }
+.home-card { --ph-sh: 4px; display: flex; flex-direction: column; justify-content: space-between; gap: var(--plat-space-md); width: 100%; text-align: left; padding: var(--plat-space-lg); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-lg); box-shadow: var(--plat-shadow); color: var(--plat-ink); cursor: pointer; font-family: inherit; box-sizing: border-box; }
+.home-card-sudoku { background: var(--plat-sudoku); } .home-card-hashi { background: var(--plat-hashi); }
+.home-card-mines { background: var(--plat-mines); } .home-card-akari { background: var(--plat-akari); }
+.home-card-top { display: flex; align-items: flex-start; gap: var(--plat-space-md); width: 100%; }
+.home-ic-tile { width: 48px; height: 48px; flex-shrink: 0; border-radius: 8px; background: var(--plat-paper-elevated); border: 2px solid var(--plat-ink); display: flex; align-items: center; justify-content: center; color: var(--plat-ink); }
+.home-ic-tile-ink { background: var(--plat-ink); color: var(--plat-paper-elevated); }
+.home-ic { width: 30px; height: 30px; }
+.home-card-titles, .home-banner-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.home-card-name { font-size: 26px; font-weight: 900; line-height: 1.2; color: var(--plat-ink); }
+.home-card-sub { font-size: 13px; font-weight: 700; color: rgba(30,41,59,.72); }
+.home-card-arrow { width: 32px; height: 32px; flex-shrink: 0; border-radius: var(--plat-radius-full); background: var(--plat-paper-elevated); border: 2px solid var(--plat-ink); display: flex; align-items: center; justify-content: center; color: var(--plat-ink); }
+.home-card-arrow svg { width: 18px; height: 18px; }
+.home-card-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--plat-space-sm); width: 100%; }
+.home-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; background: var(--plat-paper-elevated); color: var(--plat-ink); border: 2px solid var(--plat-ink); border-radius: 6px; font-size: 12.5px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.home-pill-done { background: var(--plat-success); color: #fff; }
+.home-pill-best { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.home-banner { --ph-sh: 4px; display: flex; align-items: center; gap: var(--plat-space-md); width: 100%; text-align: left; margin-top: var(--plat-space-md); padding: var(--plat-space-lg); background: var(--plat-paper-elevated); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-lg); box-shadow: var(--plat-shadow); color: var(--plat-ink); cursor: pointer; font-family: inherit; box-sizing: border-box; }
+.home-banner-cta { flex-shrink: 0; padding: 8px 18px; background: var(--plat-sudoku); border: 2px solid var(--plat-ink); border-radius: 8px; box-shadow: var(--plat-shadow-sm); font-weight: 900; font-size: 15px; color: var(--plat-ink); white-space: nowrap; }
+.home-footer { flex-shrink: 0; padding: var(--plat-space-md) 0 var(--plat-space-sm); color: var(--plat-ink); font-weight: 900; font-size: 13px; opacity: .6; letter-spacing: .05em; text-align: center; }
+@media (min-width: 720px) { .home-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 719px) {
+  .home-sheet { padding: var(--plat-space-lg) var(--plat-space-md); }
+  .home-brick { font-size: 34px; padding: 6px 11px; }
+  .home-subtitle { font-size: 15px; }
+  .home-card { padding: var(--plat-space-md); gap: var(--plat-space-sm); }
+  .home-card-name { font-size: 22px; }
+  .home-banner { padding: var(--plat-space-md); }
+  .home-banner-cta { padding: 7px 12px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .home-card, .home-banner { transition: none !important; } }
