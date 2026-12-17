@@ -33,6 +33,20 @@ function PlatPct(props) {
   });
 }
 
+// PlatIc：框架/操作圖示 SVG（v1.80.0 對局換裝）——殼 window.PlatIcon 渲染；無殼/混版舊殼退 emoji 文字。棋盤內 💡🚩💣 不走這裡、保留原樣。
+function PlatIc(props) {
+  var ref = useRef(null);
+  useEffect(function () {
+    if (ref.current && typeof window !== 'undefined' && typeof window.PlatIcon === 'function') ref.current.innerHTML = window.PlatIcon(props.name);
+  }, [props.name]);
+  if (typeof window === 'undefined' || typeof window.PlatIcon !== 'function') return /*#__PURE__*/React.createElement("span", null, props.fallback || '');
+  return /*#__PURE__*/React.createElement("span", {
+    ref: ref,
+    className: "plat-ic-wrap",
+    "aria-hidden": "true"
+  });
+}
+
 // ---------- 小工具 ----------
 function sGet(k) {
   try {
@@ -243,7 +257,7 @@ function platTapNew(opts) {
 }
 
 // ---------- 常數 ----------
-var ACCENT = '#3b82f6'; // 主題色（2026-11-21 使用者裁示改藍：原琥珀與數獨黃太近）
+var ACCENT = '#60a5fa'; // 主題藍 --plat-akari（2026-11-21 改藍裁示；v1.80.0 對齊 token，原 #3b82f6）
 var SIZES = {
   7: {
     id: 7,
@@ -2699,7 +2713,7 @@ function AkariGame() {
   };
   var platFrameCfgStable = useRef(null);
   if (!platFrameCfgStable.current) platFrameCfgStable.current = {
-    paper: '#f4f9ff'
+    paper: '#fffaf0'
   }; // 外框紙色（藍調紙面，隨改藍裁示）
   useEffect(function () {
     // PlatFrame 自我修復 attach（先於 PlatTopCard effect 宣告：同輪先建框、再掛頂欄）
@@ -3229,25 +3243,37 @@ function AkariGame() {
     disabled: !(mpRef.current.mode === 'coop' ? coopHistRef.current.past.length : histRef.current.past.length) || !canPlayNow(),
     className: "plat-btn-hard px-2 py-0.5 bg-white border-2 border-slate-800 rounded font-bold text-[11px] shadow-[1px_1px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none text-slate-800",
     title: "\u4E0A\u4E00\u6B65\uFF08\u5FA9\u539F\uFF09"
-  }, "\u21A9\uFE0F \u4E0A\u4E00\u6B65"), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "back",
+    fallback: "\u21A9\uFE0F"
+  }), " \u4E0A\u4E00\u6B65"), /*#__PURE__*/React.createElement("button", {
     "data-akari-redo": true,
     onClick: doRedo,
     disabled: !(mpRef.current.mode === 'coop' ? coopHistRef.current.future.length : histRef.current.future.length) || !canPlayNow(),
     className: "plat-btn-hard px-2 py-0.5 bg-white border-2 border-slate-800 rounded font-bold text-[11px] shadow-[1px_1px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none text-slate-800",
     title: "\u4E0B\u4E00\u6B65\uFF08\u91CD\u505A\uFF09"
-  }, "\u21AA \u4E0B\u4E00\u6B65"), /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "redo",
+    fallback: "\u21AA"
+  }), " \u4E0B\u4E00\u6B65"), /*#__PURE__*/React.createElement("span", {
     className: "hidden"
   }, histVer)), mpOn && itemsLive() && !iAmSpecRef.current && !myOutcome && mpPhase === 'playing' && /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1.5 mt-1.5 justify-end"
+    className: "plat-item-rail flex items-center gap-1.5 mt-1.5 justify-end"
   }, /*#__PURE__*/React.createElement("span", {
     className: "font-black text-[11px] text-slate-900",
     title: "\u6578\u5B57\u7246\u6B63\u78BA\u6EFF\u8DB3\u7D2F\u7A4D\u7684\u79AE\u7269\u984D\u5EA6\uFF08\u6EFF 1 \u81EA\u52D5\u9001\u8F03\u5F31\u7684\u5C0D\u624B\uFF09"
-  }, "\uD83C\uDF81 \u984D\u5EA6 ", giftCreditRef.current.toFixed(1)), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "gift",
+    fallback: "\uD83C\uDF81"
+  }), " \u984D\u5EA6 ", giftCreditRef.current.toFixed(1)), /*#__PURE__*/React.createElement("button", {
     onClick: fireTrap,
     disabled: (myItems.trap || 0) <= 0,
-    className: "plat-btn-hard px-2 py-0.5 bg-violet-100 border-2 border-slate-800 rounded-full font-black text-[11px] text-violet-800 shadow-[1px_1px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none",
+    className: "plat-btn-hard px-2 py-0.5 bg-[#dbeafe] border-2 border-slate-800 rounded-full font-black text-[11px] text-[#1e293b] shadow-[1px_1px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none",
     title: "\u65B7\u96FB\u9677\u9631\uFF1A\u8B93\u4E00\u4F4D\u5C0D\u624B\u7684\u71C8\u5149\u6688\u6D88\u5931 5 \u79D2"
-  }, "\u26A1 \u65B7\u96FB \xD7", myItems.trap || 0)), outaged && /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "bolt",
+    fallback: "\u26A1"
+  }), " \u65B7\u96FB \xD7", myItems.trap || 0)), outaged && /*#__PURE__*/React.createElement("div", {
     className: "mt-2 bg-slate-800 text-blue-300 font-black text-sm rounded-lg px-3 py-1.5 text-center animate-pulse"
   }, "\u26A1 \u65B7\u96FB\u4E2D\u2026\u5149\u6688\u66AB\u6642\u6D88\u5931\uFF08\u71C8\u90FD\u9084\u5728\uFF09"), itemToast && /*#__PURE__*/React.createElement("div", {
     className: "mt-2 bg-white/90 border-2 border-slate-800 text-slate-800 font-black text-sm rounded-lg px-3 py-1.5 text-center"
@@ -3259,7 +3285,7 @@ function AkariGame() {
     onPointerMove: onBoardMove,
     onPointerCancel: onBoardCancel
   }, /*#__PURE__*/React.createElement("div", {
-    className: "inline-grid gap-[3px] p-[6px] bg-blue-100 border-[3px] border-slate-800 rounded-2xl",
+    className: "inline-grid gap-[3px] p-[6px] bg-[#dbeafe] border-[3px] border-slate-800 rounded-2xl shadow-[4px_4px_0px_rgba(30,41,59,1)]",
     style: {
       gridTemplateColumns: 'repeat(' + (puzzle ? puzzle.w : 10) + ', ' + cellPx + 'px)'
     }
@@ -3305,13 +3331,13 @@ function AkariGame() {
       onClick: function onClick() {
         return onCellClick(i);
       },
-      className: "relative flex items-center justify-center rounded-[4px] border select-none touch-none" + (bad ? " border-red-500" : " border-blue-200") + (isBulb && newBulbRef.current === i ? " akari-bulb-new" : ""),
+      className: "relative flex items-center justify-center rounded-[4px] border select-none touch-none" + (bad ? " border-red-500" : " border-[#cbd5e1]") + (isBulb && newBulbRef.current === i ? " akari-bulb-new" : ""),
       style: {
         width: cellPx,
         height: cellPx,
         fontSize: Math.round(cellPx * 0.52),
         background: isBulb || isLocked ? '#60a5fa' : lit ? '#dbeafe' : '#ffffff',
-        boxShadow: bad ? 'inset 0 0 0 2px #ef4444' : isLocked ? 'inset 0 0 0 2px #1d4ed8, 0 0 10px 2px rgba(59,130,246,0.55)' : partner && isBulb ? 'inset 0 0 0 3px ' + partner.color + ', 0 0 10px 2px rgba(59,130,246,0.55)' : isBulb && !outaged ? '0 0 10px 2px rgba(59,130,246,0.55)' : 'none'
+        boxShadow: bad ? 'inset 0 0 0 2px #ef4444' : isLocked ? 'inset 0 0 0 2px #1d4ed8, 0 0 10px 2px rgba(96,165,250,0.55)' : partner && isBulb ? 'inset 0 0 0 3px ' + partner.color + ', 0 0 10px 2px rgba(96,165,250,0.55)' : isBulb && !outaged ? '0 0 10px 2px rgba(96,165,250,0.55)' : 'none'
       }
     }, isBulb || isLocked ? '💡' : isCross ? /*#__PURE__*/React.createElement("span", {
       className: "font-black",
@@ -3377,7 +3403,7 @@ function AkariGame() {
   })), specUid && godBoards[specUid] && typeof godBoards[specUid].cells === 'string' && P && /*#__PURE__*/React.createElement("div", {
     className: "flex justify-center"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "inline-grid gap-[2px] p-[4px] bg-blue-100 border-2 border-slate-800 rounded-xl",
+    className: "inline-grid gap-[2px] p-[4px] bg-[#dbeafe] border-2 border-slate-800 rounded-xl",
     style: {
       gridTemplateColumns: 'repeat(' + puzzle.w + ', 18px)'
     }
@@ -3397,7 +3423,7 @@ function AkariGame() {
     var v = Number(ch);
     return /*#__PURE__*/React.createElement("div", {
       key: i,
-      className: "flex items-center justify-center rounded-[3px] border border-blue-200",
+      className: "flex items-center justify-center rounded-[3px] border border-[#cbd5e1]",
       style: {
         width: 18,
         height: 18,

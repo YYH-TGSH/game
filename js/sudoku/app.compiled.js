@@ -59,6 +59,20 @@ function PlatNum(props) {
     ref: ref
   });
 }
+
+// PlatIc：框架/操作圖示 SVG（v1.80.0 對局換裝）——殼 window.PlatIcon 渲染；無殼/混版舊殼退 emoji 文字。棋盤內 💡🚩💣 不走這裡、保留原樣。
+function PlatIc(props) {
+  var ref = useRef(null);
+  useEffect(function () {
+    if (ref.current && typeof window !== 'undefined' && typeof window.PlatIcon === 'function') ref.current.innerHTML = window.PlatIcon(props.name);
+  }, [props.name]);
+  if (typeof window === 'undefined' || typeof window.PlatIcon !== 'function') return /*#__PURE__*/React.createElement("span", null, props.fallback || '');
+  return /*#__PURE__*/React.createElement("span", {
+    ref: ref,
+    className: "plat-ic-wrap",
+    "aria-hidden": "true"
+  });
+}
 function platTimeOffset() {
   try {
     return window.__PLAT_NET && window.__PLAT_NET.timeOffset || 0;
@@ -6753,14 +6767,20 @@ function SudokuGame() {
       return setShowBrawlSettings(true);
     },
     className: "bg-slate-700 text-white px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(30,41,59,1)] hover:translate-y-[1px] hover:shadow-none active:translate-y-[2px] transition-all shrink-0"
-  }, "\u2699\uFE0F \u8A2D\u5B9A"), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "gear",
+    fallback: "\u2699\uFE0F"
+  }), " \u8A2D\u5B9A"), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-1.5 items-center ml-auto shrink-0"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: handlePlayAgain,
     disabled: isMultiplayer && !isHost,
     className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-3 md:py-1.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 shrink-0",
     title: "\u65B0\u984C"
-  }, "\uD83C\uDFB2", /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "dice",
+    fallback: "\uD83C\uDFB2"
+  }), /*#__PURE__*/React.createElement("span", {
     className: "hidden sm:inline"
   }, "\u65B0\u984C")), /*#__PURE__*/React.createElement("button", {
     "data-sudoku-undo": true,
@@ -6768,7 +6788,10 @@ function SudokuGame() {
     disabled: isWon || isSpectator || (isMultiplayer && !isBrawlMode ? coopHistLen === 0 : history.length === 0),
     className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-3 md:py-1.5 bg-white border-2 border-[#1e293b] rounded font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-50 disabled:shadow-none flex items-center gap-1 text-[#1e293b] shrink-0",
     title: "\u5FA9\u539F"
-  }, "\u21A9\uFE0F", /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "back",
+    fallback: "\u21A9\uFE0F"
+  }), /*#__PURE__*/React.createElement("span", {
     className: "hidden sm:inline"
   }, "\u5FA9\u539F")), /*#__PURE__*/React.createElement("button", {
     "data-sudoku-redo": true,
@@ -6776,13 +6799,19 @@ function SudokuGame() {
     disabled: isWon || isSpectator || (isMultiplayer && !isBrawlMode ? coopFutureLen === 0 : future.length === 0),
     className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-3 md:py-1.5 bg-white border-2 border-[#1e293b] rounded font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-50 disabled:shadow-none flex items-center gap-1 text-[#1e293b] shrink-0",
     title: "\u91CD\u505A"
-  }, "\u21AA", /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "redo",
+    fallback: "\u21AA"
+  }), /*#__PURE__*/React.createElement("span", {
     className: "hidden sm:inline"
   }, "\u91CD\u505A")), /*#__PURE__*/React.createElement("button", {
     onClick: handleReset,
     className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-3 md:py-1.5 bg-red-500 text-white border-2 border-[#1e293b] rounded font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center gap-1 shrink-0",
     title: "\u91CD\u7F6E"
-  }, "\uD83D\uDD04", /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "refresh",
+    fallback: "\uD83D\uDD04"
+  }), /*#__PURE__*/React.createElement("span", {
     className: "hidden sm:inline"
   }, "\u91CD\u7F6E")), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
@@ -6790,13 +6819,19 @@ function SudokuGame() {
     },
     className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-3 md:py-1.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center gap-1 shrink-0",
     title: "\u5B58\u6A94/\u8B80\u6A94"
-  }, "\uD83D\uDCBE", /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "save",
+    fallback: "\uD83D\uDCBE"
+  }), /*#__PURE__*/React.createElement("span", {
     className: "hidden sm:inline"
   }, "\u5B58\u6A94"))))), ptcSlot), frameBody && ReactDOM.createPortal( /*#__PURE__*/React.createElement(React.Fragment, null, isMultiplayer && /*#__PURE__*/React.createElement("div", {
-    className: "px-2 md:px-4 py-1.5 bg-[#fffdfa] border-b-[3px] border-slate-800 flex flex-nowrap gap-2 items-center relative z-40 shadow-inner shrink-0 overflow-x-auto hide-scrollbar w-full"
+    className: "px-2 md:px-4 py-1.5 bg-[#fffaf0] border-b-[3px] border-slate-800 flex flex-nowrap gap-2 items-center relative z-40 shadow-inner shrink-0 overflow-x-auto hide-scrollbar w-full"
   }, /*#__PURE__*/React.createElement("span", {
     className: "font-black text-slate-800 text-xs shrink-0 whitespace-nowrap"
-  }, "\uD83D\uDC65 \u73A9\u5BB6\uFF1A"), playersList.map(function (p, idx) {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "users",
+    fallback: "\uD83D\uDC65"
+  }), " \u73A9\u5BB6\uFF1A"), playersList.map(function (p, idx) {
     var isMe = p.id === myId;
     var isRainbow = p.color === 'rainbow';
     var pct = isBrawlMode ? ghostProgress[p.id] || 0 : (playerProgress.find(function (x) {
@@ -6839,7 +6874,13 @@ function SudokuGame() {
       fill: "url(#rainbowGrad)"
     }))), /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-1 text-[10px] md:text-xs font-bold text-slate-800 pl-1.5 whitespace-nowrap"
-    }, p.name, " ", p.isHost && '👑', " ", p.isSpectator && ' 👁️', " ", isMe && '(你)', /*#__PURE__*/React.createElement("span", {
+    }, p.name, " ", p.isHost && /*#__PURE__*/React.createElement(PlatIc, {
+      name: "crown",
+      fallback: "\uD83D\uDC51"
+    }), " ", p.isSpectator && /*#__PURE__*/React.createElement(PlatIc, {
+      name: "eye",
+      fallback: "\uD83D\uDC41\uFE0F"
+    }), " ", isMe && '(你)', /*#__PURE__*/React.createElement("span", {
       className: "text-emerald-600 font-mono ml-1"
     }, /*#__PURE__*/React.createElement(PlatPct, {
       value: pct
@@ -6899,7 +6940,7 @@ function SudokuGame() {
   }, genProgress), /*#__PURE__*/React.createElement("div", {
     className: "text-emerald-600 font-bold text-xs mt-2 opacity-80"
   }, "*\u56B4\u683C\u552F\u4E00\u89E3\u904B\u7B97\u8F03\u8017\u6642\uFF0C\u8ACB\u7A0D\u5019*")), !isSpectator && /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-nowrap gap-0.5 sm:gap-1 md:gap-2 justify-center w-full px-1 sm:px-2 py-2 md:py-3 bg-[#f8fafc] border-b-[3px] border-slate-800 shrink-0 shadow-[0_4px_10px_rgba(0,0,0,0.05)] z-20 select-none",
+    className: "plat-keypad flex flex-nowrap gap-0.5 sm:gap-1 md:gap-2 justify-center w-full px-1 sm:px-2 py-2 md:py-3 bg-[#fffaf0] border-b-[3px] border-slate-800 shrink-0 z-20 select-none",
     style: {
       perspective: '1000px'
     }
@@ -6939,7 +6980,7 @@ function SudokuGame() {
         onNumClick(e, c);
       },
       title: isCompleted ? "\u5DF2\u7D93\u586B\u6EFF ".concat(c) : "\u9EDE\u64CA\u9078\u53D6 ".concat(c),
-      className: "select-none flex-1 min-w-[24px] max-w-[48px] aspect-square rounded-md sm:rounded-lg md:rounded-xl text-sm sm:text-lg md:text-2xl font-black border-2 md:border-[3px] border-slate-800 flex items-center justify-center p-0 key-btn\n                       ".concat(isFlipping ? 'anim-key-flip' : '', "\n                       ").concat(isCompleted ? 'bg-slate-300 text-slate-500 opacity-60 cursor-pointer shadow-none' : selectedChar === c ? 'bg-[#ffcc00] text-slate-900 scale-110 shadow-[2px_2px_0px_rgba(30,41,59,1)] sm:shadow-[4px_4px_0px_rgba(30,41,59,1)] hover:scale-110' : 'bg-white text-slate-700 hover:bg-slate-50 shadow-[1px_1px_0px_rgba(30,41,59,1)] sm:shadow-[2px_2px_0px_rgba(30,41,59,1)]', "\n                       ").concat(!isCompleted && !isFlipping ? 'active:translate-y-1 active:shadow-none' : '')
+      className: "select-none flex-1 min-w-[24px] max-w-[48px] aspect-square rounded-md sm:rounded-lg md:rounded-xl text-sm sm:text-lg md:text-2xl font-black border-2 md:border-[3px] border-slate-800 flex items-center justify-center p-0 key-btn ".concat(keyMapping.length > 9 ? 'plat-key-many' : keyMapping.length <= 4 ? 'plat-key-few' : '', "\n                       ").concat(isFlipping ? 'anim-key-flip' : '', "\n                       ").concat(isCompleted ? 'bg-[#e2e8f0] text-[#475569] opacity-60 cursor-pointer shadow-none' : selectedChar === c ? 'bg-[#ffcc00] text-[#1e293b] scale-110 shadow-[2px_2px_0px_rgba(30,41,59,1)] sm:shadow-[4px_4px_0px_rgba(30,41,59,1)] hover:scale-110' : 'bg-white text-[#1e293b] hover:bg-[#fef3c7] shadow-[1px_1px_0px_rgba(30,41,59,1)] sm:shadow-[2px_2px_0px_rgba(30,41,59,1)]', "\n                       ").concat(!isCompleted && !isFlipping ? 'active:translate-y-1 active:shadow-none' : '')
     }, c);
   })), /*#__PURE__*/React.createElement("div", {
     ref: zoomContainerRef,
@@ -7072,7 +7113,9 @@ function SudokuGame() {
     var isHighlightZone = yellowAllowed && highlightZones.has(cell.id);
     var isFilledWithOther = yellowAllowed && selectedChar !== null && cell.value !== null && cell.value !== selectedChar && interactionMode < 2;
     var fillColor = '#ffffff';
-    if (hasConflict) fillColor = '#fee2e2';else if (inputMode === 'cell' && selectedCellId === cell.id) fillColor = '#bae6fd';else if (isExactMatch) fillColor = '#fde047';else if (isHighlightZone || isFilledWithOther) fillColor = '#fef8cb';else if (isSpectator && cell.isGiven) fillColor = '#f1f5f9'; // 上帝視角下的題目背景：淺灰色 (v3.10.12)
+    if (hasConflict) fillColor = '#fee2e2';else if (inputMode === 'cell' && selectedCellId === cell.id) fillColor = '#dbeafe'; // v1.80.0：選取格走 --plat-akari-soft 淺藍
+    else if (isExactMatch) fillColor = '#ffcc00'; // v1.80.0：同值高亮走主題金 --plat-sudoku
+    else if (isHighlightZone || isFilledWithOther) fillColor = '#fef3c7';else if (isSpectator && cell.isGiven) fillColor = '#f1f5f9'; // 上帝視角下的題目背景：淺灰色 (v3.10.12)
 
     return /*#__PURE__*/React.createElement(React.Fragment, {
       key: "bg-".concat(cell.id)
@@ -7268,7 +7311,7 @@ function SudokuGame() {
           dominantBaseline: "central",
           fontSize: isDraftSelected ? fontSize * 1.2 : fontSize,
           fontWeight: isDraftSelected ? "900" : "bold",
-          fill: isDraftSelected ? "#facc15" : "#64748b",
+          fill: isDraftSelected ? "#d97706" : "#64748b",
           stroke: isDraftSelected ? "#1e293b" : "none",
           strokeWidth: isDraftSelected ? 2 : 0,
           strokeLinejoin: "round",
@@ -7706,12 +7749,15 @@ function SudokuGame() {
   }, toastMsg), !isSpectator && screen === 'game' && /*#__PURE__*/React.createElement("div", {
     className: "fixed bottom-0 left-0 right-0 z-[100] pb-safe"
   }, matchPhase === 'playing' && /*#__PURE__*/React.createElement("div", {
-    className: "absolute bottom-20 left-1/2 -translate-x-1/2 flex flex-row gap-4 items-center pointer-events-none"
+    className: "plat-item-rail absolute bottom-20 left-1/2 -translate-x-1/2 flex flex-row gap-4 items-center pointer-events-none"
   }, unopenedGifts[myId] && unopenedGifts[myId].length > 0 && /*#__PURE__*/React.createElement("button", {
     id: "btn-open-gift",
     onClick: handleOpenGift,
-    className: "plat-btn-hard pointer-events-auto relative w-14 h-14 bg-pink-500 rounded-full border-[3px] border-slate-800 shadow-[4px_4px_0px_#1e293b] text-3xl animate-bounce flex items-center justify-center p-0"
-  }, "\uD83C\uDF81 ", /*#__PURE__*/React.createElement("div", {
+    className: "plat-btn-hard pointer-events-auto relative w-14 h-14 bg-[#ffcc00] text-[#1e293b] rounded-full border-[3px] border-slate-800 shadow-[4px_4px_0px_#1e293b] text-3xl animate-bounce flex items-center justify-center p-0"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "gift",
+    fallback: "\uD83C\uDF81"
+  }), " ", /*#__PURE__*/React.createElement("div", {
     className: "absolute -top-1.5 -right-1.5 bg-red-500 text-white font-black text-xs w-6 h-6 flex items-center justify-center rounded-full border-2 border-slate-800"
   }, /*#__PURE__*/React.createElement(PlatNum, {
     value: unopenedGifts[myId].length
@@ -7721,8 +7767,11 @@ function SudokuGame() {
     onClick: function onClick() {
       return handleUseWeapon('balloon');
     },
-    className: "plat-btn-hard pointer-events-auto relative w-14 h-14 bg-violet-500 rounded-full border-[3px] border-slate-800 shadow-[4px_4px_0px_#1e293b] text-3xl anim-weapon flex items-center justify-center"
-  }, "\uD83D\uDCA7 ", myWeapons.filter(function (w) {
+    className: "plat-btn-hard pointer-events-auto relative w-14 h-14 bg-[#60a5fa] text-[#1e293b] rounded-full border-[3px] border-slate-800 shadow-[4px_4px_0px_#1e293b] text-3xl anim-weapon flex items-center justify-center"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "drop",
+    fallback: "\uD83D\uDCA7"
+  }), " ", myWeapons.filter(function (w) {
     return w === 'balloon';
   }).length > 1 && /*#__PURE__*/React.createElement("div", {
     className: "absolute -top-1.5 -right-1.5 bg-yellow-400 text-slate-900 font-black text-xs w-5 h-5 flex items-center justify-center rounded-full border-2 border-slate-800"
@@ -7736,8 +7785,11 @@ function SudokuGame() {
     onClick: function onClick() {
       return handleUseWeapon('eraser');
     },
-    className: "plat-btn-hard pointer-events-auto relative w-14 h-14 bg-orange-500 rounded-full border-[3px] border-slate-800 shadow-[4px_4px_0px_#1e293b] text-3xl anim-weapon flex items-center justify-center"
-  }, "\uD83E\uDDF9 ", myWeapons.filter(function (w) {
+    className: "plat-btn-hard pointer-events-auto relative w-14 h-14 bg-[#fb923c] text-[#1e293b] rounded-full border-[3px] border-slate-800 shadow-[4px_4px_0px_#1e293b] text-3xl anim-weapon flex items-center justify-center"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "broom",
+    fallback: "\uD83E\uDDF9"
+  }), " ", myWeapons.filter(function (w) {
     return w === 'eraser';
   }).length > 1 && /*#__PURE__*/React.createElement("div", {
     className: "absolute -top-1.5 -right-1.5 bg-yellow-400 text-slate-900 font-black text-xs w-5 h-5 flex items-center justify-center rounded-full border-2 border-slate-800"

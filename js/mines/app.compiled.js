@@ -53,6 +53,20 @@ function PlatNum(props) {
 }
 
 // ---------- 小工具（storage 一律 try/catch：iOS 預覽 webview 會封鎖 localStorage） ----------
+
+// PlatIc：框架/操作圖示 SVG（v1.80.0 對局換裝）——殼 window.PlatIcon 渲染；無殼/混版舊殼退 emoji 文字。棋盤內 💡🚩💣 不走這裡、保留原樣。
+function PlatIc(props) {
+  var ref = useRef(null);
+  useEffect(function () {
+    if (ref.current && typeof window !== 'undefined' && typeof window.PlatIcon === 'function') ref.current.innerHTML = window.PlatIcon(props.name);
+  }, [props.name]);
+  if (typeof window === 'undefined' || typeof window.PlatIcon !== 'function') return /*#__PURE__*/React.createElement("span", null, props.fallback || '');
+  return /*#__PURE__*/React.createElement("span", {
+    ref: ref,
+    className: "plat-ic-wrap",
+    "aria-hidden": "true"
+  });
+}
 function platTimeOffset() {
   try {
     return window.__PLAT_NET && window.__PLAT_NET.timeOffset || 0;
@@ -835,7 +849,7 @@ var NUM_COLORS = {
   7: '#111827',
   8: '#6b7280'
 };
-var ACCENT = '#f97316';
+var ACCENT = '#fb923c'; // v1.80.0：主題橘對齊 --plat-mines token（原 #f97316）
 var MP_COLORS = ['#E3002B', '#F35B00', '#b58900', '#D7157A', '#007A61', '#87D300', '#00538A', '#008CC1', '#935CB9', '#7A0026'];
 function myGameId() {
   var u = sGet('plat_uid_mines');
@@ -3877,7 +3891,7 @@ function MinesGame() {
   };
   var platFrameCfgStable = useRef(null);
   if (!platFrameCfgStable.current) platFrameCfgStable.current = {
-    paper: '#fff7ed',
+    paper: '#fffaf0',
     bodyCls: 'flex-1 w-full flex flex-col min-h-0'
   }; // 框紙色＝本款原外框色；bodyCls：捲動欄＋底部列要無 padding 的 flex 欄
   useEffect(function () {
@@ -4262,7 +4276,7 @@ function MinesGame() {
       } else if (st === 'o') {
         content = num > 0 ? String(num) : '';
         color = NUM_COLORS[num] || '';
-        bg = '#f1f5f9';
+        bg = '#fffaf0';
       } else {
         bg = 'linear-gradient(145deg,#fdba74,#fb923c)';
       }
@@ -4272,7 +4286,7 @@ function MinesGame() {
     } else if (st === 'o') {
       content = num > 0 ? String(num) : '';
       color = NUM_COLORS[num] || '';
-      bg = '#f8fafc';
+      bg = '#fffaf0'; // v1.80.0：開格奶油紙
       if (mpRef.current.on && mpRef.current.mode === 'coop' && ownArr && ownArr[i] >= 0) {
         var opC = players[ownArr[i]];
         if (opC) {
@@ -4300,7 +4314,7 @@ function MinesGame() {
     return /*#__PURE__*/React.createElement("button", {
       key: i,
       "data-cell": i,
-      className: "mine-cell flex items-center justify-center font-black rounded-[4px] border border-orange-900/20",
+      className: "mine-cell flex items-center justify-center font-black rounded-[4px] border border-[#1e293b]/25",
       style: Object.assign({
         width: zCellPx,
         height: zCellPx,
@@ -4378,7 +4392,7 @@ function MinesGame() {
           } else {
             content = n > 0 ? String(n) : '';
             color = NUM_COLORS[n] || '';
-            bg = '#f8fafc';
+            bg = '#fffaf0';
           }
         } else if (st === 'x') {
           content = '✗';
@@ -4390,7 +4404,7 @@ function MinesGame() {
         }
         rc.push( /*#__PURE__*/React.createElement("div", {
           key: i,
-          className: "flex items-center justify-center font-black rounded-[4px] border border-orange-900/20",
+          className: "flex items-center justify-center font-black rounded-[4px] border border-[#1e293b]/25",
           style: {
             width: px,
             height: px,
@@ -4493,7 +4507,7 @@ function MinesGame() {
   // ---------- 每日一題月曆（規格比照數獨/數橋：固定 6 列、完成亮燈、未來反灰） ----------
   function openDailyCal() {
     if (window.PlatCalendar) window.PlatCalendar.show({
-      accent: '#f97316',
+      accent: ACCENT,
       records: readDailyRecords(),
       selected: dailySel,
       onPick: function onPick(ds) {
@@ -4521,7 +4535,7 @@ function MinesGame() {
       onClick: function onClick() {
         return newGame(sizeId === 16 ? 16 : 9);
       },
-      className: "plat-btn-hard px-6 py-3 bg-[#f97316] border-4 border-slate-800 rounded-xl font-black text-xl"
+      className: "plat-btn-hard px-6 py-3 bg-[#fb923c] text-[#1e293b] border-4 border-slate-800 rounded-xl font-black text-xl"
     }, "\uD83D\uDC64 \u55AE\u6A5F\u6311\u6230"), /*#__PURE__*/React.createElement("button", {
       onClick: function onClick() {
         return startDaily(todayStr());
@@ -4626,7 +4640,7 @@ function MinesGame() {
     key: "game",
     className: "h-screen w-screen p-1 md:p-4 flex flex-col items-center font-sans relative",
     style: {
-      backgroundColor: '#fdf3e7',
+      backgroundColor: '#fffaf0',
       backgroundImage: 'radial-gradient(#f7ddba 2px, transparent 2px)',
       backgroundSize: '12px 12px'
     }
@@ -4643,7 +4657,10 @@ function MinesGame() {
     },
     className: hbtn,
     title: "\u8ABF\u6574\u76E4\u9762\u5927\u5C0F\uFF08\u6BD4\u7167\u6578\u7368\u7684\u7E2E\u653E\uFF09"
-  }, "\uD83D\uDD0D", zoom > 1 && /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "search",
+    fallback: "\uD83D\uDD0D"
+  }), zoom > 1 && /*#__PURE__*/React.createElement("span", {
     className: "ml-0.5 text-[10px]"
   }, Math.round(zoom * 100), "%")), /*#__PURE__*/React.createElement("span", {
     className: "plat-collapse-x" + (zoomOpen ? " open" : "")
@@ -4683,7 +4700,10 @@ function MinesGame() {
     },
     className: hbtn,
     title: "\u91CD\u958B\u4E00\u5C40"
-  }, "\uD83D\uDD04", /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "refresh",
+    fallback: "\uD83D\uDD04"
+  }), /*#__PURE__*/React.createElement("span", {
     className: "hidden sm:inline ml-1"
   }, "\u91CD\u958B")), !mpOn && /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
@@ -4692,10 +4712,13 @@ function MinesGame() {
     },
     className: hbtn,
     title: "\u5B58\u6A94/\u8B80\u6A94\uFF08\u9032\u5EA6\u4EE3\u78BC\uFF09"
-  }, "\uD83D\uDCBE", /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "save",
+    fallback: "\uD83D\uDCBE"
+  }), /*#__PURE__*/React.createElement("span", {
     className: "hidden sm:inline ml-1"
   }, "\u5B58\u6A94"))), /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-wrap items-center justify-between px-2 md:px-3 py-1.5 bg-white/60 border-b-2 border-slate-200 gap-x-2 gap-y-1 -mx-2 md:-mx-4 -mb-1.5"
+    className: "flex flex-wrap items-center justify-between px-2 md:px-3 py-1.5 bg-[#fffaf0] border-b-2 border-[#cbd5e1] gap-x-2 gap-y-1 -mx-2 md:-mx-4 -mb-1.5"
   }, /*#__PURE__*/React.createElement("div", {
     className: "font-black text-base md:text-lg text-slate-800 bg-white border-2 border-slate-800 rounded-lg px-2 md:px-3 py-1 shrink-0"
   }, "\uD83D\uDCA3 ", spec.mines - flagsUsed, Math.floor(spec.mines / 10) > 0 && /*#__PURE__*/React.createElement("span", {
@@ -4724,11 +4747,14 @@ function MinesGame() {
     className: "px-2.5 md:px-4 py-1.5 text-sm md:text-base",
     style: inputMode === 'dig' ? {
       background: ACCENT,
-      color: '#fff'
+      color: '#1e293b'
     } : {
       color: '#64748b'
     }
-  }, "\u26CF\uFE0F \u6316\u958B"), /*#__PURE__*/React.createElement("button", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "pick",
+    fallback: "\u26CF\uFE0F"
+  }), " \u6316\u958B"), /*#__PURE__*/React.createElement("button", {
     "data-mode": "flag",
     onClick: function onClick() {
       return setInputMode('flag');
@@ -4773,7 +4799,7 @@ function MinesGame() {
     className: "w-full border-4 border-slate-800 rounded-xl p-3 pb-12 font-mono text-sm shadow-inner outline-none focus:bg-blue-50 break-all bg-white"
   }), /*#__PURE__*/React.createElement("button", {
     onClick: handleQuickPaste,
-    className: "plat-btn-hard plat-btn-hard-2 absolute bottom-3 right-3 bg-[#f97316] text-slate-900 px-3 py-1.5 rounded-lg text-sm font-black border-2 border-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)]"
+    className: "plat-btn-hard plat-btn-hard-2 absolute bottom-3 right-3 bg-[#fb923c] text-[#1e293b] px-3 py-1.5 rounded-lg text-sm font-black border-2 border-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)]"
   }, "\uD83D\uDCCB \u5FEB\u901F\u8CBC\u4E0A"))), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-4"
   }, /*#__PURE__*/React.createElement("button", {
@@ -4794,7 +4820,7 @@ function MinesGame() {
   }, /*#__PURE__*/React.createElement("div", {
     ref: boardScrollRef,
     onScroll: updScrollUi,
-    className: "mines-board-scroll bg-white/70 border-[3px] border-slate-800 rounded-xl p-2.5 shadow-[4px_4px_0px_rgba(30,41,59,1)] animate-fadeIn",
+    className: "mines-board-scroll bg-[#fffaf0] border-[3px] border-slate-800 rounded-xl p-2.5 shadow-[4px_4px_0px_rgba(30,41,59,1)] animate-fadeIn",
     style: {
       maxWidth: '100%',
       overflowX: 'auto',
@@ -4928,7 +4954,7 @@ function MinesGame() {
       left: 0,
       width: '100%',
       borderRadius: 3,
-      background: '#f97316',
+      background: '#fb923c',
       border: '1px solid rgba(30,41,59,.55)'
     }
   })), /*#__PURE__*/React.createElement("div", {
@@ -4951,11 +4977,11 @@ function MinesGame() {
       top: 0,
       height: '100%',
       borderRadius: 3,
-      background: '#f97316',
+      background: '#fb923c',
       border: '1px solid rgba(30,41,59,.55)'
     }
   }))), mpOn && mpRef.current.mode === 'race' && mpRef.current.itemsAllow && mpPhase === 'playing' && !myOutcome && !iAmSpec() && /*#__PURE__*/React.createElement("div", {
-    className: "w-full mt-2 flex items-center justify-center gap-2 shrink-0",
+    className: "plat-item-rail w-full mt-2 flex items-center justify-center gap-2 shrink-0",
     style: {
       width: colW,
       maxWidth: '100%'
@@ -4968,7 +4994,10 @@ function MinesGame() {
     disabled: myItems.gift <= 0,
     className: "plat-btn-hard plat-btn-hard-3 relative w-14 h-14 shrink-0 rounded-full bg-white border-[3px] border-slate-800 shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 text-2xl",
     title: "\u79AE\u7269\uFF1A\u5E6B\u81EA\u5DF1\u628A\u4E00\u9846\u5730\u96F7\u6A19\u4E0A\u65D7\u5B50\u4E26\u9396\u5B9A\uFF08\u81EA\u5DF1\u6309\u624D\u767C\u52D5\uFF09"
-  }, "\uD83C\uDF81", myItems.gift > 0 && /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "gift",
+    fallback: "\uD83C\uDF81"
+  }), myItems.gift > 0 && /*#__PURE__*/React.createElement("span", {
     className: "absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-emerald-500 text-white text-xs font-black border-2 border-slate-800 flex items-center justify-center"
   }, /*#__PURE__*/React.createElement(PlatNum, {
     value: myItems.gift
@@ -4979,7 +5008,10 @@ function MinesGame() {
     disabled: myItems.question <= 0,
     className: "plat-btn-hard plat-btn-hard-3 relative w-14 h-14 shrink-0 rounded-full bg-white border-[3px] border-slate-800 shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 text-2xl",
     title: "\u554F\u865F\u5E72\u64FE\uFF1A\u628A\u5C0D\u624B 3\u20136 \u500B\u9084\u6C92\u78BA\u5B9A\u7684\u6578\u5B57\u8B8A\u6210\u554F\u865F\uFF0810 \u79D2\uFF09"
-  }, "\u2753", myItems.question > 0 && /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "help",
+    fallback: "\u2753"
+  }), myItems.question > 0 && /*#__PURE__*/React.createElement("span", {
     className: "absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-violet-600 text-white text-xs font-black border-2 border-slate-800 flex items-center justify-center"
   }, /*#__PURE__*/React.createElement(PlatNum, {
     value: myItems.question
@@ -4990,7 +5022,10 @@ function MinesGame() {
     disabled: myItems.backfill <= 0,
     className: "plat-btn-hard plat-btn-hard-3 relative w-14 h-14 shrink-0 rounded-full bg-white border-[3px] border-slate-800 shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 text-2xl",
     title: "\u56DE\u586B\uFF1A\u628A\u5C0D\u624B\u5DF2\u6253\u958B\u7684\u4E00\u7247\u683C\u5B50\uFF083\xD73\uFF0C\u9023\u9396\u7A7A\u683C\u6574\u7247\uFF09\u84CB\u56DE\u53BB"
-  }, "\u23EA", myItems.backfill > 0 && /*#__PURE__*/React.createElement("span", {
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "rewind",
+    fallback: "\u23EA"
+  }), myItems.backfill > 0 && /*#__PURE__*/React.createElement("span", {
     className: "absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-amber-500 text-white text-xs font-black border-2 border-slate-800 flex items-center justify-center"
   }, /*#__PURE__*/React.createElement(PlatNum, {
     value: myItems.backfill
@@ -5098,7 +5133,7 @@ function MinesGame() {
     onClick: function onClick() {
       if (dailyDate) startDaily(dailyDate);else newGame(sizeId);
     },
-    className: "plat-btn-hard plat-btn-hard-3 w-full py-3 bg-[#f97316] border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]"
+    className: "plat-btn-hard plat-btn-hard-3 w-full py-3 bg-[#fb923c] border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]"
   }, "\uD83D\uDD01 \u518D\u4F86\u4E00\u5C40"), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return setScreen('home');

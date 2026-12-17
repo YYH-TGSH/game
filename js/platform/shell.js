@@ -180,7 +180,7 @@
   var RealPeer = window.Peer;
   window.__RealPeer = RealPeer;
   window.__PLAT_PLATFORM = true;
-  var PLAT_VERSION = '1.79.0';
+  var PLAT_VERSION = '1.80.0';
   window.PLAT_START_WAIT_MS = 60000; // 開始按鈕門檻（兩款共用單一來源）：全員準備，或等待室開滿此毫秒數（防掛機卡房）房主才能開始；測試可調
   // 連線設定：v1.7.1 回滾 v1.6.1 的 OpenRelay TURN——該組公開帳密已失效，死中繼反而讓交涉整體卡死（使用者實測：加了之後連原本能連的都連不上）。
   // 回到 PeerJS 預設（v1.6.0 以前的做法）：同區網/友善 NAT 直連。跨網路穿透需要有在運作的中繼服務（需註冊），使用者 2026-10-18 決定不註冊任何服務，此路暫擱置。
@@ -1055,13 +1055,13 @@
     return Net.hub;
   }
   function hubSaveCfg() { var H = ensureHub(); try { storeSet('plat_hub_cfg', JSON.stringify(H.cfg)); } catch (e) {} }
-  function hubAccent() { return Net.roomTab === 'tourn' ? '#f59e0b' : (Net.armed.game === 'hashi' ? '#4ade80' : (Net.armed.game === 'mines' ? '#f97316' : (Net.armed.game === 'akari' ? '#3b82f6' : '#ffcc00'))); }
+  function hubAccent() { return Net.roomTab === 'tourn' ? '#f59e0b' : (Net.armed.game === 'hashi' ? '#4ade80' : (Net.armed.game === 'mines' ? '#fb923c' : (Net.armed.game === 'akari' ? '#60a5fa' : '#ffcc00'))); }
   function hubGameMode(game) { var H = ensureHub(); return H.cfg[game].mode; }
   function hubStateBroadcast() { platBroadcast({ kind: 'hubstate', ready: ensureHub().ready, spec: ensureHub().spec }); }
   function hubCfgBroadcast(game) { platBroadcast({ kind: 'hubcfg', game: game, cfg: ensureHub().cfg[game] }); }
   // ---------- 錦標賽卡片式選關（v1.74.0 項4）：房主點卡選每關遊戲；來賓唯讀同步 ----------
   var TOURN_SEQ = ['sudoku', 'hashi', 'mines', 'akari'];
-  var TOURN_ACC = { sudoku: '#ffcc00', hashi: '#4ade80', mines: '#f97316', akari: '#3b82f6' };
+  var TOURN_ACC = { sudoku: '#ffcc00', hashi: '#4ade80', mines: '#fb923c', akari: '#60a5fa' }; // v1.80.0：主題色對齊 --plat-mines/--plat-akari token
   var TOURN_SHORT = { sudoku: '🔢 數獨', hashi: '🌉 數橋', mines: '💣 地雷', akari: '💡 美術燈' };
   function tournPickGet() { var H = ensureHub(); if (!H.tournPick || !H.tournPick.rounds) H.tournPick = { count: 5, rounds: tournBuildRounds('alt-s', 5) }; return H.tournPick; }
   function tournPickChanged() { renderTournCards(); if (Net.isHost && Net.active) platBroadcast({ kind: 'tournpick', pick: tournPickGet() }); }
@@ -1076,7 +1076,7 @@
       h += '<div class="tourn-pick-card"><div class="flex items-center gap-1.5 mb-1.5"><span class="tourn-pick-stage">第 ' + (i + 1) + ' 關</span><span class="text-xs font-black" style="color:' + TOURN_ACC[cur] + '">● ' + platIconify(TOURN_SHORT[cur]) + '</span></div><div class="flex gap-1">'; // v1.79.0：卡片硬邊框硬陰影＋遊戲圖示 SVG（_21/_22）
       for (var k = 0; k < TOURN_SEQ.length; k++) {
         var g = TOURN_SEQ[k], on = g === cur;
-        h += '<button data-tpick="' + i + ':' + g + '"' + (editable ? '' : ' disabled') + ' class="plat-btn-hard plat-btn-hard-2 flex-1 px-1 py-1.5 rounded-lg border-2 text-[11px] font-black" style="' + (on ? 'background:' + TOURN_ACC[g] + ';border-color:#1e293b;color:' + (g === 'akari' ? '#ffffff' : '#1e293b') : 'background:#f8fafc;border-color:#cbd5e1;color:#94a3b8') + '">' + platIconify(TOURN_SHORT[g]) + '</button>';
+        h += '<button data-tpick="' + i + ':' + g + '"' + (editable ? '' : ' disabled') + ' class="plat-btn-hard plat-btn-hard-2 flex-1 px-1 py-1.5 rounded-lg border-2 text-[11px] font-black" style="' + (on ? 'background:' + TOURN_ACC[g] + ';border-color:#1e293b;color:#1e293b' : 'background:#f8fafc;border-color:#cbd5e1;color:#94a3b8') + '">' + platIconify(TOURN_SHORT[g]) + '</button>';
       }
       h += '</div></div>';
     }
@@ -2490,12 +2490,21 @@
     idCard: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 17c.6-1.8 1.7-2.7 3-2.7s2.4.9 3 2.7M14.5 9.5H18M14.5 13H18"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7 12 13l8.5-6"/>',
     scale: '<path d="M12 4v16M7 20h10M12 6H5m7 0h7M5 6l-2.5 6a3.6 3.6 0 0 0 5 0zM19 6l-2.5 6a3.6 3.6 0 0 0 5 0z"/>',
-    rainbow: '<path d="M4 18a8 8 0 0 1 16 0M7.5 18a4.5 4.5 0 0 1 9 0M3 21h18"/>'
+    rainbow: '<path d="M4 18a8 8 0 0 1 16 0M7.5 18a4.5 4.5 0 0 1 9 0M3 21h18"/>',
+    dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor" stroke="none"/>',
+    redo: '<path d="M15 6l5 5-5 5"/><path d="M20 11h-9a7 7 0 0 0 0 14h3"/>',
+    save: '<path d="M5 3h11l5 5v13H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/>',
+    drop: '<path d="M12 3c3.5 4.2 6 7.6 6 11a6 6 0 1 1-12 0c0-3.4 2.5-6.8 6-11z"/>',
+    broom: '<path d="M14 3l7 7M13 8l3 3-4.5 4.5a2.1 2.1 0 0 1-3 0l-2-2a2.1 2.1 0 0 1 0-3z"/><path d="M9 13l-5 8M12 15l-2.5 6M6.5 10.5L3 17"/>',
+    pick: '<path d="M4 20L14 10M3 7c4-3 9-4 14-2-4.5.5-8 2-11 5M21 7c-1 4-3.5 7.5-7 10 .5-4.5 2-8 5-11"/>',
+    heart: '<path d="M12 20.5S4 15.5 4 9.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8c0 5.7-8 10.7-8 10.7z"/>',
+    fog: '<path d="M7 18a4.5 4.5 0 1 1 .8-8.9A5.5 5.5 0 0 1 18.5 11 3.8 3.8 0 0 1 17.5 18z"/><path d="M6 21h12"/>'
   };
   function platIcon(name) { return '<svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (PLAT_ICONS[name] || '') + '</svg>'; }
   // 遊戲傳入的框架文案若帶已知 emoji 前綴（標題/離開選單/模式圖示），在殼渲染時換成 SVG——遊戲邏輯與文案本身不動。
   // 只換表內圖示；棋盤本體（遊戲 React 程式碼）不走這裡、原樣保留。v1.79.0 起房間/大廳/錦標賽導航標籤的 💣💡👑🏆 等一併換 SVG。
-  var PLAT_ICON_EMOJI = { '👤': 'user', '📅': 'calendar', '❓': 'help', '🏠': 'home', '🔥': 'flame', '💬': 'chat', '🎥': 'video', '📹': 'video', '🎤': 'mic', '🔇': 'micOff', '🔊': 'speaker', '🔈': 'speakerOff', '🔍': 'search', '🔢': 'hash', '👆': 'pointer', '🖌️': 'pen', '🖋️': 'pen', '✏️': 'pen', '🧽': 'eraser', '🚮': 'trash', '⏱️': 'clock', '⏱': 'clock', '🔼': 'chevUp', '🔽': 'chevDown', '📜': 'book', '🚪': 'door', '🔌': 'door', '🏁': 'flag', '⏹️': 'stop', '⚙️': 'gear', '🎰': 'slot', '🎮': 'play', '🔲': 'maximize', '🧩': 'puzzle', '🚀': 'rocket', '⚔️': 'swords', '⚔': 'swords', '🤝': 'users', '🌐': 'globe', '👁️': 'eye', '👁': 'eye', '✅': 'check', '🔄': 'refresh', '🔁': 'refresh', '🌉': 'bridge', '🌱': 'sprout', '⚠️': 'warn', '⚠': 'warn', '✖️': 'x', '✖': 'x', '🎡': 'ferris', '▶': 'play', '⚙': 'gear', '✏': 'pen', '👑': 'crown', '✋': 'hand', '🏆': 'trophy', '🔗': 'link', '📋': 'clipboard', '💣': 'bomb', '💡': 'bulb', '🚫': 'ban', '📡': 'signal', '↩': 'back', '🎁': 'gift', '⚡': 'bolt', '⏪': 'rewind', '🎨': 'palette', '🪪': 'idCard', '📨': 'mail', '⚖️': 'scale', '⚖': 'scale', '🌈': 'rainbow', '⏳': 'clock', '👋': 'hand', '📴': 'signal' };
+  var PLAT_ICON_EMOJI = { '👤': 'user', '📅': 'calendar', '❓': 'help', '🏠': 'home', '🔥': 'flame', '💬': 'chat', '🎥': 'video', '📹': 'video', '🎤': 'mic', '🔇': 'micOff', '🔊': 'speaker', '🔈': 'speakerOff', '🔍': 'search', '🔢': 'hash', '👆': 'pointer', '🖌️': 'pen', '🖋️': 'pen', '✏️': 'pen', '🧽': 'eraser', '🚮': 'trash', '⏱️': 'clock', '⏱': 'clock', '🔼': 'chevUp', '🔽': 'chevDown', '📜': 'book', '🚪': 'door', '🔌': 'door', '🏁': 'flag', '⏹️': 'stop', '⚙️': 'gear', '🎰': 'slot', '🎮': 'play', '🔲': 'maximize', '🧩': 'puzzle', '🚀': 'rocket', '⚔️': 'swords', '⚔': 'swords', '🤝': 'users', '🌐': 'globe', '👁️': 'eye', '👁': 'eye', '✅': 'check', '🔄': 'refresh', '🔁': 'refresh', '🌉': 'bridge', '🌱': 'sprout', '⚠️': 'warn', '⚠': 'warn', '✖️': 'x', '✖': 'x', '🎡': 'ferris', '▶': 'play', '⚙': 'gear', '✏': 'pen', '👑': 'crown', '✋': 'hand', '🏆': 'trophy', '🔗': 'link', '📋': 'clipboard', '💣': 'bomb', '💡': 'bulb', '🚫': 'ban', '📡': 'signal', '↩': 'back', '🎁': 'gift', '⚡': 'bolt', '⏪': 'rewind', '🎨': 'palette', '🪪': 'idCard', '📨': 'mail', '⚖️': 'scale', '⚖': 'scale', '🌈': 'rainbow', '⏳': 'clock', '👋': 'hand', '📴': 'signal', '🎲': 'dice', '↪': 'redo', '💾': 'save', '💧': 'drop', '🧹': 'broom', '⛏️': 'pick', '⛏': 'pick', '❤️': 'heart', '❤': 'heart', '🌫️': 'fog', '🌫': 'fog', '👥': 'users' }; // v1.80.0：對局操作/道具圖示入表
+  window.PlatIcon = platIcon; window.PlatIconify = platIconify; // v1.80.0：遊戲端操作區 emoji→SVG 入口（遊戲以 typeof 守衛、混版舊殼退 emoji）
   function platIconify(text) {
     var h = pbEsc(text);
     Object.keys(PLAT_ICON_EMOJI).forEach(function (e) { if (h.indexOf(e) >= 0) h = h.split(e).join(platIcon(PLAT_ICON_EMOJI[e])); });
@@ -2519,7 +2528,7 @@
     var ds = dock && dock.isActive() ? dock.getState() : null;
     var drawIdx = st.modes.length - 1;
     var h = '';
-    h += '<div class="bg-[#fffdfa] border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-nowrap items-center justify-between gap-x-2 gap-y-1 py-1 px-3 md:px-6" style="width:100%">'; // v1.78.0：實色紙面＋硬邊框（去 backdrop-blur/柔影，design_system 明禁 glassmorphism）
+    h += '<div class="plat-bar-inner bg-[#fffaf0] border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-nowrap items-center justify-between gap-x-2 gap-y-1 py-1 px-3 md:px-6" style="width:100%">'; // v1.78.0：實色紙面＋硬邊框（去 backdrop-blur/柔影，design_system 明禁 glassmorphism）
     // 縮放組
     h += '<div class="flex items-center gap-1.5 md:gap-3 bg-slate-100 p-1 rounded-xl border-2 border-slate-300 relative">';
     h += '<button data-pb="zoom-toggle" title="縮放（點開/收合）" class="plat-btn-hard plat-btn-hard-2 w-11 h-11 md:w-14 md:h-14 bg-white border-[3px] border-slate-800 rounded-lg shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none flex items-center justify-center text-base md:text-lg font-black transition-all" style="--pba:' + ac + '">' + (st.zoomLabel && st.zoomLabel !== '🔍' ? '<span class="text-xs md:text-sm">' + pbEsc(st.zoomLabel) + '</span>' : platIcon('search')) + '</button>';
@@ -2536,12 +2545,12 @@
       var numOn = st.inputMode !== 'cell';
       h += '<div data-pbseg="input" class="plat-seg flex items-center bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner">';
       h += '<button data-pb="input-num" class="px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all ' + (numOn ? 'shadow-md seg-on' : 'text-slate-400 hover:text-white') + '"' + (numOn ? ' style="background:' + ac + ';color:#0f172a"' : '') + '><span class="text-lg md:text-xl leading-none">'+platIcon('hash')+'</span><span class="hidden sm:inline">數字先行</span></button>';
-      h += '<button data-pb="input-cell" class="px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all ' + (!numOn ? 'shadow-md seg-on' : 'text-slate-400 hover:text-white') + '"' + (!numOn ? ' style="background:#38bdf8;color:#0f172a"' : '') + '><span class="sm:hidden text-lg leading-none">'+platIcon('pointer')+'</span><span class="hidden sm:inline">'+platIcon('pointer')+' 格子先行</span></button>';
+      h += '<button data-pb="input-cell" class="px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all ' + (!numOn ? 'shadow-md seg-on' : 'text-slate-400 hover:text-white') + '"' + (!numOn ? ' style="background:#60a5fa;color:#0f172a"' : '') + '><span class="sm:hidden text-lg leading-none">'+platIcon('pointer')+'</span><span class="hidden sm:inline">'+platIcon('pointer')+' 格子先行</span></button>';
       h += '</div>';
     }
     // 模式組
     var md = st.modes[st.mode] || st.modes[0];
-    var modeBg = (st.mode === drawIdx && st.modes.length > 2) ? '#34d399' : ac;
+    var modeBg = (st.mode === drawIdx && st.modes.length > 2) ? '#4ade80' : ac; // v1.80.0：塗鴉態走 --plat-hashi 薄荷 token 值
     h += '<div class="flex items-center gap-1 md:gap-2 bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner relative">';
     h += '<button data-pb="mode-press" title="' + pbEsc(st.modeTitle || '切換模式') + '" class="px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all shadow-md" style="background:' + modeBg + ';color:#0f172a"><span>' + platIconify(md.icon) + '</span><span class="hidden sm:inline">' + pbEsc(md.label) + '</span><span style="font-size:10px;opacity:.6">▾</span></button>';
     if (st.showDraw && (PB.drawOpen || pbDying('draw'))) {
@@ -2581,7 +2590,7 @@
     PB.el.style.zIndex = anyPop ? '99990' : '';
     // K1：輸入方式段位指示片（殼重渲染後重新定位；memo 記舊位→換選才滑、每秒 tick 同位不動）
     var pbSegC = PB.el.querySelector('[data-pbseg="input"]');
-    if (pbSegC) { var pbSegOn = pbSegC.querySelector('.seg-on'); if (pbSegOn) window.PlatSeg(pbSegC, 'pb-input', pbSegOn, st.inputMode !== 'cell' ? ac : '#38bdf8'); }
+    if (pbSegC) { var pbSegOn = pbSegC.querySelector('.seg-on'); if (pbSegOn) window.PlatSeg(pbSegC, 'pb-input', pbSegOn, st.inputMode !== 'cell' ? ac : '#60a5fa'); }
     var vv = $('plat-videos'); if (vv) vv.style.zIndex = anyPop ? '9990' : '';
   }
   function pbAct(name, payload) { if (PB.cfg && PB.cfg.onAction) { try { PB.cfg.onAction(name, payload); } catch (e) {} } }
@@ -3065,7 +3074,7 @@
     var frameCls = cfg.frame ? ' border-[3px] rounded-xl shadow-[3px_3px_0px_rgba(30,41,59,1)] mb-3' : '';
     PTC.el.innerHTML = '<div class="border-b-[3px] border-slate-800 px-2 md:px-4 py-1.5 flex flex-col gap-1.5 relative z-50' + frameCls + '" style="background:' + ac + '" data-ptc-band="1">'
       + '<div data-ptc-region="row1"></div>'
-      + '<div class="plat-collapse-y w-full" data-ptc-region="ruleswrap">' + (cfg.rulesRaw ? '<div data-ptc-rulesbody="1"></div>' : '<div class="bg-white border-[3px] border-slate-800 rounded-xl p-2 md:p-3 text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]"><h3 class="text-sm md:text-base font-black mb-1 inline-block pb-0.5" style="border-bottom:3px solid ' + ac + '">'+platIcon('book')+' 遊戲規則</h3><div data-ptc-rulesbody="1" class="text-xs md:text-sm leading-relaxed font-bold"></div></div>') + '</div>'
+      + '<div class="plat-collapse-y w-full" data-ptc-region="ruleswrap">' + (cfg.rulesRaw ? '<div data-ptc-rulesbody="1"></div>' : '<div class="bg-[#fffaf0] border-[3px] border-slate-800 rounded-xl p-2 md:p-3 text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]"><h3 class="text-sm md:text-base font-black mb-1 inline-block pb-0.5" style="border-bottom:3px solid ' + ac + '">'+platIcon('book')+' 遊戲規則</h3><div data-ptc-rulesbody="1" class="text-xs md:text-sm leading-relaxed font-bold"></div></div>') + '</div>'
       + '<div data-ptc-region="chips"></div>'
       + '<div data-ptc-slot="1"></div></div>';
     PTC.slot = PTC.el.querySelector('[data-ptc-slot]');
@@ -3096,8 +3105,8 @@
       h += '<div class="flex items-center gap-1.5 flex-nowrap shrink-0">';
       h += '<button data-ptc="leave" class="' + hbtn + '" title="離開對局">' + platIconify(st.leaveIcon || '🔌') + '<span class="hidden sm:inline ml-1">' + pbEsc(st.leaveLabel || '退出') + '</span></button>';
       h += '<h1 class="font-black tracking-tight uppercase text-base md:text-2xl text-slate-900 flex items-center gap-1 shrink-0">' + platIconify(cfg.logo || '') + '<span class="hidden sm:inline">' + pbEsc(cfg.name || '') + '</span></h1>';
-      if (st.dailyChip) h += '<div class="flex items-center gap-1 bg-emerald-500 text-white px-1.5 py-0.5 rounded font-black shadow-[2px_2px_0px_rgba(0,0,0,0.4)] text-[10px] md:text-sm whitespace-nowrap shrink-0">'+platIcon('calendar')+' ' + pbEsc(st.dailyChip) + '</div>';
-      if (st.modeChip) h += '<span class="bg-emerald-400 text-slate-900 px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(30,41,59,1)] whitespace-nowrap shrink-0">' + platIconify(st.modeChip) + '</span>';
+      if (st.dailyChip) h += '<div style="background:' + (cfg.accent || '#ffcc00') + '" class="flex items-center gap-1 text-slate-900 px-1.5 py-0.5 rounded border-2 border-slate-800 font-black shadow-[2px_2px_0px_rgba(30,41,59,1)] text-[10px] md:text-sm whitespace-nowrap shrink-0">'+platIcon('calendar')+' ' + pbEsc(st.dailyChip) + '</div>';
+      if (st.modeChip) h += '<span class="bg-[#fffaf0] text-slate-900 px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(30,41,59,1)] whitespace-nowrap shrink-0">' + platIconify(st.modeChip) + '</span>';
       if (st.specLabel) {
         var specCls = 'px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(30,41,59,1)] whitespace-nowrap shrink-0 bg-white text-slate-800';
         h += st.specClickable ? '<button data-ptc="spec" class="plat-btn-hard plat-btn-hard-1 ' + specCls + '">' + platIconify(st.specLabel) + '</button>' : '<span class="' + specCls + '">' + platIconify(st.specLabel) + '</span>';
@@ -3118,7 +3127,7 @@
     if (chips) {
       if (st.players && st.players.length) {
         chips.innerHTML = '<div class="flex items-center gap-1.5 flex-wrap">' + st.players.map(function (p) {
-          return '<span class="flex items-center gap-1 bg-slate-50 border-2 border-slate-800 rounded-full pl-1 pr-2 py-0.5 font-black text-[11px] text-slate-700"><span class="w-3 h-3 rounded-full border border-slate-800" style="background:' + pbEsc(p.color || '#ccc') + '"></span><span class="max-w-[5.5rem] truncate">' + pbEsc(p.name) + (p.isMe ? '（你）' : '') + '</span><span>' + ptcCountifyHtml(p.text || '', ptcGameKey() + '-chip-' + (p.key || p.name || '')) + '</span></span>';
+          return '<span class="flex items-center gap-1 bg-[#fffaf0] border-2 border-slate-800 rounded-full pl-1 pr-2 py-0.5 font-black text-[11px] text-slate-700"><span class="w-3 h-3 rounded-full border border-slate-800" style="background:' + pbEsc(p.color || '#ccc') + '"></span><span class="max-w-[5.5rem] truncate">' + pbEsc(p.name) + (p.isMe ? '（你）' : '') + '</span><span>' + ptcCountifyHtml(p.text || '', ptcGameKey() + '-chip-' + (p.key || p.name || '')) + '</span></span>';
         }).join('') + '</div>';
         platCountify(chips); // 玩家晶片 % 滾輪接線（v1.72.0 追補，比照數獨/數橋自有晶片列的 PlatPct）
         chips.style.display = '';
@@ -3191,9 +3200,9 @@
       if (!el) return;
       if (PF.el && PF.el !== el) window.PlatFrame.detach(PF.el);
       PF.el = el;
-      el.innerHTML = '<div data-pframe="1" class="w-full h-full max-w-[1200px] mx-auto rounded-xl border-4 border-slate-800 shadow-[8px_8px_0px_rgba(30,41,59,1)] flex flex-col relative z-10 overflow-hidden" style="background:' + ((cfg && cfg.paper) || '#fffaf0') + '">'
+      el.innerHTML = '<div data-pframe="1" class="plat-game-frame w-full h-full max-w-[1200px] mx-auto rounded-xl border-4 border-slate-800 shadow-[8px_8px_0px_rgba(30,41,59,1)] flex flex-col relative z-10 overflow-hidden" style="background:' + ((cfg && cfg.paper) || '#fffaf0') + '">'
         + '<div data-pframe-top="1"></div>'
-        + '<div data-pframe-body="1" class="' + ((cfg && cfg.bodyCls) || 'flex-1 w-full px-2 py-2 md:px-4 md:py-3') + '"></div></div>';
+         + '<div data-pframe-body="1" class="plat-game-body ' + ((cfg && cfg.bodyCls) || 'flex-1 w-full px-2 py-2 md:px-4 md:py-3') + '"></div></div>';
       PF.top = el.querySelector('[data-pframe-top]');
       PF.body = el.querySelector('[data-pframe-body]');
     },

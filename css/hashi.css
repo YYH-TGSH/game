@@ -1,5 +1,5 @@
 /* 所有按鈕統一 150ms 過渡（已有 Tailwind transition class 的不受影響） */
-    button { transition: all 150ms ease; }
+    button { transition: transform var(--plat-press-ms, 120ms) ease-out, box-shadow var(--plat-press-ms, 120ms) ease-out, background-color 150ms ease, color 150ms ease; } /* v1.80.0：按壓 120ms */
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(-5px); }
       to { opacity: 1; transform: translateY(0); }
@@ -70,7 +70,7 @@
     }
     .animate-boardFade { animation: boardFade 0.2s ease-out; }
     /* 橋樑按壓回饋（手機觸控 :active） */
-    .bridge-group:active .bridge-hotzone { fill: rgba(250, 204, 21, 0.55) !important; }
+    .bridge-group:active .bridge-hotzone { fill: rgba(74, 222, 128, 0.55) !important; } /* v1.80.0：橋按壓薄荷 --plat-hashi */
     .bridge-group:active line { filter: brightness(1.25); }
 
     /* === 零耗能 SVG 材質動畫 === */
@@ -313,3 +313,7 @@
 .hashi-island { transform-box: fill-box; transform-origin: center; transition: transform 200ms cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 200ms cubic-bezier(0.175, 0.885, 0.32, 1.275); }
 .hashi-island:active { transform: scale(0.96); filter: brightness(0.92); transition-duration: 70ms; transition-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1); }
 @media (prefers-reduced-motion: reduce) { .hashi-island { transition: none; } .hashi-island:active { transform: none; filter: none; } }
+
+/* v1.80.0：操作圖示 SVG 包裝（PlatIc） */
+.plat-ic-wrap { display: inline-flex; align-items: center; }
+.plat-ic-wrap .plat-ic { width: 1.15em; height: 1.15em; }

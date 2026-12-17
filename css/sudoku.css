@@ -366,7 +366,7 @@
     }
 
     .key-btn {
-        transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s, box-shadow 0.2s;
+        transition: transform var(--plat-press-ms, 120ms) ease-out, background-color 150ms ease, box-shadow var(--plat-press-ms, 120ms) ease-out; /* v1.80.0：按壓 120ms 統一 */
         backface-visibility: hidden;
     }
 
@@ -414,3 +414,11 @@
 @keyframes sudokuCellPress { from { opacity: 0; } to { opacity: .18; } }
 .sudoku-pressfx { animation: sudokuCellPress 70ms ease-out both; }
 @media (prefers-reduced-motion: reduce) { .sudoku-pressfx { animation: none; opacity: .18; } }
+
+/* v1.80.0 數字鍵換裝（4x4/9x9/16x16 共用同一鍵盤元件，依鍵數分級）：紙面底、墨硬邊框、主題金選取（class 已在 JSX）；4 鍵放大、16 鍵收圓角保可讀 */
+.plat-keypad .key-btn { font-variant-numeric: tabular-nums; }
+.plat-keypad .plat-key-few { max-width: 72px !important; font-size: 1.6rem; }
+.plat-keypad .plat-key-many { border-radius: 8px !important; min-width: 20px !important; }
+@media (max-width: 480px) { .plat-keypad .plat-key-many { font-size: 0.8rem; } }
+.plat-ic-wrap { display: inline-flex; align-items: center; }
+.plat-ic-wrap .plat-ic { width: 1.15em; height: 1.15em; }

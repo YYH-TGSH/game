@@ -1,25 +1,25 @@
 body[data-view="sudoku"] {
 overscroll-behavior-y: none;
-        background-color: #fdf5e6; /* 點陣圖樣已收歸殼 .plat-view（--plat-dot #d3c5ab，v1.72.0 F3）；底色由 build 轉 body[data-view] 保留 */
+        background-color: #fffaf0; /* v1.80.0：奶油紙 --plat-paper */ /* 點陣圖樣已收歸殼 .plat-view（--plat-dot #d3c5ab，v1.72.0 F3）；底色由 build 轉 body[data-view] 保留 */
         margin: 0;
         padding: 0;
         font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
 }
 body[data-view="hashi"] {
 overscroll-behavior-y: none;
-      background-color: #e9f7e9; /* 點陣圖樣已收歸殼 .plat-view（--plat-dot #b7ddb7，v1.72.0 F3）；底色由 build 轉 body[data-view] 保留 */
+      background-color: #fffaf0; /* v1.80.0：奶油紙 --plat-paper（點陣仍殼 --plat-dot 綠點） */ /* 點陣圖樣已收歸殼 .plat-view（--plat-dot #b7ddb7，v1.72.0 F3）；底色由 build 轉 body[data-view] 保留 */
       margin: 0; padding: 0;
       font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
 }
 body[data-view="mines"] {
 overscroll-behavior-y: none;
-      background-color: #fdf3e7;
+      background-color: #fffaf0; /* v1.80.0：奶油紙 --plat-paper */
       /* 點陣底紙已收歸殼持有（框架層 F2）：圖樣在 shell.css .plat-view、色調走 #view-mines 的 --plat-dot 變數（#f7ddba 不變） */
       margin: 0; padding: 0;
       font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
 }
 body[data-view="akari"] {
-background: #eff6ff;
+background: #fffaf0;
 }
 
 /* 平台殼樣式（body 背景由 build 依各遊戲 body 規則產生 data-view 版本） */
@@ -495,3 +495,35 @@ body.plat-room-on[data-view="mines"] {
   [data-rtab], [data-hub-mode], [data-tpick], [data-tcount], [data-id-edit], [data-id-wheel], [data-id-save], [data-id-cancel],
   #hub-invite-copy, #t-rotate, #t-next, #t-playoff, #t-abort, #t-forceend, #hub-resume-btn, #plat-chat-send, #plat-chat-emoji, #plat-chat-min, #plat-chat-close { transition: none !important; }
 }
+
+/* ===== 改版第 4 批 v1.80.0：對局逐款換裝（棋盤/道具/操作區，依 _9-_14 對局參考）=====
+   只換皮：id/data/事件/縮放適應界線（PlatBar 頂）零變更。手機維持現行堆疊；
+   桌面（>=1024px）道具欄改右側欄、聊天改右側欄、操作列與外框同寬置中。 */
+#view-sudoku { --plat-accent: var(--plat-sudoku); --plat-accent-soft: #fef3c7; }
+#view-hashi { --plat-accent: var(--plat-hashi); --plat-accent-soft: #dcfce7; }
+#view-mines { --plat-accent: var(--plat-mines); --plat-accent-soft: #ffedd5; }
+#view-akari { --plat-accent: var(--plat-akari); --plat-accent-soft: #dbeafe; }
+/* 對局外框：奶油紙＋墨硬邊框＋硬陰影（token 化；各款 paper 已統一 #fffaf0） */
+[data-pframe="1"].plat-game-frame { border-color: var(--plat-ink); border-radius: var(--plat-radius-lg); box-shadow: var(--plat-shadow-lg); background: var(--plat-paper); }
+.plat-game-body { background: var(--plat-paper); }
+/* 道具欄（四款共用 class 掛載點）：手機維持各款現行浮動/堆疊，僅補紙面卡底（不改位置） */
+.plat-item-rail { }
+@media (min-width: 1024px) {
+  [data-pframe="1"].plat-game-frame { max-width: 1280px; }
+  /* 操作列（PlatBar）桌面與外框同寬置中、左右硬邊框接框（位置仍在底部：縮放適應以 bar 頂為界，不搬移） */
+  .plat-bar-inner { max-width: 1280px; margin: 0 auto; border-left: 4px solid var(--plat-ink); border-right: 4px solid var(--plat-ink); border-radius: 16px 16px 0 0; }
+  /* 道具右側欄（_9/_11/_13 aside）：固定右側直欄紙面卡；left/bottom/transform 全覆寫各款浮動定位 */
+  .plat-item-rail {
+    position: fixed !important; left: auto !important; right: 18px; top: 112px; bottom: auto !important;
+    transform: none !important; flex-direction: column !important; align-items: center !important;
+    gap: 12px !important; width: auto !important; max-width: 132px; padding: 12px 10px;
+    background: var(--plat-paper); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius-lg);
+    box-shadow: var(--plat-shadow); z-index: 90; pointer-events: auto;
+  }
+  /* 聊天右側欄（桌面）：貼右下、寬 360；進退場改無 X 位移版 keyframes（原 -50% 置中版會跳位） */
+  #plat-chat-panel { left: auto; right: 18px; transform: none; width: min(360px, 94vw); }
+  #plat-chat-panel.plat-pop-in-x { animation-name: platPopIn; }
+  #plat-chat-panel.plat-pop-out-x { animation-name: platPopOut; }
+  #plat-chat-list { height: 30vh; }
+}
+@media (prefers-reduced-motion: reduce) { .plat-item-rail { transition: none !important; } }
