@@ -1,0 +1,388 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>三磚益智 — 踩地雷對局（手機版）</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFCC00',
+        'on-primary': '#1E293B',
+        'secondary': '#4ADE80',
+        'on-secondary': '#1E293B',
+        'tertiary': '#60A5FA',
+        'on-tertiary': '#1E293B',
+        'mines': '#FB923C',
+        'on-mines': '#1E293B',
+        'surface': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'surface-card': '#FFFAF0',
+        'on-surface-card': '#1E293B',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#1E293B',
+        'surface-muted': '#E2E8F0',
+        'on-surface-muted': '#475569',
+        'ink': '#1E293B',
+        'on-ink': '#FFFFFF',
+        'outline': '#1E293B',
+        'outline-subtle': '#CBD5E1',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Boogaloo"', 'sans-serif'],
+        'headline': ['"Boogaloo"', 'sans-serif'],
+        'title': ['"Truculenta"', 'sans-serif'],
+        'body': ['"Truculenta"', 'sans-serif'],
+        'label': ['"Truculenta"', 'sans-serif'],
+        'mono': ['"Courier Prime"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '800' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Boogaloo:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Truculenta:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    .dot-canvas {
+      background-color: #F1F5F9;
+      background-image: radial-gradient(#CBD5E1 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    .hard-shadow-lg { box-shadow: 6px 6px 0 #1E293B; }
+    .hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+    .hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }
+    .hard-interactive {
+      transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    .hard-interactive:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 #1E293B;
+    }
+    .mine-n1 { color: #1D4ED8; }
+    .mine-n2 { color: #15803D; }
+    .mine-n3 { color: #B91C1C; }
+  </style>
+</head>
+<body class="dot-canvas min-h-[884px] text-on-surface font-body flex flex-col justify-between p-sm" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <main class="flex-1 flex items-center justify-center w-full">
+    <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="踩地雷遊戲對局框架" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl w-full max-w-md flex flex-col overflow-hidden">
+      <header class="bg-mines text-on-mines border-b-4 border-outline p-sm flex flex-col gap-sm">
+        <div class="flex items-center justify-between gap-xs">
+          <div class="flex items-center gap-xs">
+            <button type="button" aria-label="退出對局" class="hard-interactive hard-shadow-sm inline-flex items-center justify-center p-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md cursor-pointer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+            </button>
+            <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-mines">踩地雷</h1>
+            <span class="px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm font-label text-label-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">剩 6 雷</span>
+            </span>
+          </div>
+
+          <div class="flex items-center gap-xs">
+            <div class="hard-shadow-sm inline-flex items-center gap-xs px-sm py-xs bg-ink text-on-ink border-2 border-outline rounded-md font-mono text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm">01:24</span>
+            </div>
+            <button type="button" aria-label="切換音效" class="hard-interactive hard-shadow-sm inline-flex items-center justify-center p-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md cursor-pointer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-xs flex-wrap">
+          <span class="inline-flex items-center gap-xs px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-full font-label text-label-sm tabular-nums">
+            <span class="w-2.5 h-2.5 rounded-full bg-tertiary border border-outline inline-block"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">你 62%</span>
+          </span>
+          <span class="inline-flex items-center gap-xs px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-full font-label text-label-sm tabular-nums">
+            <span class="w-2.5 h-2.5 rounded-full bg-secondary border border-outline inline-block"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">小美 55%</span>
+          </span>
+          <span class="inline-flex items-center gap-xs px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-full font-label text-label-sm tabular-nums">
+            <span class="w-2.5 h-2.5 rounded-full bg-primary border border-outline inline-block"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">大雄 39%</span>
+          </span>
+        </div>
+      </header>
+
+      <div class="p-sm flex flex-col gap-sm">
+        <div class="hard-shadow-sm bg-surface-elevated border-4 border-outline rounded-md p-xs w-full aspect-square grid grid-cols-8 grid-rows-8 gap-xs">
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-muted border-2 border-outline rounded-sm flex items-center justify-center"><svg width="14" height="14" viewBox="0 0 24 24" fill="#DC2626" stroke="#1E293B" stroke-width="2" aria-hidden="true"><path d="M4 21V4m0 0l11 4-11 4"></path></svg></div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
+
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n2">2</div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
+
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-muted border-2 border-outline rounded-sm flex items-center justify-center"><svg width="14" height="14" viewBox="0 0 24 24" fill="#DC2626" stroke="#1E293B" stroke-width="2" aria-hidden="true"><path d="M4 21V4m0 0l11 4-11 4"></path></svg></div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n2">2</div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
+
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n2">2</div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n3">3</div>
+          <div class="bg-surface-muted border-2 border-outline rounded-sm flex items-center justify-center"><svg width="14" height="14" viewBox="0 0 24 24" fill="#DC2626" stroke="#1E293B" stroke-width="2" aria-hidden="true"><path d="M4 21V4m0 0l11 4-11 4"></path></svg></div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
+          <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
+
+          <div class="bg-surface-muted border-2 border-outline rounded-sm flex items-center justify-center"><svg width="14" height="14" viewBox="0 0 24 24" fill="#DC2626" stroke="#1E293B" stroke-width="2" aria-hidden="true"><path d="M4 21V4m0 0l11 4-11 4"></path></svg></div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n2">2</div>
+          <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
+          <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n2">2</div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
+
+          <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-body-md mine-n1">1</div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+
+          <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
+          <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+
+          <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
+          <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+          <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+        </div>
+
+        <!-- Mobile Brawl Item Strip -->
+        <div class="grid grid-cols-3 gap-xs">
+          <button type="button" class="hard-interactive hard-shadow-sm flex items-center justify-between gap-xs px-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-md cursor-pointer">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">禮物</span>
+            <span data-design-text-token="label-sm" class="font-mono text-label-sm px-xs bg-surface-elevated text-on-surface-elevated border border-outline rounded-sm tabular-nums">1/3</span>
+          </button>
+          <button type="button" class="hard-interactive hard-shadow-sm flex items-center justify-between gap-xs px-sm py-xs bg-tertiary text-on-tertiary border-2 border-outline rounded-md cursor-pointer">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">迷霧</span>
+            <span data-design-text-token="label-sm" class="font-mono text-label-sm px-xs bg-surface-elevated text-on-surface-elevated border border-outline rounded-sm tabular-nums">2/3</span>
+          </button>
+          <button type="button" class="hard-interactive hard-shadow-sm flex items-center justify-between gap-xs px-sm py-xs bg-mines text-on-mines border-2 border-outline rounded-md cursor-pointer">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">震盪</span>
+            <span data-design-text-token="label-sm" class="font-mono text-label-sm px-xs bg-surface-elevated text-on-surface-elevated border border-outline rounded-sm tabular-nums">1/3</span>
+          </button>
+        </div>
+
+        <!-- Mobile Dig/Flag Switcher -->
+        <div class="grid grid-cols-3 gap-xs">
+          <button type="button" class="hard-shadow-sm py-sm bg-mines text-on-mines border-2 border-outline rounded-md cursor-pointer">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">挖開</span>
+          </button>
+          <button type="button" class="hard-interactive hard-shadow-sm py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md cursor-pointer">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">插旗</span>
+          </button>
+          <button type="button" disabled title="對戰模式預設停用（可在設定開啟）" class="py-sm bg-surface-muted text-on-surface-muted border-2 border-outline-subtle rounded-md cursor-not-allowed opacity-60">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">提示</span>
+          </button>
+        </div>
+
+        <!-- Mobile Voice, Video & Chat Dock -->
+        <div class="bg-surface-elevated border-2 border-outline rounded-md p-xs hard-shadow-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-xs">
+            <div class="flex items-center gap-xs">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-elevated">語音與聊天</span>
+              <span class="px-xs bg-secondary text-on-secondary border border-outline rounded-sm font-label text-[11px]">通話中</span>
+            </div>
+            <div class="inline-flex items-center gap-xs bg-ink border border-outline rounded-md p-xs">
+              <button type="button" onclick="toggleGfChat(&#39;m-mines-chat-body&#39;)" class="px-xs py-0.5 bg-surface-elevated text-on-surface-elevated border border-outline rounded-sm font-label text-[11px] cursor-pointer">
+                聊天 <span id="m-mines-chat-count" class="font-mono">2</span>
+              </button>
+              <button type="button" onclick="toggleMediaBtn(this, &#39;cam&#39;)" aria-label="切換視訊鏡頭" class="p-1 bg-secondary text-on-secondary border border-outline rounded-sm cursor-pointer">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2"></rect></svg>
+              </button>
+              <button type="button" onclick="toggleMediaBtn(this, &#39;mic&#39;)" aria-label="切換麥克風" class="p-1 bg-secondary text-on-secondary border border-outline rounded-sm cursor-pointer">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path></svg>
+              </button>
+              <button type="button" onclick="toggleMediaBtn(this, &#39;spk&#39;)" aria-label="切換喇叭" class="p-1 bg-tertiary text-on-tertiary border border-outline rounded-sm cursor-pointer">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-xs">
+            <div class="flex items-center justify-between px-xs py-0.5 bg-ink text-on-ink border border-outline rounded-sm">
+              <span class="font-label text-[11px] truncate">你</span>
+              <span class="font-label text-[10px] text-secondary">視訊</span>
+            </div>
+            <div class="flex items-center justify-between px-xs py-0.5 bg-surface text-on-surface border border-outline rounded-sm">
+              <span class="font-label text-[11px] truncate">小美</span>
+              <span class="font-label text-[10px]">語音</span>
+            </div>
+            <div class="flex items-center justify-between px-xs py-0.5 bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm">
+              <span class="font-label text-[11px] truncate">大雄</span>
+              <span class="font-label text-[10px]">靜音</span>
+            </div>
+          </div>
+
+          <div id="m-mines-chat-body" hidden class="fixed inset-0 z-40 bg-ink/50 flex items-start justify-center p-sm pt-md">
+            <div role="dialog" aria-modal="true" aria-label="對局聊天室" class="hard-shadow-lg bg-surface-elevated border-4 border-outline rounded-lg p-sm flex flex-col gap-xs w-full max-w-md">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-on-surface-elevated">對局聊天室</span>
+                <button type="button" onclick="toggleGfChat(&#39;m-mines-chat-body&#39;)" class="px-xs py-0.5 bg-surface text-on-surface border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">關閉</button>
+              </div>
+              <div id="m-mines-chat-list" class="flex flex-col gap-1 max-h-24 overflow-y-auto">
+                <div class="text-label-sm font-body text-on-surface bg-surface px-xs py-0.5 rounded-sm border border-outline-subtle"><span class="font-label">小美：</span>左下角那排超多雷！</div>
+                <div class="text-label-sm font-body text-on-surface bg-surface px-xs py-0.5 rounded-sm border border-outline-subtle"><span class="font-label">大雄：</span>我剛剛差點踩爆</div>
+              </div>
+              <form onsubmit="sendGfChat(event, &#39;m-mines-chat-input&#39;, &#39;m-mines-chat-list&#39;, &#39;m-mines-chat-count&#39;)" class="flex items-center gap-xs">
+                <input id="m-mines-chat-input" type="text" placeholder="輸入訊息..." class="flex-1 min-w-0 px-xs py-xs bg-surface text-on-surface border-2 border-outline rounded-sm font-body text-body-md">
+                <button type="submit" class="hard-interactive hard-shadow-sm px-sm py-xs bg-mines text-on-mines border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer shrink-0">送出</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function toggleGfChat(id) {
+      document.getElementById(id).toggleAttribute('hidden');
+    }
+    function toggleMediaBtn(btn, kind) {
+      var active = btn.getAttribute('data-off') !== '1';
+      if (active) {
+        btn.setAttribute('data-off', '1');
+        btn.className = 'p-1 bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm cursor-pointer opacity-75';
+      } else {
+        btn.removeAttribute('data-off');
+        btn.className = kind === 'spk'
+          ? 'p-1 bg-tertiary text-on-tertiary border border-outline rounded-sm cursor-pointer'
+          : 'p-1 bg-secondary text-on-secondary border border-outline rounded-sm cursor-pointer';
+      }
+    }
+    function showChatBubble(sender, text) {
+      var wrap = document.getElementById('m-chat-bubbles');
+      if (!wrap) return;
+      while (wrap.children.length >= 2) {
+        wrap.removeChild(wrap.firstChild);
+      }
+      var pill = document.createElement('div');
+      pill.className = 'pointer-events-none bg-ink text-on-ink border-2 border-outline rounded-full px-md py-xs hard-shadow-sm font-label text-label-sm max-w-[85%] flex items-center gap-xs transition-opacity duration-300 opacity-100';
+      var dot = document.createElement('span');
+      dot.className = 'w-2 h-2 rounded-full bg-secondary shrink-0';
+      var msg = document.createElement('span');
+      msg.className = 'truncate';
+      var who = document.createElement('span');
+      who.className = 'text-secondary mr-1';
+      who.textContent = sender + '：';
+      msg.appendChild(who);
+      msg.appendChild(document.createTextNode(text));
+      pill.appendChild(dot);
+      pill.appendChild(msg);
+      wrap.appendChild(pill);
+      setTimeout(function() { pill.classList.remove('opacity-100'); pill.classList.add('opacity-0'); }, 2800);
+      setTimeout(function() { if (pill.parentNode) pill.parentNode.removeChild(pill); }, 3150);
+    }
+    function sendGfChat(e, inputId, listId, countId) {
+      e.preventDefault();
+      var inp = document.getElementById(inputId);
+      var txt = (inp.value || '').trim();
+      if (!txt) return;
+      var list = document.getElementById(listId);
+      var row = document.createElement('div');
+      row.className = 'text-label-sm font-body text-on-surface bg-surface px-xs py-0.5 rounded-sm border border-outline-subtle';
+      var who = document.createElement('span');
+      who.className = 'font-label';
+      who.textContent = '你：';
+      row.appendChild(who);
+      row.appendChild(document.createTextNode(txt));
+      list.appendChild(row);
+      list.scrollTop = list.scrollHeight;
+      inp.value = '';
+      var cnt = document.getElementById(countId);
+      if (cnt) cnt.textContent = String(list.children.length);
+      var modal = document.getElementById('m-mines-chat-body');
+      if (modal) modal.hidden = true;
+      showChatBubble('你', txt);
+    }
+  </script>
+  <div id="m-chat-bubbles" aria-live="polite" class="pointer-events-none fixed inset-x-0 top-12 z-50 flex flex-col items-center gap-xs px-sm"></div>
+
+
+</body></html>

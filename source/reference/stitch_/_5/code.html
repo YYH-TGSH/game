@@ -1,0 +1,670 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>三磚益智 — 多人連線等待室（桌面版）</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFCC00',
+        'on-primary': '#1E293B',
+        'secondary': '#4ADE80',
+        'on-secondary': '#1E293B',
+        'tertiary': '#60A5FA',
+        'on-tertiary': '#1E293B',
+        'mines': '#FB923C',
+        'on-mines': '#1E293B',
+        'surface': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'surface-card': '#FFFAF0',
+        'on-surface-card': '#1E293B',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#1E293B',
+        'surface-muted': '#E2E8F0',
+        'on-surface-muted': '#475569',
+        'ink': '#1E293B',
+        'on-ink': '#FFFFFF',
+        'outline': '#1E293B',
+        'outline-subtle': '#CBD5E1',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Boogaloo"', 'sans-serif'],
+        'headline': ['"Boogaloo"', 'sans-serif'],
+        'title': ['"Truculenta"', 'sans-serif'],
+        'body': ['"Truculenta"', 'sans-serif'],
+        'label': ['"Truculenta"', 'sans-serif'],
+        'mono': ['"Courier Prime"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '800' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Boogaloo:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Truculenta:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    .dot-canvas {
+      background-color: #F1F5F9;
+      background-image: radial-gradient(#CBD5E1 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    .hard-shadow-lg { box-shadow: 8px 8px 0 #1E293B; }
+    .hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+    .hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }
+    .hard-interactive {
+      transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    .hard-interactive:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 #1E293B;
+    }
+    .hard-interactive:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 #1E293B;
+    }
+  </style>
+</head>
+<body class="dot-canvas min-h-[1024px] text-on-surface font-body flex flex-col justify-between p-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <main class="flex-1 flex items-center justify-center w-full">
+    <!-- COMPONENT: card-elevated -->
+    <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="多人連線等待室" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl p-md w-full max-w-5xl flex flex-col gap-sm">
+      <!-- Header: Title + Mode Tabs + Room Code & Invite -->
+      <header class="flex flex-col md:flex-row items-start md:items-center justify-between gap-sm pb-sm border-b-2 border-outline-subtle">
+        <div class="flex items-center gap-md flex-wrap">
+          <div class="flex items-center gap-sm">
+            <span class="w-10 h-10 rounded-md bg-ink text-on-ink border-2 border-outline flex items-center justify-center shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </span>
+            <h1 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface-card">多人連線等待室</h1>
+          </div>
+
+          <!-- Match Format Switcher -->
+          <div class="inline-flex items-center p-xs bg-surface-muted border-2 border-outline rounded-md gap-xs">
+            <button type="button" id="fmt-single" onclick="setMatchFormat(&#39;single&#39;)" class="px-md py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">單局對戰</span>
+            </button>
+            <button type="button" id="fmt-tourney" onclick="setMatchFormat(&#39;tourney&#39;)" class="px-md py-xs bg-surface-muted text-on-surface-muted rounded-sm font-label text-label-sm cursor-pointer">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">錦標賽</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Room Code + Copy Invite + Leave -->
+        <div class="flex items-center gap-sm flex-wrap">
+          <div class="hard-shadow-sm inline-flex items-center gap-sm px-md py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">房號</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface-elevated tracking-widest tabular-nums">4829</span>
+          </div>
+
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="hard-interactive hard-shadow-sm inline-flex items-center gap-xs px-md py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">複製邀請</span>
+          </button>
+
+          <button type="button" class="hard-interactive hard-shadow-sm inline-flex items-center px-md py-xs bg-surface-elevated text-on-surface-muted border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">離開</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 2-Column Body: Single Match Setup & Room Controls (Left) + Roster & Media Dock (Right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-stretch">
+        <!-- Left: Single Match Game Selector & Room Controls -->
+        <div class="lg:col-span-7 flex flex-col gap-md">
+          <!-- Single Match Game Selector (Active by default) -->
+          <div id="single-panel" class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-md">
+            <div class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">選擇本局遊戲</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-primary text-on-primary border-2 border-outline rounded-sm">單局對戰</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-sm">
+              <button type="button" id="game-btn-sudoku" onclick="selectSingleGame(&#39;sudoku&#39;)" class="hard-shadow-sm p-sm bg-primary text-on-primary border-4 border-outline rounded-md flex flex-col items-center gap-xs cursor-pointer">
+                <span class="font-title text-title-md">數獨</span>
+                <span class="font-label text-label-sm">Sudoku</span>
+              </button>
+              <button type="button" id="game-btn-hashi" onclick="selectSingleGame(&#39;hashi&#39;)" class="hard-interactive p-sm bg-surface text-on-surface border-2 border-outline rounded-md flex flex-col items-center gap-xs cursor-pointer">
+                <span class="font-title text-title-md">數橋</span>
+                <span class="font-label text-label-sm text-on-surface-muted">Hashi</span>
+              </button>
+              <button type="button" id="game-btn-mines" onclick="selectSingleGame(&#39;mines&#39;)" class="hard-interactive p-sm bg-surface text-on-surface border-2 border-outline rounded-md flex flex-col items-center gap-xs cursor-pointer">
+                <span class="font-title text-title-md">踩地雷</span>
+                <span class="font-label text-label-sm text-on-surface-muted">Mines</span>
+              </button>
+              <button type="button" id="game-btn-akari" onclick="selectSingleGame(&#39;akari&#39;)" class="hard-interactive p-sm bg-surface text-on-surface border-2 border-outline rounded-md flex flex-col items-center gap-xs cursor-pointer">
+                <span class="font-title text-title-md">美術燈</span>
+                <span class="font-label text-label-sm text-on-surface-muted">Akari</span>
+              </button>
+            </div>
+
+            <!-- Selected Game Size / Spec Bar -->
+            <div class="flex items-center justify-between gap-sm p-sm bg-surface border-2 border-outline rounded-md flex-wrap">
+              <span id="single-spec-label" class="font-label text-label-sm text-on-surface">數獨棋盤規格</span>
+              <div id="single-spec-options" class="inline-flex items-center gap-xs">
+                <button type="button" class="px-sm py-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-mono text-label-sm cursor-pointer">4×4</button>
+                <button type="button" class="px-sm py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm cursor-pointer">9×9</button>
+                <button type="button" class="px-sm py-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-mono text-label-sm cursor-pointer">16×16</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tournament Redirect Summary (Shown only when 錦標賽 tab selected) -->
+          <div id="tourney-panel" hidden class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">多局錦標賽模式</h2>
+              <span class="font-label text-label-sm px-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-sm">獨立設定頁</span>
+            </div>
+            <p class="font-body text-body-md text-on-surface-muted">錦標賽局數、循環／隨機／自訂順序與每局獨立難度（如踩地雷棋盤大小與地雷數）已獨立至專屬「錦標賽設定」畫面。</p>
+            <div>
+              <button type="button" class="hard-interactive hard-shadow-sm px-md py-sm bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">前往錦標賽設定 →</button>
+            </div>
+          </div>
+
+          <!-- Room & Game Controls Card -->
+          <div class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-sm">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">房間與遊戲控制項</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">房主可自訂規則</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+              <!-- Play Mode: VS vs Co-op -->
+              <div class="flex items-center justify-between gap-sm p-sm bg-surface border-2 border-outline rounded-md">
+                <span class="font-label text-label-sm text-on-surface">遊玩模式</span>
+                <div class="inline-flex gap-xs">
+                  <button type="button" id="mode-vs" onclick="setPlayMode(&#39;vs&#39;)" class="px-sm py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">多人對戰</button>
+                  <button type="button" id="mode-coop" onclick="setPlayMode(&#39;coop&#39;)" class="px-sm py-xs bg-surface-muted text-on-surface-muted border border-outline rounded-sm font-label text-label-sm cursor-pointer">多人合作</button>
+                </div>
+              </div>
+
+              <!-- Difficulty -->
+              <div class="flex items-center justify-between gap-sm p-sm bg-surface border-2 border-outline rounded-md">
+                <span class="font-label text-label-sm text-on-surface">題目難度</span>
+                <div class="inline-flex gap-xs">
+                  <button type="button" class="px-sm py-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-label text-label-sm cursor-pointer">簡單</button>
+                  <button type="button" class="px-sm py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">中等</button>
+                  <button type="button" class="px-sm py-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-label text-label-sm cursor-pointer">困難</button>
+                </div>
+              </div>
+
+              <!-- Items Toggle -->
+              <div class="flex items-center justify-between gap-sm p-sm bg-surface border-2 border-outline rounded-md">
+                <span class="font-label text-label-sm text-on-surface">大亂鬥道具</span>
+                <button type="button" id="toggle-items" onclick="toggleRule(&#39;items&#39;)" class="px-md py-xs bg-secondary text-on-secondary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">開啟</button>
+              </div>
+
+              <!-- Hint Toggle -->
+              <div class="flex items-center justify-between gap-sm p-sm bg-surface border-2 border-outline rounded-md">
+                <span class="font-label text-label-sm text-on-surface">提示功能</span>
+                <button type="button" id="toggle-hint" onclick="toggleRule(&#39;hint&#39;)" class="px-md py-xs bg-surface-muted text-on-surface-muted border-2 border-outline-subtle rounded-sm font-label text-label-sm cursor-pointer">關閉（反灰）</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: QR Invite Card + Player Roster + Media Dock -->
+        <div class="lg:col-span-5 flex flex-col gap-sm">
+          <!-- Invite Friends QR & URL Card -->
+          <div class="bg-surface-elevated border-4 border-outline rounded-lg p-sm hard-shadow-md flex items-center gap-sm">
+            <div class="w-16 h-16 p-xs bg-surface-elevated border-2 border-outline-subtle rounded-md shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 21 21" class="w-full h-full" aria-label="房間 QR Code">
+                <rect width="21" height="21" fill="#FFFFFF"></rect>
+                <!-- Top-Left Finder -->
+                <rect x="0" y="0" width="7" height="7" fill="#1E293B"></rect>
+                <rect x="1" y="1" width="5" height="5" fill="#FFFFFF"></rect>
+                <rect x="2" y="2" width="3" height="3" fill="#1E293B"></rect>
+                <!-- Top-Right Finder -->
+                <rect x="14" y="0" width="7" height="7" fill="#1E293B"></rect>
+                <rect x="15" y="1" width="5" height="5" fill="#FFFFFF"></rect>
+                <rect x="16" y="2" width="3" height="3" fill="#1E293B"></rect>
+                <!-- Bottom-Left Finder -->
+                <rect x="0" y="14" width="7" height="7" fill="#1E293B"></rect>
+                <rect x="1" y="15" width="5" height="5" fill="#FFFFFF"></rect>
+                <rect x="2" y="16" width="3" height="3" fill="#1E293B"></rect>
+                <!-- Data Modules -->
+                <path fill="#1E293B" d="M8 1h2v1H8zm3 0h1v2h-1zm-2 2h1v2H9zm3 1h1v2h-1zM8 6h2v1H8zm3 1h2v1h-2zM1 8h2v1H1zm4 0h3v1H5zm4 0h2v2H9zm3 0h2v1h-2zm4 0h2v2h-2zm3 0h2v1h-2zM0 10h2v1H0zm3 0h3v2H3zm4 0h1v2H7zm3 0h2v1h-2zm3 0h2v2h-2zm4 0h2v1h-2zM1 12h2v1H1zm4 0h2v1H5zm3 1h2v2H8zm4-1h2v1h-2zm3 1h3v1h-3zm4 0h2v2h-2zM8 15h2v1H8zm3 0h2v2h-2zm4 0h2v1h-2zm3 1h2v2h-2zM9 17h1v2H9zm3 1h2v2h-2zm3 0h2v1h-2zm3 1h2v2h-2z"></path>
+              </svg>
+            </div>
+
+            <div class="flex-1 min-w-0 flex flex-col gap-xs">
+              <div class="flex items-center gap-xs">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                </svg>
+                <span class="font-title text-title-md text-on-surface-elevated">邀請朋友進房</span>
+              </div>
+              <p class="font-label text-label-sm text-on-surface-muted">朋友掃 QR 或點連結，房號自動帶好。</p>
+              <div class="flex items-center gap-xs">
+                <input type="text" readonly value="https://yyh-tgsh.github.io/puzzle/?room=4829" aria-label="房間邀請網址" class="flex-1 min-w-0 px-sm py-xs bg-surface border-2 border-outline-subtle rounded-md font-mono text-label-sm text-on-surface">
+                <button type="button" onclick="this.textContent=&#39;已複製 ✓&#39;" class="hard-interactive hard-shadow-sm inline-flex items-center gap-xs px-sm py-xs bg-tertiary text-on-tertiary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer shrink-0">複製</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-surface-elevated border-4 border-outline rounded-lg p-sm hard-shadow-md flex flex-col justify-between gap-sm flex-1">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">玩家名單</h2>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">3 人在線</span>
+              </div>
+
+              <!-- Player 1 (Host / Me) -->
+              <div class="flex items-center justify-between gap-sm px-sm py-xs bg-surface border-2 border-outline rounded-md">
+                <div class="flex items-center gap-sm">
+                  <span class="relative inline-flex">
+                    <span class="w-4 h-4 rounded-full bg-tertiary border-2 border-outline inline-block"></span>
+                    <span class="w-2 h-2 rounded-full bg-secondary border border-outline absolute -bottom-0.5 -right-0.5"></span>
+                  </span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">阿哲（你）· 房主</span>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-success text-on-success border-2 border-outline rounded-sm">已準備 ✓</span>
+              </div>
+
+              <!-- Player 2 -->
+              <div class="flex items-center justify-between gap-sm px-sm py-xs bg-surface border-2 border-outline rounded-md">
+                <div class="flex items-center gap-sm">
+                  <span class="relative inline-flex">
+                    <span class="w-4 h-4 rounded-full bg-secondary border-2 border-outline inline-block"></span>
+                    <span class="w-2 h-2 rounded-full bg-secondary border border-outline absolute -bottom-0.5 -right-0.5"></span>
+                  </span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">小美</span>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-success text-on-success border-2 border-outline rounded-sm">已準備 ✓</span>
+              </div>
+
+              <!-- Player 3 -->
+              <div class="flex items-center justify-between gap-sm px-sm py-xs bg-surface border-2 border-outline rounded-md">
+                <div class="flex items-center gap-sm">
+                  <span class="relative inline-flex">
+                    <span class="w-4 h-4 rounded-full bg-mines border-2 border-outline inline-block"></span>
+                    <span class="w-2 h-2 rounded-full bg-secondary border border-outline absolute -bottom-0.5 -right-0.5"></span>
+                  </span>
+                  <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">大雄</span>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-surface-muted text-on-surface-muted border-2 border-outline rounded-sm">準備中</span>
+              </div>
+
+              <!-- Mode Rule Note -->
+              <div class="p-xs bg-surface border-2 border-outline-subtle rounded-md">
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">
+                  規則提示：單人／合作預設開「提示」關「道具」；對戰預設開「道具」關「提示」。
+                </p>
+              </div>
+            </div>
+
+            <!-- Media & Chat Dock + Collapsible Panel -->
+            <div class="pt-xs border-t-2 border-outline-subtle flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">語音與聊天</span>
+                  <span class="px-xs py-0.5 bg-secondary text-on-secondary border border-outline rounded-sm font-label text-label-sm">通話中</span>
+                </div>
+                <div class="inline-flex items-center gap-xs bg-ink p-xs rounded-md border-2 border-outline">
+                  <button type="button" id="btn-chat-toggle" onclick="toggleChatPanel()" aria-label="聊天室" class="relative inline-flex items-center gap-xs px-sm py-xs bg-primary text-on-primary rounded-sm font-label text-label-sm cursor-pointer">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <span id="chat-badge-count" data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">3</span>
+                  </button>
+                  <button type="button" id="btn-media-cam" onclick="toggleMedia(&#39;cam&#39;)" aria-label="切換視訊" class="inline-flex items-center justify-center p-xs text-on-ink rounded-sm cursor-pointer">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                      <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                    </svg>
+                  </button>
+                  <button type="button" id="btn-media-mic" onclick="toggleMedia(&#39;mic&#39;)" aria-label="切換麥克風" class="inline-flex items-center justify-center p-xs bg-secondary text-on-secondary rounded-sm cursor-pointer">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    </svg>
+                  </button>
+                  <button type="button" id="btn-media-spk" onclick="toggleMedia(&#39;spk&#39;)" aria-label="切換喇叭" class="inline-flex items-center justify-center p-xs bg-secondary text-on-secondary rounded-sm cursor-pointer">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Voice / Video Participants (Always Visible) -->
+              <div class="grid grid-cols-3 gap-xs">
+                <div class="flex items-center justify-between gap-xs px-xs py-1 bg-surface border-2 border-secondary rounded-sm">
+                  <div class="flex items-center gap-xs min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-tertiary border border-outline shrink-0"></span>
+                    <span class="font-label text-label-sm text-on-surface truncate">阿哲</span>
+                  </div>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="麥克風開啟" class="shrink-0">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  </svg>
+                </div>
+                <div class="flex items-center justify-between gap-xs px-xs py-1 bg-surface border border-outline rounded-sm">
+                  <div class="flex items-center gap-xs min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-secondary border border-outline shrink-0"></span>
+                    <span class="font-label text-label-sm text-on-surface truncate">小美</span>
+                  </div>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="麥克風開啟" class="shrink-0">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  </svg>
+                </div>
+                <div class="flex items-center justify-between gap-xs px-xs py-1 bg-surface-muted border border-outline-subtle rounded-sm">
+                  <div class="flex items-center gap-xs min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full bg-mines border border-outline shrink-0"></span>
+                    <span class="font-label text-label-sm text-on-surface-muted truncate">大雄</span>
+                  </div>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-label="已靜音" class="shrink-0">
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                    <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
+                    <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Collapsible Chat Panel (Hidden by default to keep 1280x800 viewport clean) -->
+              <div id="chat-voice-panel" hidden class="bg-surface border-2 border-outline rounded-md p-sm flex flex-col gap-xs">
+                <div id="chat-messages" class="flex flex-col gap-xs max-h-24 overflow-y-auto">
+                  <div class="flex items-baseline justify-between gap-sm px-sm py-xs bg-surface-elevated border border-outline-subtle rounded-sm">
+                    <p class="font-label text-label-sm text-on-surface-elevated"><span class="text-on-surface font-extrabold">小美：</span>等大雄按下準備就開打嗎？</p>
+                    <span class="font-mono text-label-sm text-on-surface-muted shrink-0">14:32</span>
+                  </div>
+                  <div class="flex items-baseline justify-between gap-sm px-sm py-xs bg-surface-elevated border border-outline-subtle rounded-sm">
+                    <p class="font-label text-label-sm text-on-surface-elevated"><span class="text-on-surface font-extrabold">大雄：</span>等我一下，馬上按準備！</p>
+                    <span class="font-mono text-label-sm text-on-surface-muted shrink-0">14:33</span>
+                  </div>
+                  <div class="flex items-baseline justify-between gap-sm px-sm py-xs bg-tertiary/20 border border-outline rounded-sm">
+                    <p class="font-label text-label-sm text-on-surface"><span class="font-extrabold">阿哲（你）：</span>沒問題，這輪數橋排兩場！</p>
+                    <span class="font-mono text-label-sm text-on-surface-muted shrink-0">14:33</span>
+                  </div>
+                </div>
+
+                <form onsubmit="sendChat(event)" class="flex items-center gap-xs">
+                  <input id="chat-input" type="text" placeholder="輸入聊天訊息..." aria-label="輸入聊天訊息" class="flex-1 min-w-0 px-sm py-xs bg-surface-elevated border-2 border-outline rounded-sm font-label text-label-sm text-on-surface-elevated placeholder:text-on-surface-muted">
+                  <button type="submit" class="hard-interactive hard-shadow-sm px-md py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer shrink-0">送出</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Action Bar -->
+      <footer class="flex items-center justify-between gap-md pt-sm border-t-2 border-outline-subtle flex-wrap">
+        <div class="flex items-center gap-sm">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="hard-interactive hard-shadow-sm inline-flex items-center gap-xs px-md py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">切換觀戰</span>
+          </button>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">尚有 1 位玩家未準備</span>
+        </div>
+
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="hard-interactive hard-shadow-md inline-flex items-center gap-sm px-xl py-sm bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">開始對戰</span>
+        </button>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    var rules = { items: true, hint: false };
+    var gameConfigs = {
+      sudoku: { bg: 'bg-primary text-on-primary', label: '數獨棋盤規格', opts: ['4×4', '9×9', '16×16'] },
+      hashi: { bg: 'bg-secondary text-on-secondary', label: '數橋島嶼規模', opts: ['7×7', '9×9', '11×11'] },
+      mines: { bg: 'bg-mines text-on-mines', label: '踩地雷棋盤規格', opts: ['9×9 (10雷)', '16×16 (40雷)', '30×16 (99雷)'] },
+      akari: { bg: 'bg-tertiary text-on-tertiary', label: '美術燈房間規模', opts: ['7×7', '10×10', '14×14'] }
+    };
+
+    function selectSingleGame(key) {
+      Object.keys(gameConfigs).forEach(function(k) {
+        var btn = document.getElementById('game-btn-' + k);
+        if (!btn) return;
+        btn.className = k === key
+          ? 'hard-shadow-sm p-sm ' + gameConfigs[k].bg + ' border-4 border-outline rounded-md flex flex-col items-center gap-xs cursor-pointer'
+          : 'hard-interactive p-sm bg-surface text-on-surface border-2 border-outline rounded-md flex flex-col items-center gap-xs cursor-pointer';
+      });
+      var cfg = gameConfigs[key];
+      document.getElementById('single-spec-label').textContent = cfg.label;
+      var wrap = document.getElementById('single-spec-options');
+      wrap.innerHTML = '';
+      cfg.opts.forEach(function(opt, idx) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = opt;
+        b.className = idx === 1
+          ? 'px-sm py-xs ' + cfg.bg + ' border-2 border-outline rounded-sm font-mono text-label-sm cursor-pointer'
+          : 'px-sm py-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-mono text-label-sm cursor-pointer';
+        wrap.appendChild(b);
+      });
+    }
+
+    function setMatchFormat(fmt) {
+      var isT = fmt === 'tourney';
+      document.getElementById('tourney-panel').hidden = !isT;
+      document.getElementById('single-panel').hidden = isT;
+      document.getElementById('fmt-tourney').className = isT ? 'px-md py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer' : 'px-md py-xs bg-surface-muted text-on-surface-muted rounded-sm font-label text-label-sm cursor-pointer';
+      document.getElementById('fmt-single').className = !isT ? 'px-md py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer' : 'px-md py-xs bg-surface-muted text-on-surface-muted rounded-sm font-label text-label-sm cursor-pointer';
+    }
+
+    function setSchedMode(mode) {
+      ['cycle', 'random', 'custom'].forEach(function(m) {
+        document.getElementById('sched-body-' + m).hidden = m !== mode;
+        document.getElementById('sched-tab-' + m).className = m === mode
+          ? 'py-xs px-sm bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer'
+          : 'py-xs px-sm bg-surface-muted text-on-surface-muted rounded-sm font-label text-label-sm cursor-pointer';
+      });
+    }
+
+    function setTotalRounds(n) {
+      document.getElementById('round-count-badge').textContent = '共 ' + n + ' 戰';
+    }
+
+    function renderQueue() {
+      var el = document.getElementById('custom-queue-list');
+      el.innerHTML = '';
+      queue.forEach(function(item, idx) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'inline-flex items-center gap-xs px-sm py-xs ' + item.cls + ' border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer';
+        b.textContent = (idx + 1) + '. ' + item.name + ' ×';
+        b.onclick = function() { removeQueueIdx(idx); };
+        el.appendChild(b);
+      });
+      setTotalRounds(queue.length);
+    }
+
+    function addQueueItem(name, cls) {
+      if (queue.length >= 20) return;
+      queue.push({ name: name, cls: cls });
+      renderQueue();
+    }
+
+    function removeQueueIdx(idx) {
+      queue.splice(idx, 1);
+      renderQueue();
+    }
+
+    function clearQueue() {
+      queue = [];
+      renderQueue();
+    }
+
+    function setPlayMode(mode) {
+      var isVs = mode === 'vs';
+      document.getElementById('mode-vs').className = isVs ? 'px-sm py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer' : 'px-sm py-xs bg-surface-muted text-on-surface-muted border border-outline rounded-sm font-label text-label-sm cursor-pointer';
+      document.getElementById('mode-coop').className = !isVs ? 'px-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer' : 'px-sm py-xs bg-surface-muted text-on-surface-muted border border-outline rounded-sm font-label text-label-sm cursor-pointer';
+      rules.items = isVs;
+      rules.hint = !isVs;
+      syncRuleButtons();
+    }
+
+    function toggleRule(key) {
+      rules[key] = !rules[key];
+      syncRuleButtons();
+    }
+
+    function syncRuleButtons() {
+      var itBtn = document.getElementById('toggle-items');
+      itBtn.textContent = rules.items ? '開啟' : '關閉（反灰）';
+      itBtn.className = rules.items ? 'px-md py-xs bg-secondary text-on-secondary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer' : 'px-md py-xs bg-surface-muted text-on-surface-muted border-2 border-outline-subtle rounded-sm font-label text-label-sm cursor-pointer';
+
+      var hiBtn = document.getElementById('toggle-hint');
+      hiBtn.textContent = rules.hint ? '開啟' : '關閉（反灰）';
+      hiBtn.className = rules.hint ? 'px-md py-xs bg-secondary text-on-secondary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer' : 'px-md py-xs bg-surface-muted text-on-surface-muted border-2 border-outline-subtle rounded-sm font-label text-label-sm cursor-pointer';
+    }
+
+    var mediaState = { cam: false, mic: true, spk: true };
+    function toggleChatPanel() {
+      var panel = document.getElementById('chat-voice-panel');
+      panel.hidden = !panel.hidden;
+    }
+    function toggleMedia(kind) {
+      mediaState[kind] = !mediaState[kind];
+      var btn = document.getElementById('btn-media-' + kind);
+      var svg = btn.querySelector('svg');
+      if (mediaState[kind]) {
+        btn.className = 'inline-flex items-center justify-center p-xs bg-secondary text-on-secondary rounded-sm cursor-pointer';
+        if (svg) svg.setAttribute('stroke', '#1E293B');
+      } else {
+        btn.className = 'inline-flex items-center justify-center p-xs text-on-ink rounded-sm cursor-pointer';
+        if (svg) svg.setAttribute('stroke', '#FFFFFF');
+      }
+    }
+    function sendChat(e) {
+      e.preventDefault();
+      var input = document.getElementById('chat-input');
+      var text = input.value.trim();
+      if (!text) return;
+      var list = document.getElementById('chat-messages');
+      var row = document.createElement('div');
+      row.className = 'flex items-baseline justify-between gap-sm px-sm py-xs bg-tertiary/20 border border-outline rounded-sm';
+      var p = document.createElement('p');
+      p.className = 'font-label text-label-sm text-on-surface';
+      var s = document.createElement('span');
+      s.className = 'font-extrabold';
+      s.textContent = '阿哲（你）：';
+      p.appendChild(s);
+      p.appendChild(document.createTextNode(text));
+      var t = document.createElement('span');
+      t.className = 'font-mono text-label-sm text-on-surface-muted shrink-0';
+      t.textContent = '剛剛';
+      row.appendChild(p);
+      row.appendChild(t);
+      list.appendChild(row);
+      input.value = '';
+      document.getElementById('chat-badge-count').textContent = String(list.children.length);
+    }
+
+    function openReconnectModal(mode) {
+      var modal = document.getElementById('reconnect-modal');
+      var reconnecting = mode === 'reconnect';
+      document.getElementById('state-reconnecting').hidden = !reconnecting;
+      document.getElementById('state-host-transfer').hidden = reconnecting;
+      modal.hidden = false;
+    }
+  </script>
+
+  <!-- Disconnect / Reconnect & Host Transfer Modal -->
+  <div id="reconnect-modal" hidden class="fixed inset-0 z-50 bg-ink/70 flex items-center justify-center p-md">
+    <div role="dialog" aria-modal="true" aria-label="連線狀態與房主移交通知" class="hard-shadow-lg bg-surface-card border-4 border-outline rounded-xl p-lg w-full max-w-md flex flex-col gap-md">
+      <!-- State 1: Reconnecting -->
+      <div id="state-reconnecting" class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-xs">
+            <span class="w-3 h-3 rounded-full bg-mines border-2 border-outline inline-block"></span>
+            <h3 class="font-title text-title-md text-on-surface-card">連線暫時中斷</h3>
+          </div>
+          <span class="px-sm py-xs bg-mines text-on-mines border-2 border-outline rounded-sm font-mono text-label-sm tabular-nums">第 2 / 3 次重連</span>
+        </div>
+        <p class="font-body text-body-md text-on-surface-muted">偵測到網路波動，正在為你重新連回房間 <span class="font-mono font-bold text-on-surface">#4829</span>，題目進度已自動保留。</p>
+        <div class="w-full h-3 bg-surface-muted border-2 border-outline rounded-full overflow-hidden">
+          <div class="h-full bg-primary" style="width: 66%"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-sm">
+          <button type="button" onclick="openReconnectModal(&#39;host&#39;)" class="hard-interactive hard-shadow-sm py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">查看房主移交狀態</button>
+          <button type="button" onclick="document.getElementById(&#39;reconnect-modal&#39;).hidden=true" class="hard-interactive hard-shadow-sm py-sm bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">立即重連</button>
+        </div>
+      </div>
+
+      <!-- State 2: Host Auto-Transfer -->
+      <div id="state-host-transfer" hidden class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-xs">
+            <span class="w-3 h-3 rounded-full bg-secondary border-2 border-outline inline-block"></span>
+            <h3 class="font-title text-title-md text-on-surface-card">房主已自動移交</h3>
+          </div>
+          <span class="px-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-sm font-label text-label-sm">系統通知</span>
+        </div>
+        <p class="font-body text-body-md text-on-surface-muted">原房主「阿哲」離線超過 15 秒，系統已自動將房主與規則設定權限移交給「小美」。</p>
+        <button type="button" onclick="document.getElementById(&#39;reconnect-modal&#39;).hidden=true" class="hard-interactive hard-shadow-sm w-full py-sm bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>

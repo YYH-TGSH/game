@@ -1,0 +1,175 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>三磚益智 — 錦標賽設定（手機版）</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFCC00',
+        'on-primary': '#1E293B',
+        'secondary': '#4ADE80',
+        'on-secondary': '#1E293B',
+        'tertiary': '#60A5FA',
+        'on-tertiary': '#1E293B',
+        'mines': '#FB923C',
+        'on-mines': '#1E293B',
+        'surface': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'surface-card': '#FFFAF0',
+        'on-surface-card': '#1E293B',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#1E293B',
+        'surface-muted': '#E2E8F0',
+        'on-surface-muted': '#475569',
+        'ink': '#1E293B',
+        'on-ink': '#FFFFFF',
+        'outline': '#1E293B',
+        'outline-subtle': '#CBD5E1',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Boogaloo"', 'sans-serif'],
+        'headline': ['"Boogaloo"', 'sans-serif'],
+        'title': ['"Truculenta"', 'sans-serif'],
+        'body': ['"Truculenta"', 'sans-serif'],
+        'label': ['"Truculenta"', 'sans-serif'],
+        'mono': ['"Courier Prime"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '800' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Boogaloo:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Truculenta:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    .dot-canvas {
+      background-color: #F1F5F9;
+      background-image: radial-gradient(#CBD5E1 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    .hard-shadow-lg { box-shadow: 6px 6px 0 #1E293B; }
+    .hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+    .hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }
+  </style>
+</head>
+<body class="dot-canvas min-h-[884px] text-on-surface font-body flex flex-col justify-between p-sm" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <main class="flex-1 flex items-center justify-center w-full">
+    <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="錦標賽設定頁面" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl w-full max-w-md flex flex-col overflow-hidden">
+      <header class="bg-primary text-on-primary border-b-4 border-outline p-md flex items-center justify-between">
+        <div class="flex items-center gap-xs">
+          <button type="button" aria-label="返回等待室" class="hard-shadow-sm p-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6"></path>
+            </svg>
+          </button>
+          <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-primary">錦標賽設定</h1>
+        </div>
+        <span class="px-sm py-xs bg-ink text-on-ink rounded-sm font-mono text-label-sm tabular-nums">共 5 站</span>
+      </header>
+
+      <div class="p-md flex flex-col gap-sm">
+        <!-- Schedule Stations with Individual Difficulty -->
+        <div class="bg-surface-elevated border-2 border-outline rounded-lg p-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface-elevated">各站排程（點擊調整該站難度）</span>
+          </div>
+
+          <div class="flex flex-col gap-xs font-label text-label-sm">
+            <div class="flex items-center justify-between px-sm py-xs bg-surface border border-outline rounded-sm">
+              <span>第 1 站 · 數獨</span>
+              <span class="font-mono">9×9 · 中等</span>
+            </div>
+            <div class="flex items-center justify-between px-sm py-xs bg-surface border border-outline rounded-sm">
+              <span>第 2 站 · 數橋</span>
+              <span class="font-mono">7×7 · 簡單</span>
+            </div>
+            <div class="flex items-center justify-between px-sm py-xs bg-mines/20 border-2 border-outline rounded-sm">
+              <span>第 3 站 · 踩地雷（編輯中）</span>
+              <span class="font-mono">16×16 · 40雷</span>
+            </div>
+            <div class="flex items-center justify-between px-sm py-xs bg-surface border border-outline rounded-sm">
+              <span>第 4 站 · 數獨</span>
+              <span class="font-mono">4×4 · 簡單</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-Station Detail Editor -->
+        <div class="bg-surface-elevated border-2 border-outline rounded-lg p-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface-elevated">第 3 站 · 踩地雷規格</span>
+            <span class="px-xs bg-mines text-on-mines border border-outline rounded-sm font-label text-label-sm">困難</span>
+          </div>
+          <div class="grid grid-cols-2 gap-xs font-label text-label-sm">
+            <div class="flex items-center justify-between px-sm py-xs bg-surface border border-outline rounded-sm">
+              <span>棋盤</span>
+              <span class="px-xs bg-ink text-on-ink rounded-sm font-mono">16×16</span>
+            </div>
+            <div class="flex items-center justify-between px-sm py-xs bg-surface border border-outline rounded-sm">
+              <span>地雷數</span>
+              <span class="px-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-mono">40 顆</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="hard-shadow-md py-sm bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-lg">儲存並套用設定 →</button>
+      </div>
+    </section>
+  </main>
+
+
+
+</body></html>

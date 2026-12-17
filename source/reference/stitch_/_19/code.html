@@ -1,0 +1,248 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>三磚益智 — 積分賽總結算（桌面版）</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFCC00',
+        'on-primary': '#1E293B',
+        'secondary': '#4ADE80',
+        'on-secondary': '#1E293B',
+        'tertiary': '#60A5FA',
+        'on-tertiary': '#1E293B',
+        'mines': '#FB923C',
+        'on-mines': '#1E293B',
+        'surface': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'surface-card': '#FFFAF0',
+        'on-surface-card': '#1E293B',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#1E293B',
+        'surface-muted': '#E2E8F0',
+        'on-surface-muted': '#475569',
+        'ink': '#1E293B',
+        'on-ink': '#FFFFFF',
+        'outline': '#1E293B',
+        'outline-subtle': '#CBD5E1',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Boogaloo"', 'sans-serif'],
+        'headline': ['"Boogaloo"', 'sans-serif'],
+        'title': ['"Truculenta"', 'sans-serif'],
+        'body': ['"Truculenta"', 'sans-serif'],
+        'label': ['"Truculenta"', 'sans-serif'],
+        'mono': ['"Courier Prime"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '800' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Boogaloo:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Truculenta:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    .dot-canvas {
+      background-color: #F1F5F9;
+      background-image: radial-gradient(#CBD5E1 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    .hard-shadow-lg { box-shadow: 8px 8px 0 #1E293B; }
+    .hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+    .hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }
+    .hard-interactive {
+      transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    .hard-interactive:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 #1E293B;
+    }
+    .hard-interactive:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 #1E293B;
+    }
+  </style>
+</head>
+<body class="dot-canvas min-h-[1024px] text-on-surface font-body flex flex-col justify-between p-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <main class="flex-1 flex items-center justify-center w-full">
+    <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="積分賽總結算畫面" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl w-full max-w-5xl flex flex-col overflow-hidden">
+      <!-- Header -->
+      <header class="bg-ink text-on-ink border-b-4 border-outline px-lg py-md flex items-center justify-between gap-md flex-wrap">
+        <div class="flex items-center gap-sm">
+          <span class="w-10 h-10 rounded-md bg-primary text-on-primary border-2 border-outline flex items-center justify-center">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+              <path d="M4 22h16"></path>
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+            </svg>
+          </span>
+          <div>
+            <h1 data-design-text-token="headline-md" class="font-title text-headline-md text-on-ink">積分賽總結算</h1>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-surface-muted">5 戰全數完成｜房號 4829</span>
+          </div>
+        </div>
+        <span class="px-md py-xs bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-lg">總冠軍：阿哲（你）</span>
+      </header>
+
+      <!-- Podium + Breakdown -->
+      <div class="p-lg flex flex-col gap-lg">
+        <!-- 3-Step Podium -->
+        <div class="grid grid-cols-3 gap-md items-end pt-sm">
+          <!-- #2 -->
+          <div class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col items-center gap-xs">
+            <span class="px-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-sm font-mono text-label-sm">#2 亞軍</span>
+            <span class="font-title text-headline-md text-on-surface-elevated">小美</span>
+            <span class="font-mono text-title-md text-on-surface tabular-nums">38 分</span>
+            <span class="font-label text-label-sm text-on-surface-muted">1 勝・平均 02:41</span>
+          </div>
+
+          <!-- #1 Champion -->
+          <div class="bg-primary text-on-primary border-4 border-outline rounded-lg p-lg hard-shadow-lg flex flex-col items-center gap-xs">
+            <span class="px-md py-xs bg-ink text-on-ink border-2 border-outline rounded-sm font-mono text-label-sm">#1 總冠軍</span>
+            <span class="font-title text-headline-lg text-on-primary">阿哲（你）</span>
+            <span class="font-mono text-headline-md text-on-primary tabular-nums">46 分</span>
+            <span class="font-label text-label-sm text-on-primary">3 勝・平均 02:14</span>
+          </div>
+
+          <!-- #3 -->
+          <div class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col items-center gap-xs">
+            <span class="px-sm py-xs bg-mines text-on-mines border-2 border-outline rounded-sm font-mono text-label-sm">#3 季軍</span>
+            <span class="font-title text-headline-md text-on-surface-elevated">大雄</span>
+            <span class="font-mono text-title-md text-on-surface tabular-nums">29 分</span>
+            <span class="font-label text-label-sm text-on-surface-muted">1 勝・平均 03:05</span>
+          </div>
+        </div>
+
+        <!-- Round-by-Round Matrix -->
+        <div class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b-2 border-outline font-label text-label-sm text-on-surface-muted">
+                <th class="py-xs px-sm">玩家</th>
+                <th class="py-xs px-sm">第1局 數獨</th>
+                <th class="py-xs px-sm">第2局 數橋</th>
+                <th class="py-xs px-sm">第3局 數橋</th>
+                <th class="py-xs px-sm">第4局 踩地雷</th>
+                <th class="py-xs px-sm">第5局 數獨</th>
+                <th class="py-xs px-sm text-right">總積分</th>
+              </tr>
+            </thead>
+            <tbody class="font-mono text-label-lg tabular-nums">
+              <tr class="border-b border-outline-subtle bg-primary/20">
+                <td class="py-sm px-sm font-label text-on-surface">阿哲（你）</td>
+                <td class="py-sm px-sm">+10</td>
+                <td class="py-sm px-sm">+7</td>
+                <td class="py-sm px-sm">+10</td>
+                <td class="py-sm px-sm">+10</td>
+                <td class="py-sm px-sm">+9</td>
+                <td class="py-sm px-sm text-right font-bold">46 分</td>
+              </tr>
+              <tr class="border-b border-outline-subtle">
+                <td class="py-sm px-sm font-label text-on-surface">小美</td>
+                <td class="py-sm px-sm">+7</td>
+                <td class="py-sm px-sm">+10</td>
+                <td class="py-sm px-sm">+7</td>
+                <td class="py-sm px-sm">+7</td>
+                <td class="py-sm px-sm">+7</td>
+                <td class="py-sm px-sm text-right font-bold">38 分</td>
+              </tr>
+              <tr>
+                <td class="py-sm px-sm font-label text-on-surface">大雄</td>
+                <td class="py-sm px-sm">+5</td>
+                <td class="py-sm px-sm">+5</td>
+                <td class="py-sm px-sm">+5</td>
+                <td class="py-sm px-sm">+4</td>
+                <td class="py-sm px-sm">+10</td>
+                <td class="py-sm px-sm text-right font-bold">29 分</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Special Awards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-md">
+          <div class="p-sm bg-surface-elevated border-2 border-outline rounded-md flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-muted">最速神手</span>
+            <span class="font-label text-label-lg text-on-surface">阿哲 · 02:14</span>
+          </div>
+          <div class="p-sm bg-surface-elevated border-2 border-outline rounded-md flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-muted">干擾大師</span>
+            <span class="font-label text-label-lg text-on-surface">小美 · 命中 9 次</span>
+          </div>
+          <div class="p-sm bg-surface-elevated border-2 border-outline rounded-md flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-muted">零失誤王</span>
+            <span class="font-label text-label-lg text-on-surface">阿哲 · 4 局零失誤</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <footer class="px-lg py-md bg-surface-elevated border-t-4 border-outline flex items-center justify-between gap-md flex-wrap">
+        <button type="button" class="hard-interactive hard-shadow-sm px-md py-sm bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">回首頁大廳</button>
+        <div class="flex items-center gap-sm">
+          <button type="button" class="hard-interactive hard-shadow-sm px-md py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">返回等待室</button>
+          <button type="button" class="hard-interactive hard-shadow-md px-xl py-sm bg-primary text-on-primary border-4 border-outline rounded-md font-label text-label-lg cursor-pointer">再來一場積分賽</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+
+
+</body></html>

@@ -1,0 +1,529 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>三磚益智 — 多人連線設定（桌面版）</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFCC00',
+        'on-primary': '#1E293B',
+        'secondary': '#4ADE80',
+        'on-secondary': '#1E293B',
+        'tertiary': '#60A5FA',
+        'on-tertiary': '#1E293B',
+        'mines': '#FB923C',
+        'on-mines': '#1E293B',
+        'surface': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'surface-card': '#FFFAF0',
+        'on-surface-card': '#1E293B',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#1E293B',
+        'surface-muted': '#E2E8F0',
+        'on-surface-muted': '#475569',
+        'ink': '#1E293B',
+        'on-ink': '#FFFFFF',
+        'outline': '#1E293B',
+        'outline-subtle': '#CBD5E1',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Boogaloo"', 'sans-serif'],
+        'headline': ['"Boogaloo"', 'sans-serif'],
+        'title': ['"Truculenta"', 'sans-serif'],
+        'body': ['"Truculenta"', 'sans-serif'],
+        'label': ['"Truculenta"', 'sans-serif'],
+        'mono': ['"Courier Prime"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '800' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Boogaloo:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Truculenta:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    .dot-canvas {
+      background-color: #F1F5F9;
+      background-image: radial-gradient(#CBD5E1 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    .hard-shadow-lg { box-shadow: 8px 8px 0 #1E293B; }
+    .hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+    .hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }
+    .hard-interactive {
+      transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    .hard-interactive:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 #1E293B;
+    }
+    .hard-interactive:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 #1E293B;
+    }
+
+    /* Slot Machine Lever & Reel Window */
+    .slot-reel-window {
+      box-shadow: inset 0 10px 12px -8px rgba(30, 41, 59, 0.25), inset 0 -10px 12px -8px rgba(30, 41, 59, 0.25);
+    }
+    .slot-lever-arm {
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: bottom center;
+    }
+    .slot-lever-pulled .slot-lever-arm {
+      transform: scaleY(0.45) translateY(24px);
+    }
+    @keyframes reelSpin {
+      0%, 100% { transform: translateY(0); }
+      25% { transform: translateY(-6px); }
+      75% { transform: translateY(6px); }
+    }
+    .reel-spinning {
+      animation: reelSpin 110ms linear infinite;
+    }
+
+    /* Preserved Ferris Wheel (.fw-wrap) */
+    .fw-wrap { position: relative; width: 216px; height: 254px; margin: 0 auto; }
+    .fw-wheel { position: absolute; left: 16px; top: 16px; width: 184px; height: 184px; border-radius: 9999px; border: 4.5px solid #334155; box-shadow: inset 0 0 0 2px rgba(148,163,184,0.65), 2px 2px 0 rgba(30,41,59,0.35); background: transparent; }
+    .fw-stand { position: absolute; inset: 0; pointer-events: none; }
+    .fw-leg { position: absolute; left: 50%; top: 130px; width: 9px; height: 104px; margin-left: -4.5px; background: #FFFFFF; border: 3px solid #1E293B; border-radius: 6px; transform-origin: 50% 6px; }
+    .fw-leg.l { transform: rotate(23deg); }
+    .fw-leg.r { transform: rotate(-23deg); }
+    .fw-base { position: absolute; left: 50%; top: 234px; transform: translateX(-50%); width: 172px; height: 13px; background: #FFFFFF; border: 3px solid #1E293B; border-radius: 8px; box-shadow: 2px 2px 0 rgba(30,41,59,0.55); }
+    .fw-rotor { position: absolute; left: 0; top: 0; width: 216px; height: 216px; z-index: 1; will-change: transform; transition: transform 2.4s cubic-bezier(0.22, 1, 0.36, 1); }
+    .fw-ring { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); border-radius: 9999px; border: 3px solid rgba(100,116,139,0.55); pointer-events: none; }
+    .fw-ring.r1 { width: 112px; height: 112px; }
+    .fw-ring.r2 { width: 152px; height: 152px; border-width: 2.5px; }
+    .fw-hub { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; transform: translate(-50%,-50%); border-radius: 9999px; background: #FFCC00; border: 3px solid #1E293B; z-index: 3; }
+    .wseg { position: absolute; left: 50%; top: 50%; width: 0; height: 0; padding: 0; border: none; background: transparent; cursor: pointer; }
+    .cab-arm { position: absolute; left: -2px; top: -92px; width: 4px; height: 92px; background: #64748B; border-radius: 2px; }
+    .wseg::after { content: ''; position: absolute; left: -4px; top: -96px; width: 8px; height: 8px; border-radius: 9999px; background: #1E293B; }
+    .cab { position: absolute; left: -12px; top: -84px; width: 24px; height: 22px; border-radius: 8px 8px 10px 10px; border: 2.5px solid #1E293B; box-shadow: inset 0 -6px 0 rgba(0,0,0,0.12), 1px 2px 0 rgba(30,41,59,0.30); transform-origin: 50% -8px; transition: transform 2.4s cubic-bezier(0.22, 1, 0.36, 1); }
+    .cab::before { content: ''; position: absolute; left: 50%; top: -8px; transform: translateX(-50%); border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 8px solid #1E293B; }
+    .cab::after { content: ''; position: absolute; left: 50%; top: 4px; transform: translateX(-50%); width: 11px; height: 6px; border-radius: 4px; background: rgba(255,255,255,0.55); }
+    .fw-pointer { position: absolute; left: 50%; top: -8px; transform: translateX(-50%); z-index: 5; width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 16px solid #1E293B; }
+    .fw-pointer::after { content: ''; position: absolute; left: -7px; top: -15px; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 11px solid #FFCC00; }
+  </style>
+</head>
+<body class="dot-canvas min-h-[1024px] text-on-surface font-body flex flex-col justify-between p-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <main class="flex-1 flex items-center justify-center w-full">
+    <!-- COMPONENT: card-elevated -->
+    <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="多人連線設定" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl p-xl w-full max-w-5xl flex flex-col gap-lg">
+      <!-- Top Header: Back + Title + Create/Join Mode Switcher -->
+      <header class="flex flex-col md:flex-row items-start md:items-center justify-between gap-md pb-md border-b-2 border-outline-subtle">
+        <div class="flex items-center gap-sm flex-wrap">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="hard-interactive hard-shadow-sm inline-flex items-center gap-xs px-md py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6"></path>
+            </svg>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">回首頁</span>
+          </button>
+
+          <div class="flex items-center gap-sm pl-xs">
+            <span class="w-10 h-10 rounded-md bg-tertiary text-on-tertiary border-2 border-outline flex items-center justify-center shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </span>
+            <h1 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface-card">多人連線設定</h1>
+          </div>
+        </div>
+
+        <!-- Create / Join Switcher + Room Code -->
+        <div class="flex items-center gap-sm flex-wrap">
+          <div class="inline-flex items-center p-xs bg-surface-muted border-2 border-outline rounded-md gap-xs">
+            <button type="button" id="tab-create" onclick="setRoomMode(&#39;create&#39;)" class="px-md py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">建立新房間</span>
+            </button>
+            <button type="button" id="tab-join" onclick="setRoomMode(&#39;join&#39;)" class="px-md py-xs bg-surface-muted text-on-surface-muted rounded-sm font-label text-label-sm cursor-pointer">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">輸入房號加入</span>
+            </button>
+          </div>
+
+          <div id="join-code-wrap" hidden class="inline-flex items-center gap-xs bg-surface-elevated border-2 border-outline rounded-md px-sm py-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">房號</span>
+            <input id="setup-room-code" type="text" maxlength="4" value="4829" aria-label="4 位數房號" class="w-20 p-0 border-0 bg-transparent font-mono text-mono-md text-on-surface-elevated text-center tracking-widest focus:ring-0 tabular-nums">
+            <button type="button" onclick="document.getElementById(&#39;qr-scanner-modal&#39;).hidden=false" aria-label="鏡頭掃描 QR Code" class="inline-flex items-center gap-xs px-xs py-0.5 bg-tertiary text-on-tertiary border border-outline rounded-sm font-label text-label-sm cursor-pointer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                <rect x="8" y="8" width="8" height="8"></rect>
+              </svg>
+              <span>掃 QR</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- 2-Column Main Setup: Slot Machine Nickname (Left) + Ferris Wheel Color (Right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-lg items-stretch">
+
+        <!-- LEFT: Real Mechanical Slot Machine Nickname Picker -->
+        <div class="lg:col-span-7 bg-surface-elevated border-4 border-outline rounded-lg p-lg hard-shadow-md flex flex-col justify-between gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-sm">
+              <span class="w-8 h-8 rounded-md bg-primary border-2 border-outline flex items-center justify-center">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                </svg>
+              </span>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">玩家暱稱</h2>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-full">自訂輸入・拉霸抽選皆可</span>
+          </div>
+
+          <!-- Prominent Manual Nickname Input -->
+          <div class="flex items-center gap-sm bg-surface border-2 border-outline rounded-md px-md py-sm">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="shrink-0">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <input id="nickname-input" type="text" maxlength="12" value="呆萌台灣黑熊隊長" placeholder="自行輸入暱稱，或用下方拉霸抽選" aria-label="玩家暱稱" class="w-full p-0 border-0 bg-transparent font-title text-title-md text-on-surface focus:ring-0">
+            <button type="button" onclick="document.getElementById(&#39;nickname-input&#39;).value=&#39;&#39;; document.getElementById(&#39;nickname-input&#39;).focus(); document.getElementById(&#39;preview-name&#39;).textContent=&#39;神秘玩家&#39;;" aria-label="清除暱稱" class="px-sm py-xs bg-surface-elevated text-on-surface-muted border border-outline rounded-sm font-label text-label-sm cursor-pointer shrink-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">清除</span>
+            </button>
+          </div>
+
+          <!-- Mechanical Slot Machine Cabinet + Side Lever -->
+          <div class="flex items-center justify-center gap-md py-xs">
+            <!-- Cabinet -->
+            <div class="flex-1 bg-primary border-4 border-outline rounded-xl p-md hard-shadow-md flex flex-col gap-sm">
+              <!-- Marquee Bulb Header -->
+              <div class="flex items-center justify-between px-sm py-xs bg-ink text-on-ink border-2 border-outline rounded-md">
+                <div class="flex items-center gap-xs">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-secondary inline-block"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-mines inline-block"></span>
+                </div>
+                <span data-design-text-token="label-sm" class="font-mono text-label-sm tracking-widest">LUCKY NAME 777</span>
+                <div class="flex items-center gap-xs">
+                  <span class="w-2.5 h-2.5 rounded-full bg-tertiary inline-block"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span>
+                </div>
+              </div>
+
+              <!-- 3-Reel Drum Window -->
+              <div class="bg-ink border-4 border-outline rounded-lg p-sm relative">
+                <!-- Center Payline Arrow Markers -->
+                <div class="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-between px-xs z-10">
+                  <span class="w-3 h-3 bg-primary border-2 border-outline rotate-45 inline-block"></span>
+                  <span class="w-3 h-3 bg-primary border-2 border-outline rotate-45 inline-block"></span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-sm">
+                  <!-- Reel 1: Style Prefix -->
+                  <div class="slot-reel-window bg-surface-elevated border-2 border-outline rounded-md overflow-hidden flex flex-col items-center justify-between py-xs">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">閃電</span>
+                    <div id="reel-1" class="w-full py-xs bg-primary border-y-2 border-outline text-center">
+                      <span data-design-text-token="title-md" class="font-title text-title-md text-on-primary">呆萌</span>
+                    </div>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">極速</span>
+                  </div>
+
+                  <!-- Reel 2: Taiwan Animal -->
+                  <div class="slot-reel-window bg-surface-elevated border-2 border-outline rounded-md overflow-hidden flex flex-col items-center justify-between py-xs">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">水豚</span>
+                    <div id="reel-2" class="w-full py-xs bg-primary border-y-2 border-outline text-center">
+                      <span data-design-text-token="title-md" class="font-title text-title-md text-on-primary">台灣黑熊</span>
+                    </div>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">石虎</span>
+                  </div>
+
+                  <!-- Reel 3: Title Suffix -->
+                  <div class="slot-reel-window bg-surface-elevated border-2 border-outline rounded-md overflow-hidden flex flex-col items-center justify-between py-xs">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">大師</span>
+                    <div id="reel-3" class="w-full py-xs bg-primary border-y-2 border-outline text-center">
+                      <span data-design-text-token="title-md" class="font-title text-title-md text-on-primary">隊長</span>
+                    </div>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">魔王</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pullable Side Lever -->
+            <button type="button" id="slot-lever-btn" onclick="pullSlot()" aria-label="拉下拉霸手把" class="flex flex-col items-center justify-end h-36 w-12 cursor-pointer group shrink-0 bg-transparent border-0 p-0">
+              <div class="slot-lever-arm flex flex-col items-center">
+                <span class="w-9 h-9 rounded-full bg-mines border-4 border-outline hard-shadow-sm block group-hover:scale-105 transition-transform"></span>
+                <span class="w-3 h-16 bg-surface-muted border-x-2 border-outline block"></span>
+              </div>
+              <span class="w-8 h-6 bg-ink border-2 border-outline rounded-md block"></span>
+            </button>
+          </div>
+
+          <!-- Spin CTA -->
+          <button type="button" onclick="pullSlot()" class="hard-interactive hard-shadow-sm w-full inline-flex items-center justify-center gap-xs px-lg py-sm bg-tertiary text-on-tertiary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">拉動拉霸隨機取名</span>
+          </button>
+        </div>
+
+        <!-- RIGHT: Preserved Ferris Wheel Color Picker -->
+        <div class="lg:col-span-5 bg-surface-elevated border-4 border-outline rounded-lg p-lg hard-shadow-md flex flex-col justify-between gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">摩天輪選色</h2>
+            <span class="inline-flex items-center gap-xs px-sm py-xs bg-surface border-2 border-outline rounded-full">
+              <span id="selected-color-dot" class="w-3.5 h-3.5 rounded-full border-2 border-outline inline-block" style="background: #E3002B;"></span>
+              <span id="selected-color-name" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">緋紅</span>
+            </span>
+          </div>
+
+          <!-- Preserved 20-Cabin Ferris Wheel -->
+          <div class="fw-wrap" aria-label="摩天輪代表色轉盤">
+            <div class="fw-pointer"></div>
+            <div class="fw-stand">
+              <span class="fw-leg l"></span>
+              <span class="fw-leg r"></span>
+              <span class="fw-base"></span>
+            </div>
+            <div class="fw-wheel"></div>
+            <div id="fw-rotor" class="fw-rotor" style="transform: rotate(0deg);">
+              <span class="fw-ring r1"></span>
+              <span class="fw-ring r2"></span>
+              <span class="fw-hub"></span>
+            </div>
+          </div>
+
+          <button type="button" onclick="spinFerrisWheel()" class="hard-interactive hard-shadow-sm w-full inline-flex items-center justify-center gap-xs py-sm bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="2"></circle>
+              <path d="M12 3v7M12 14v7M3 12h7M14 12h7"></path>
+            </svg>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">轉動摩天輪選色</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer: Player Identity Preview + Enter Waiting Room CTA -->
+      <footer class="flex items-center justify-between gap-md pt-sm border-t-2 border-outline-subtle flex-wrap">
+        <div class="inline-flex items-center gap-sm px-md py-xs bg-surface-elevated border-2 border-outline rounded-full hard-shadow-sm">
+          <span id="preview-dot" class="w-4 h-4 rounded-full border-2 border-outline inline-block" style="background: #E3002B;"></span>
+          <span id="preview-name" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-elevated">呆萌台灣黑熊隊長</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">· 準備進房</span>
+        </div>
+
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="hard-interactive hard-shadow-md inline-flex items-center gap-sm px-xl py-sm bg-primary text-on-primary border-4 border-outline rounded-md font-label text-label-lg cursor-pointer">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">建立房間並進入</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 5l7 7-7 7"></path>
+          </svg>
+        </button>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    const PREFIXES = ['呆萌', '閃電', '極速', '無敵', '暴走', '幸運', '沉穩', '神速'];
+    const ANIMALS = ['台灣黑熊', '柴犬', '水豚', '石虎', '柯基', '梅花鹿', '台灣藍鵲', '穿山甲', '樹懶', '海獺', '企鵝', '橘貓'];
+    const SUFFIXES = ['隊長', '大師', '魔王', '獵人', '騎士', '選手', '博士', '達人'];
+
+    const WHEEL_COLORS = [
+      { hex: '#E3002B', name: '緋紅' },
+      { hex: '#F35B00', name: '橘紅' },
+      { hex: '#FF8F00', name: '琥珀' },
+      { hex: '#FFD500', name: '金黃' },
+      { hex: '#AACC00', name: '萊姆' },
+      { hex: '#52B788', name: '翠綠' },
+      { hex: '#00A878', name: '翡翠' },
+      { hex: '#00A6FB', name: '晴空' },
+      { hex: '#0077B6', name: '深海' },
+      { hex: '#3A0CA3', name: '靛藍' },
+      { hex: '#7209B7', name: '紫羅蘭' },
+      { hex: '#B5179E', name: '洋紅' },
+      { hex: '#F72585', name: '桃紅' },
+      { hex: '#FB7185', name: '珊瑚' },
+      { hex: '#8D6E63', name: '可可' },
+      { hex: '#64748B', name: '岩灰' },
+      { hex: '#0F766E', name: '青瓷' },
+      { hex: '#4338CA', name: '皇家藍' },
+      { hex: '#BE123C', name: '玫瑰' },
+      { hex: '#15803D', name: '森林' }
+    ];
+
+    let wheelAngle = 0;
+
+    function buildFerrisWheel() {
+      const rotor = document.getElementById('fw-rotor');
+      if (!rotor) return;
+      WHEEL_COLORS.forEach((c, idx) => {
+        const deg = idx * 18;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'wseg';
+        btn.title = c.name;
+        btn.style.transform = `rotate(${deg}deg)`;
+        btn.onclick = () => selectColor(idx);
+
+        const arm = document.createElement('span');
+        arm.className = 'cab-arm';
+
+        const cab = document.createElement('span');
+        cab.className = 'cab';
+        cab.style.background = c.hex;
+        cab.style.transform = `rotate(${-deg}deg)`;
+
+        btn.appendChild(arm);
+        btn.appendChild(cab);
+        rotor.appendChild(btn);
+      });
+    }
+
+    function selectColor(idx) {
+      const c = WHEEL_COLORS[idx % WHEEL_COLORS.length];
+      document.getElementById('selected-color-dot').style.background = c.hex;
+      document.getElementById('selected-color-name').textContent = c.name;
+      document.getElementById('preview-dot').style.background = c.hex;
+    }
+
+    function spinFerrisWheel() {
+      const pick = Math.floor(Math.random() * WHEEL_COLORS.length);
+      wheelAngle += 720 + (360 - ((wheelAngle % 360) + pick * 18) % 360);
+      const rotor = document.getElementById('fw-rotor');
+      rotor.style.transform = `rotate(${wheelAngle}deg)`;
+      rotor.querySelectorAll('.cab').forEach((cab, idx) => {
+        cab.style.transform = `rotate(${-(idx * 18 + wheelAngle)}deg)`;
+      });
+      setTimeout(() => selectColor(pick), 1800);
+    }
+
+    function pullSlot() {
+      const lever = document.getElementById('slot-lever-btn');
+      const r1 = document.getElementById('reel-1');
+      const r2 = document.getElementById('reel-2');
+      const r3 = document.getElementById('reel-3');
+      lever.classList.add('slot-lever-pulled');
+      r1.classList.add('reel-spinning');
+      r2.classList.add('reel-spinning');
+      r3.classList.add('reel-spinning');
+      setTimeout(() => lever.classList.remove('slot-lever-pulled'), 280);
+
+      const p = PREFIXES[Math.floor(Math.random() * PREFIXES.length)];
+      const a = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+      const s = SUFFIXES[Math.floor(Math.random() * SUFFIXES.length)];
+
+      setTimeout(() => { r1.classList.remove('reel-spinning'); r1.querySelector('span').textContent = p; }, 350);
+      setTimeout(() => { r2.classList.remove('reel-spinning'); r2.querySelector('span').textContent = a; }, 550);
+      setTimeout(() => {
+        r3.classList.remove('reel-spinning');
+        r3.querySelector('span').textContent = s;
+        const full = p + a + s;
+        document.getElementById('nickname-input').value = full;
+        document.getElementById('preview-name').textContent = full;
+      }, 750);
+    }
+
+    function setRoomMode(mode) {
+      const tc = document.getElementById('tab-create');
+      const tj = document.getElementById('tab-join');
+      const jw = document.getElementById('join-code-wrap');
+      if (mode === 'join') {
+        tj.className = 'px-md py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer';
+        tc.className = 'px-md py-xs bg-surface-muted text-on-surface-muted rounded-sm font-label text-label-sm cursor-pointer';
+        jw.removeAttribute('hidden');
+      } else {
+        tc.className = 'px-md py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer';
+        tj.className = 'px-md py-xs bg-surface-muted text-on-surface-muted rounded-sm font-label text-label-sm cursor-pointer';
+        jw.setAttribute('hidden', '');
+      }
+    }
+
+    document.getElementById('nickname-input').addEventListener('input', (e) => {
+      document.getElementById('preview-name').textContent = e.target.value || '神秘玩家';
+    });
+
+    buildFerrisWheel();
+  </script>
+
+  <!-- Camera QR Code Scanner Modal -->
+  <div id="qr-scanner-modal" hidden class="fixed inset-0 z-50 bg-ink/70 flex items-center justify-center p-md">
+    <div role="dialog" aria-modal="true" aria-label="鏡頭掃描 QR Code" class="hard-shadow-lg bg-surface-card border-4 border-outline rounded-xl p-lg w-full max-w-sm flex flex-col gap-md">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-xs">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          <h3 class="font-title text-title-md text-on-surface-card">鏡頭掃描 QR Code</h3>
+        </div>
+        <button type="button" onclick="document.getElementById(&#39;qr-scanner-modal&#39;).hidden=true" aria-label="關閉掃描視窗" class="px-sm py-xs bg-surface-elevated border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">關閉</button>
+      </div>
+      <div class="relative h-52 bg-ink border-4 border-outline rounded-lg flex flex-col items-center justify-center p-md overflow-hidden">
+        <div class="relative w-36 h-36 flex items-center justify-center">
+          <span class="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-primary"></span>
+          <span class="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-primary"></span>
+          <span class="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-primary"></span>
+          <span class="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-primary"></span>
+          <span class="w-full h-0.5 bg-secondary"></span>
+        </div>
+        <p class="mt-sm font-label text-label-sm text-on-ink">將鏡頭對準好友等待室的 QR Code</p>
+      </div>
+      <div class="grid grid-cols-2 gap-sm">
+        <button type="button" onclick="document.getElementById(&#39;qr-scanner-modal&#39;).hidden=true" class="hard-interactive hard-shadow-sm py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">改用手動輸入</button>
+        <button type="button" onclick="document.getElementById(&#39;setup-room-code&#39;).value=&#39;4829&#39;;document.getElementById(&#39;qr-scanner-modal&#39;).hidden=true" class="hard-interactive hard-shadow-sm py-sm bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">模擬掃到 4829</button>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>

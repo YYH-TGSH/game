@@ -1,0 +1,242 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>三磚益智 — 每局結算畫面（桌面版）</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFCC00',
+        'on-primary': '#1E293B',
+        'secondary': '#4ADE80',
+        'on-secondary': '#1E293B',
+        'tertiary': '#60A5FA',
+        'on-tertiary': '#1E293B',
+        'mines': '#FB923C',
+        'on-mines': '#1E293B',
+        'surface': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'surface-card': '#FFFAF0',
+        'on-surface-card': '#1E293B',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#1E293B',
+        'surface-muted': '#E2E8F0',
+        'on-surface-muted': '#475569',
+        'ink': '#1E293B',
+        'on-ink': '#FFFFFF',
+        'outline': '#1E293B',
+        'outline-subtle': '#CBD5E1',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Boogaloo"', 'sans-serif'],
+        'headline': ['"Boogaloo"', 'sans-serif'],
+        'title': ['"Truculenta"', 'sans-serif'],
+        'body': ['"Truculenta"', 'sans-serif'],
+        'label': ['"Truculenta"', 'sans-serif'],
+        'mono': ['"Courier Prime"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '800' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Boogaloo:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Truculenta:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    .dot-canvas {
+      background-color: #F1F5F9;
+      background-image: radial-gradient(#CBD5E1 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    .hard-shadow-lg { box-shadow: 8px 8px 0 #1E293B; }
+    .hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+    .hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }
+    .hard-interactive {
+      transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    .hard-interactive:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 #1E293B;
+    }
+    .hard-interactive:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 #1E293B;
+    }
+  </style>
+</head>
+<body class="dot-canvas min-h-[1024px] text-on-surface font-body flex flex-col justify-between p-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <main class="flex-1 flex items-center justify-center w-full">
+    <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="每局結算畫面" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl w-full max-w-4xl flex flex-col overflow-hidden">
+      <!-- Header -->
+      <header class="bg-primary text-on-primary border-b-4 border-outline px-lg py-md flex items-center justify-between gap-md flex-wrap">
+        <div class="flex items-center gap-sm">
+          <span class="px-md py-xs bg-ink text-on-ink border-2 border-outline rounded-md font-mono text-label-sm tabular-nums">第 3 / 5 局</span>
+          <h1 data-design-text-token="headline-md" class="font-title text-headline-md text-on-primary">本局結算 · 數獨</h1>
+        </div>
+
+        <div class="flex items-center gap-sm">
+          <span class="px-md py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-mono text-label-sm tabular-nums">下一局倒數 10s</span>
+        </div>
+      </header>
+
+      <!-- Body -->
+      <div class="p-lg grid grid-cols-1 lg:grid-cols-12 gap-lg">
+        <!-- Left: Round Ranking List -->
+        <div class="lg:col-span-8 flex flex-col gap-sm">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface-card">本局排名與積分</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">依完賽速度計分</span>
+          </div>
+
+          <!-- #1 -->
+          <div class="hard-shadow-sm flex items-center justify-between gap-md px-md py-sm bg-primary text-on-primary border-4 border-outline rounded-lg">
+            <div class="flex items-center gap-sm">
+              <span class="w-8 h-8 rounded-md bg-ink text-on-ink flex items-center justify-center font-mono text-title-md">#1</span>
+              <span class="w-4 h-4 rounded-full bg-tertiary border-2 border-outline inline-block"></span>
+              <div class="flex flex-col">
+                <span class="font-title text-title-md">阿哲（你）</span>
+                <span class="font-mono text-label-sm tabular-nums">完賽用時 02:18</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-sm">
+              <span class="px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm font-mono text-label-lg tabular-nums">+10 分</span>
+              <span class="px-sm py-xs bg-ink text-on-ink border-2 border-outline rounded-sm font-mono text-label-sm tabular-nums">總計 27 分</span>
+            </div>
+          </div>
+
+          <!-- #2 -->
+          <div class="flex items-center justify-between gap-md px-md py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-lg">
+            <div class="flex items-center gap-sm">
+              <span class="w-8 h-8 rounded-md bg-surface-muted text-on-surface border-2 border-outline flex items-center justify-center font-mono text-title-md">#2</span>
+              <span class="w-4 h-4 rounded-full bg-secondary border-2 border-outline inline-block"></span>
+              <div class="flex flex-col">
+                <span class="font-title text-title-md">小美</span>
+                <span class="font-mono text-label-sm text-on-surface-muted tabular-nums">完賽用時 02:45</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-sm">
+              <span class="px-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-sm font-mono text-label-lg tabular-nums">+7 分</span>
+              <span class="px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-sm font-mono text-label-sm tabular-nums">總計 24 分</span>
+            </div>
+          </div>
+
+          <!-- #3 -->
+          <div class="flex items-center justify-between gap-md px-md py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-lg">
+            <div class="flex items-center gap-sm">
+              <span class="w-8 h-8 rounded-md bg-surface-muted text-on-surface border-2 border-outline flex items-center justify-center font-mono text-title-md">#3</span>
+              <span class="w-4 h-4 rounded-full bg-mines border-2 border-outline inline-block"></span>
+              <div class="flex flex-col">
+                <span class="font-title text-title-md">大雄</span>
+                <span class="font-mono text-label-sm text-on-surface-muted tabular-nums">完賽用時 03:12</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-sm">
+              <span class="px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-sm font-mono text-label-lg tabular-nums">+5 分</span>
+              <span class="px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-sm font-mono text-label-sm tabular-nums">總計 16 分</span>
+            </div>
+          </div>
+
+          <!-- #4 -->
+          <div class="flex items-center justify-between gap-md px-md py-sm bg-surface text-on-surface border-2 border-outline rounded-lg">
+            <div class="flex items-center gap-sm">
+              <span class="w-8 h-8 rounded-md bg-surface-muted text-on-surface-muted border border-outline flex items-center justify-center font-mono text-title-md">#4</span>
+              <span class="w-4 h-4 rounded-full bg-tertiary border-2 border-outline inline-block"></span>
+              <div class="flex flex-col">
+                <span class="font-title text-title-md">阿凱</span>
+                <span class="font-mono text-label-sm text-on-surface-muted tabular-nums">進度 89%（未完賽）</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-sm">
+              <span class="px-sm py-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-mono text-label-lg tabular-nums">+2 分</span>
+              <span class="px-sm py-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-mono text-label-sm tabular-nums">總計 11 分</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Personal Stats + Next Round Preview -->
+        <aside class="lg:col-span-4 flex flex-col gap-md">
+          <div class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-sm">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">你的本局表現</h2>
+            <div class="grid grid-cols-2 gap-sm">
+              <div class="p-sm bg-surface border-2 border-outline rounded-md">
+                <span class="block font-label text-label-sm text-on-surface-muted">錯誤次數</span>
+                <span class="font-mono text-headline-md text-on-surface tabular-nums">0 次</span>
+              </div>
+              <div class="p-sm bg-surface border-2 border-outline rounded-md">
+                <span class="block font-label text-label-sm text-on-surface-muted">道具命中</span>
+                <span class="font-mono text-headline-md text-on-surface tabular-nums">3 次</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-secondary text-on-secondary border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-sm">
+            <span class="font-label text-label-sm">下一局預告（第 4 / 5 局）</span>
+            <h3 class="font-title text-headline-md">數橋 Hashi</h3>
+            <span class="font-label text-label-sm">中等難度・大亂鬥道具開啟</span>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Footer -->
+      <footer class="px-lg py-md bg-surface-elevated border-t-4 border-outline flex items-center justify-between gap-md flex-wrap">
+        <button type="button" class="hard-interactive hard-shadow-sm px-md py-sm bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">返回等待室</button>
+        <button type="button" class="hard-interactive hard-shadow-md px-xl py-sm bg-primary text-on-primary border-4 border-outline rounded-md font-label text-label-lg cursor-pointer">準備進入第 4 局 →</button>
+      </footer>
+    </section>
+  </main>
+
+
+
+</body></html>

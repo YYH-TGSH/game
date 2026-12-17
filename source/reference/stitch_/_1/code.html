@@ -1,0 +1,400 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>三磚益智 — 新版首頁大廳（桌面版）</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFCC00',
+        'on-primary': '#1E293B',
+        'secondary': '#4ADE80',
+        'on-secondary': '#1E293B',
+        'tertiary': '#60A5FA',
+        'on-tertiary': '#1E293B',
+        'mines': '#FB923C',
+        'on-mines': '#1E293B',
+        'surface': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'surface-card': '#FFFAF0',
+        'on-surface-card': '#1E293B',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#1E293B',
+        'surface-muted': '#E2E8F0',
+        'on-surface-muted': '#475569',
+        'ink': '#1E293B',
+        'on-ink': '#FFFFFF',
+        'outline': '#1E293B',
+        'outline-subtle': '#CBD5E1',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Boogaloo"', 'sans-serif'],
+        'headline': ['"Boogaloo"', 'sans-serif'],
+        'title': ['"Truculenta"', 'sans-serif'],
+        'body': ['"Truculenta"', 'sans-serif'],
+        'label': ['"Truculenta"', 'sans-serif'],
+        'mono': ['"Courier Prime"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '800' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Boogaloo:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Truculenta:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    .dot-canvas {
+      background-color: #F1F5F9;
+      background-image: radial-gradient(#CBD5E1 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    .hard-shadow-lg { box-shadow: 8px 8px 0 #1E293B; }
+    .hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+    .hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }
+    .hard-interactive {
+      transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    .hard-interactive:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 #1E293B;
+    }
+    .hard-interactive:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 #1E293B;
+    }
+  </style>
+</head>
+<body class="dot-canvas min-h-[1024px] text-on-surface font-body flex flex-col justify-between p-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <main class="flex-1 flex items-center justify-center w-full">
+    <!-- COMPONENT: card-elevated -->
+    <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="三磚益智遊戲大廳" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl p-xl w-full max-w-4xl flex flex-col gap-lg">
+      <!-- Header: 4-Brick Logo + Daily Progress Summary -->
+      <header class="flex flex-col md:flex-row items-center justify-between gap-md pb-md border-b-2 border-outline-subtle">
+        <div class="flex flex-col items-center md:items-start gap-sm">
+          <h1 class="flex items-center gap-sm flex-nowrap">
+            <span data-design-text-token="display-lg" class="hard-shadow-md inline-flex items-center justify-center px-md py-xs bg-primary text-on-primary border-4 border-outline rounded-md font-display text-display-lg transform -rotate-2">三</span>
+            <span data-design-text-token="display-lg" class="hard-shadow-md inline-flex items-center justify-center px-md py-xs bg-mines text-on-mines border-4 border-outline rounded-md font-display text-display-lg transform rotate-2">磚</span>
+            <span data-design-text-token="display-lg" class="hard-shadow-md inline-flex items-center justify-center px-md py-xs bg-secondary text-on-secondary border-4 border-outline rounded-md font-display text-display-lg transform -rotate-1">益</span>
+            <span data-design-text-token="display-lg" class="hard-shadow-md inline-flex items-center justify-center px-md py-xs bg-tertiary text-on-tertiary border-4 border-outline rounded-md font-display text-display-lg transform rotate-2">智</span>
+          </h1>
+          <div class="flex items-center gap-sm flex-wrap justify-center md:justify-start">
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-on-surface-muted">
+              <span class="w-2.5 h-2.5 rounded-full bg-primary border border-outline inline-block"></span>
+              <span data-design-text-token="label-sm">數獨</span>
+            </span>
+            <span class="text-on-surface-muted font-label text-label-sm">·</span>
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-on-surface-muted">
+              <span class="w-2.5 h-2.5 rounded-full bg-secondary border border-outline inline-block"></span>
+              <span data-design-text-token="label-sm">數橋</span>
+            </span>
+            <span class="text-on-surface-muted font-label text-label-sm">·</span>
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-on-surface-muted">
+              <span class="w-2.5 h-2.5 rounded-full bg-mines border border-outline inline-block"></span>
+              <span data-design-text-token="label-sm">踩地雷</span>
+            </span>
+            <span class="text-on-surface-muted font-label text-label-sm">·</span>
+            <span class="inline-flex items-center gap-xs font-label text-label-sm text-on-surface-muted">
+              <span class="w-2.5 h-2.5 rounded-full bg-tertiary border border-outline inline-block"></span>
+              <span data-design-text-token="label-sm">美術燈</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Daily Progress & Streak Badges -->
+        <div class="flex items-center gap-sm flex-wrap justify-center">
+          <!-- COMPONENT: badge-numeric -->
+          <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="hard-shadow-sm inline-flex items-center gap-xs px-md py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-full font-label text-label-lg tabular-nums">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+              <path d="M16 2v4M8 2v4M3 10h18"></path>
+            </svg>
+            <span data-design-text-token="label-lg">今日進度 2/4</span>
+          </span>
+
+          <span data-component-id="badge-streak" data-component-type="badge" data-component-variant="numeric" role="status" class="hard-shadow-sm inline-flex items-center gap-xs px-md py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-full font-label text-label-lg tabular-nums">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2c1.5 3 4 4.5 4 8a4 4 0 1 1-8 0c0-1.5.5-3 1.5-4.5C9.5 7 11 7.5 11 7.5S10.5 4.5 12 2Z"></path>
+            </svg>
+            <span data-design-text-token="label-lg">連續 5 天</span>
+          </span>
+
+          <!-- COMPONENT: button-icon -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="玩法總覽與紀錄" class="hard-interactive hard-shadow-sm inline-flex items-center justify-center p-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md cursor-pointer">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5"></path>
+              <circle cx="12" cy="16.5" r="0.5" fill="#1E293B"></circle>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- 2x2 Game Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-md items-stretch">
+        <!-- 1. 數獨 Sudoku -->
+        <!-- COMPONENT: card-interactive -->
+        <a href="#sudoku" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-primary text-on-primary border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full no-underline">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex items-center gap-md">
+              <span class="w-12 h-12 rounded-md bg-surface-elevated border-2 border-outline flex items-center justify-center shrink-0">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                  <path d="M9 3v18M15 3v18M3 9h18M3 15h18"></path>
+                </svg>
+              </span>
+              <div>
+                <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-primary">數獨</h2>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">Sudoku · 邏輯填數</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-elevated border-2 border-outline shrink-0">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6"></path>
+              </svg>
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-sm pt-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-success text-on-success border-2 border-outline rounded-sm">今日已完成 ✓</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-primary tabular-nums">最佳 02:41</span>
+          </div>
+        </a>
+
+        <!-- 2. 數橋 Hashi -->
+        <a href="#hashi" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-secondary text-on-secondary border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full no-underline">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex items-center gap-md">
+              <span class="w-12 h-12 rounded-md bg-surface-elevated border-2 border-outline flex items-center justify-center shrink-0">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="6" cy="6" r="3"></circle>
+                  <circle cx="18" cy="6" r="3"></circle>
+                  <circle cx="6" cy="18" r="3"></circle>
+                  <circle cx="18" cy="18" r="3"></circle>
+                  <path d="M9 6h6M6 9v6M18 9v6"></path>
+                </svg>
+              </span>
+              <div>
+                <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-secondary">數橋</h2>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-secondary">Hashi · 島嶼連線</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-elevated border-2 border-outline shrink-0">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6"></path>
+              </svg>
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-sm pt-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm">今日待挑戰</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-secondary tabular-nums">最佳 03:18</span>
+          </div>
+        </a>
+
+        <!-- 3. 踩地雷 Minesweeper -->
+        <a href="#mines" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-mines text-on-mines border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full no-underline">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex items-center gap-md">
+              <span class="w-12 h-12 rounded-md bg-surface-elevated border-2 border-outline flex items-center justify-center shrink-0">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="13" r="6"></circle>
+                  <path d="M15.5 8.5L18 6M19 3l2 2M11 4v3M11 19v2M2 13h3M17 13h3"></path>
+                </svg>
+              </span>
+              <div>
+                <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-mines">踩地雷</h2>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-mines">Minesweeper · 掃雷推演</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-elevated border-2 border-outline shrink-0">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6"></path>
+              </svg>
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-sm pt-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-success text-on-success border-2 border-outline rounded-sm">今日已完成 ✓</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-mines tabular-nums">最佳 01:09</span>
+          </div>
+        </a>
+
+        <!-- 4. 美術燈 Akari -->
+        <a href="#akari" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-tertiary text-on-tertiary border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full no-underline">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex items-center gap-md">
+              <span class="w-12 h-12 rounded-md bg-surface-elevated border-2 border-outline flex items-center justify-center shrink-0">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1.5 1.8 1.5 3h5c0-1.2.7-2.2 1.5-3A6 6 0 0 0 12 3Z"></path>
+                </svg>
+              </span>
+              <div>
+                <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-tertiary">美術燈</h2>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-tertiary">Akari · 燈泡照明</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-elevated border-2 border-outline shrink-0">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6"></path>
+              </svg>
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-sm pt-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm">今日待挑戰</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-tertiary tabular-nums">最佳 04:15</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Multiplayer Party Banner -->
+      <!-- COMPONENT: card-action -->
+      <section data-component-id="card-action" data-component-type="card" data-component-variant="action" aria-label="多人連線派對大廳" class="hard-shadow-md bg-surface-elevated text-on-surface-elevated border-4 border-outline rounded-lg p-lg flex flex-col lg:flex-row lg:items-center justify-between gap-md">
+        <div class="flex items-start gap-md">
+          <span class="w-12 h-12 rounded-md bg-ink text-on-ink border-2 border-outline flex items-center justify-center shrink-0">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </span>
+          <div class="flex flex-col gap-xs">
+            <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface-elevated">多人連線大廳</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted text-balance">邀請好友同場對戰，或輸入 4 位數房號直接加入。</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-sm shrink-0">
+          <div class="flex items-center gap-xs">
+            <label for="room-code-desktop" class="sr-only">輸入 4 碼房號</label>
+            <input id="room-code-desktop" type="text" maxlength="4" inputmode="numeric" placeholder="房號 4 碼" class="w-28 px-sm py-sm bg-surface text-on-surface border-2 border-outline rounded-md font-mono text-mono-md text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-ink">
+            <button type="button" onclick="openQrScanner()" aria-label="鏡頭掃描 QR Code 加入房間" class="hard-interactive hard-shadow-sm inline-flex items-center justify-center gap-xs px-sm py-sm bg-tertiary text-on-tertiary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer whitespace-nowrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                <rect x="7" y="7" width="4" height="4"></rect>
+                <rect x="13" y="7" width="4" height="4"></rect>
+                <rect x="7" y="13" width="4" height="4"></rect>
+                <path d="M13 13h4v4h-4z"></path>
+              </svg>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">掃 QR</span>
+            </button>
+            <!-- COMPONENT: button-secondary -->
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="hard-interactive hard-shadow-sm inline-flex items-center justify-center px-md py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-lg cursor-pointer whitespace-nowrap">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">加入房間</span>
+            </button>
+          </div>
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="hard-interactive hard-shadow-md inline-flex items-center justify-center gap-sm px-lg py-sm bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer whitespace-nowrap">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">開新房間</span>
+          </button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="pt-md text-center">
+    <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">
+      Copyright © 2026 葉大帥. All rights reserved. (三磚益智 v1.75.0)
+    </p>
+  </footer>
+
+  <!-- Camera QR Code Scanner Modal -->
+  <div id="qr-scanner-modal" hidden class="fixed inset-0 z-50 bg-ink/70 flex items-center justify-center p-md">
+    <div role="dialog" aria-modal="true" aria-label="鏡頭掃描 QR Code" class="hard-shadow-lg bg-surface-card border-4 border-outline rounded-xl p-lg w-full max-w-sm flex flex-col gap-md">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-xs">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          <h3 class="font-title text-title-md text-on-surface-card">鏡頭掃描 QR Code</h3>
+        </div>
+        <button type="button" onclick="closeQrScanner()" aria-label="關閉掃描視窗" class="px-sm py-xs bg-surface-elevated border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">關閉</button>
+      </div>
+
+      <div class="relative h-52 bg-ink border-4 border-outline rounded-lg flex flex-col items-center justify-center p-md overflow-hidden">
+        <div class="relative w-36 h-36 flex items-center justify-center">
+          <span class="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-primary"></span>
+          <span class="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-primary"></span>
+          <span class="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-primary"></span>
+          <span class="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-primary"></span>
+          <span class="w-full h-0.5 bg-secondary"></span>
+        </div>
+        <p class="mt-sm font-label text-label-sm text-on-ink">將鏡頭對準好友等待室的 QR Code</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-sm">
+        <button type="button" onclick="closeQrScanner()" class="hard-interactive hard-shadow-sm py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">改用手動輸入</button>
+        <button type="button" onclick="simulateQrScan(&#39;4829&#39;)" class="hard-interactive hard-shadow-sm py-sm bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">模擬掃到 4829</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openQrScanner() {
+      document.getElementById('qr-scanner-modal').hidden = false;
+    }
+    function closeQrScanner() {
+      document.getElementById('qr-scanner-modal').hidden = true;
+    }
+    function simulateQrScan(code) {
+      document.getElementById('room-code-desktop').value = code;
+      closeQrScanner();
+    }
+  </script>
+
+
+</body></html>

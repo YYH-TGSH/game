@@ -1,0 +1,64 @@
+body {
+      overscroll-behavior-y: none;
+      background-color: #fdf3e7;
+      /* 點陣底紙已收歸殼持有（框架層 F2）：圖樣在 shell.css .plat-view、色調走 #view-mines 的 --plat-dot 變數（#f7ddba 不變） */
+      margin: 0; padding: 0;
+      font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
+    }
+    button { transition: all 150ms ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fadeIn { animation: fadeIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; } /* 三款統一進場規格（美學稽核 V-04/V-23：串接覆蓋後以此為準、與數獨數橋逐字相同） */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-popIn { animation: popIn 0.18s ease both; }
+    .mine-cell { touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    /* 盤面卷軸（桌面/Android 的原生 scrollbar 染色常駐）：讓玩家看得出盤面有溢出、目前看到多少；
+       iOS 不吃 ::-webkit-scrollbar 這套，由遊戲內的自製指示條＋邊緣虛化補上（app.js updScrollUi）。 */
+    .mines-board-scroll { scrollbar-width: thin; scrollbar-color: #f97316 rgba(30,41,59,.12); }
+    .mines-board-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+    .mines-board-scroll::-webkit-scrollbar-track { background: rgba(30,41,59,.08); border-radius: 6px; }
+    .mines-board-scroll::-webkit-scrollbar-thumb { background: #f97316; border: 2px solid rgba(255,251,243,.9); border-radius: 6px; }
+    .mines-board-scroll::-webkit-scrollbar-corner { background: transparent; }
+    /* 玩法教學動畫（卡片式，比照數獨 tut-*；mtut- 前綴避免平台同頁與數獨撞名） */
+    @keyframes mtutCover { 0%, 22% { opacity: 1; } 38%, 84% { opacity: 0; } 97%, 100% { opacity: 1; } }
+    @keyframes mtutNum { 0%, 22% { opacity: 0; } 38%, 84% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    .mtut-cover { animation: mtutCover 3.2s ease-in-out infinite; }
+    .mtut-num { animation: mtutNum 3.2s ease-in-out infinite; }
+    @keyframes mtutTap { 0%, 12% { transform: translateY(-2px); } 20%, 30% { transform: translateY(2px); } 42%, 100% { transform: translateY(-2px); } }
+    .mtut-finger { animation: mtutTap 3.2s ease-in-out infinite; }
+    .mtut-finger2 { animation: mtutTap 3.6s ease-in-out infinite; }
+    @keyframes mtutFlag { 0%, 16% { opacity: 0; transform: scale(0.4); } 30%, 80% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(0.4); } }
+    .mtut-flag { animation: mtutFlag 3s ease-in-out infinite; }
+    @keyframes mtutChip { 0%, 16% { background-color: #ffffff; } 30%, 80% { background-color: #fed7aa; } 94%, 100% { background-color: #ffffff; } }
+    .mtut-chip { animation: mtutChip 3s ease-in-out infinite; }
+    @keyframes mtutChordNum { 0%, 34% { opacity: 0; } 50%, 86% { opacity: 1; } 97%, 100% { opacity: 0; } }
+    @keyframes mtutChordCover { 0%, 34% { opacity: 1; } 50%, 86% { opacity: 0; } 97%, 100% { opacity: 1; } }
+    .mtut-chord-num { animation: mtutChordNum 3.6s ease-in-out infinite; }
+    .mtut-chord-cover { animation: mtutChordCover 3.6s ease-in-out infinite; }
+    @keyframes mtutBoom { 0%, 26% { transform: translate(0, 0) rotate(0deg); background-color: #e2e8f0; } 32% { transform: translate(1px, -1px) rotate(4deg); background-color: #fca5a5; } 38% { transform: translate(-2px, 1px) rotate(-5deg); background-color: #fca5a5; } 44% { transform: translate(1px, 1px) rotate(3deg); background-color: #fca5a5; } 52%, 86% { transform: translate(0, 0) rotate(0deg); background-color: #fca5a5; } 96%, 100% { transform: translate(0, 0) rotate(0deg); background-color: #e2e8f0; } }
+    .mtut-boom { animation: mtutBoom 3.4s ease-in-out infinite; }
+    @keyframes mtutTrophy { 0%, 55% { transform: scale(1) rotate(0deg); } 68% { transform: scale(1.25) rotate(-6deg); } 82%, 100% { transform: scale(1) rotate(0deg); } }
+    .mtut-trophy { animation: mtutTrophy 3.4s ease-in-out infinite; display: inline-block; }
+
+/* 隱藏滾動條但保持可滾動（比照數獨） */
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+
+/* 全域按壓回彈（使用者 2026-10-30 指示：所有按鈕都要有按壓回彈）
+   用 :where() 壓低特異度：已有 Tailwind transition/active 效果的按鈕以自身樣式為準（同特異度時其樣式表較晚載入勝出），
+   本規則只補齊沒寫按壓效果的按鈕；transform 不撐版面，盤面格子按鈕也適用 */
+:where(button) { -webkit-tap-highlight-color: transparent; }
+:where(button):not(:disabled) { transition: transform 70ms ease, filter 70ms ease; }
+:where(button):not(:disabled):active { transform: translateY(2px) scale(0.97); filter: brightness(0.95); }
+
+/* v1.53.0 物理感：地雷格按壓改 C 類（不位移以免破格線，scale .96＋變暗，in 70ms／out spring 200ms） */
+.mine-cell { transition: transform 200ms cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 200ms cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 120ms ease; }
+.mine-cell:active { transform: scale(0.96); filter: brightness(0.92); transition-duration: 70ms; transition-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1); }
+/* 模式段位鈕（挖開/插旗）選取填色 150ms 滑入滑出，不硬切 */
+#view-mines [data-mode] { transition: background-color 150ms ease, color 150ms ease; }

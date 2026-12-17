@@ -1,0 +1,125 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>數獨 4×4 數字按鍵</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFCC00',
+        'on-primary': '#1E293B',
+        'secondary': '#4ADE80',
+        'on-secondary': '#1E293B',
+        'tertiary': '#60A5FA',
+        'on-tertiary': '#1E293B',
+        'mines': '#FB923C',
+        'on-mines': '#1E293B',
+        'surface': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'surface-card': '#FFFAF0',
+        'on-surface-card': '#1E293B',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#1E293B',
+        'surface-muted': '#E2E8F0',
+        'on-surface-muted': '#475569',
+        'ink': '#1E293B',
+        'on-ink': '#FFFFFF',
+        'outline': '#1E293B',
+        'outline-subtle': '#CBD5E1',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Boogaloo"', 'sans-serif'],
+        'headline': ['"Boogaloo"', 'sans-serif'],
+        'title': ['"Truculenta"', 'sans-serif'],
+        'body': ['"Truculenta"', 'sans-serif'],
+        'label': ['"Truculenta"', 'sans-serif'],
+        'mono': ['"Courier Prime"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '800' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Truculenta:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    .hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+    .hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }
+  </style>
+</head>
+<body class="bg-transparent p-sm inline-block font-body">
+  <div class="w-[360px] bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-md">
+    <div class="flex items-center justify-between">
+      <span class="font-title text-title-md text-on-surface-elevated">4×4 數獨按鍵</span>
+      <span class="px-sm py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm">1 – 4</span>
+    </div>
+
+    <!-- Action Tools -->
+    <div class="grid grid-cols-4 gap-sm">
+      <button type="button" class="hard-shadow-sm flex flex-col items-center justify-center gap-xs py-sm px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm">復原</button>
+      <button type="button" class="hard-shadow-sm flex flex-col items-center justify-center gap-xs py-sm px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm">筆記</button>
+      <button type="button" class="hard-shadow-sm flex flex-col items-center justify-center gap-xs py-sm px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm">清除</button>
+      <button type="button" disabled class="flex flex-col items-center justify-center gap-xs py-sm px-xs bg-surface-muted text-on-surface-muted border-2 border-outline-subtle rounded-md font-label text-label-sm opacity-60 cursor-not-allowed">提示</button>
+    </div>
+
+    <!-- 4x4 Number Pad (1-4) -->
+    <div class="grid grid-cols-4 gap-sm">
+      <button type="button" class="hard-shadow-sm py-md bg-primary text-on-primary border-2 border-outline rounded-md font-mono text-headline-md">1</button>
+      <button type="button" class="hard-shadow-sm py-md bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-mono text-headline-md">2</button>
+      <button type="button" class="hard-shadow-sm py-md bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-mono text-headline-md">3</button>
+      <button type="button" class="hard-shadow-sm py-md bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-mono text-headline-md">4</button>
+    </div>
+  </div>
+
+
+</body></html>
