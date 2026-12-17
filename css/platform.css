@@ -538,3 +538,17 @@ body.plat-room-on[data-view="mines"] {
 #lob-tourn table tr { border-bottom: 2px solid var(--plat-outline-subtle); }
 #lob-tourn table td { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { [data-pres], #plat-errbar-reload, [id^="plat-boot-err-"] button { transition: none !important; } }
+
+/* ===== 功能批a v1.82.0：QR 掃碼加入（相機 overlay）=====
+   紙面卡＋硬邊框＋硬陰影（換裝風格）；overlay 半透明不加 backdrop-blur；版面走自有 CSS 不靠 Tailwind CDN。 */
+#plat-qr-scan { position: fixed; inset: 0; z-index: 130; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+.qr-scan-backdrop { position: absolute; inset: 0; background: rgba(15,23,42,.55); }
+.qr-scan-card { position: relative; width: 340px; max-width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; background: var(--plat-paper); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-xl); box-shadow: var(--plat-shadow-lg); padding: 16px; text-align: center; }
+.qr-scan-title { font-weight: 900; font-size: 20px; color: var(--plat-ink); margin-bottom: 12px; }
+.qr-scan-frame { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #0f172a; border: 3px solid var(--plat-ink); border-radius: var(--plat-radius-lg); overflow: hidden; box-sizing: border-box; }
+#plat-qr-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.qr-scan-guide { position: absolute; inset: 12%; border: 3px dashed rgba(255,255,255,.9); border-radius: 14px; pointer-events: none; }
+.qr-scan-status { font-weight: 900; font-size: 14px; color: var(--plat-on-surface-muted); margin: 12px 0; min-height: 20px; }
+.qr-scan-cancel { width: 100%; padding: 12px; background: #fff; border: 3px solid var(--plat-ink); border-radius: 12px; font-weight: 900; font-size: 16px; color: var(--plat-ink); box-shadow: 3px 3px 0 rgba(30,41,59,1); cursor: pointer; }
+#lob-qr-scan, #lob-qr-scan2, #plat-qr-cancel { transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
+@media (prefers-reduced-motion: reduce) { #lob-qr-scan, #lob-qr-scan2, #plat-qr-cancel { transition: none !important; } }
