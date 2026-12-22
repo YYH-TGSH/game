@@ -121,10 +121,33 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </header>
 
       <div class="p-md flex flex-col gap-sm">
-        <!-- Schedule Stations with Individual Difficulty -->
+        <!-- Total Stations Control (1~20 + quick buttons) -->
         <div class="bg-surface-elevated border-2 border-outline rounded-lg p-sm flex flex-col gap-xs">
           <div class="flex items-center justify-between">
-            <span class="font-label text-label-lg text-on-surface-elevated">各站排程（點擊調整該站難度）</span>
+            <span class="font-label text-label-lg text-on-surface-elevated">總站數調整（1~20 站）</span>
+            <div class="inline-flex items-center gap-1">
+              <button type="button" class="w-6 h-6 bg-surface border border-outline rounded-sm font-mono text-label-sm">-</button>
+              <span class="px-xs py-0.5 bg-ink text-on-ink rounded-sm font-mono text-label-sm tabular-nums">5</span>
+              <button type="button" class="w-6 h-6 bg-surface border border-outline rounded-sm font-mono text-label-sm">+</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-xs font-mono text-[11px]">
+            <button type="button" class="py-1 bg-surface border border-outline rounded-sm">3 站</button>
+            <button type="button" class="py-1 bg-primary text-on-primary border-2 border-outline rounded-sm">5 站</button>
+            <button type="button" class="py-1 bg-surface border border-outline rounded-sm">7 站</button>
+            <button type="button" class="py-1 bg-surface border border-outline rounded-sm">10 站</button>
+          </div>
+        </div>
+
+        <!-- Schedule Stations with 3-Mode Tabs -->
+        <div class="bg-surface-elevated border-2 border-outline rounded-lg p-sm flex flex-col gap-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-on-surface-elevated">關卡排程模式</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1 p-1 bg-surface-muted border border-outline rounded-md font-label text-[11px]">
+            <button type="button" class="py-1 bg-surface-muted text-on-surface-muted rounded-sm">指定平均循環</button>
+            <button type="button" class="py-1 bg-surface-muted text-on-surface-muted rounded-sm">隨機抽籤</button>
+            <button type="button" class="py-1 bg-primary text-on-primary border border-outline rounded-sm">自訂</button>
           </div>
 
           <div class="flex flex-col gap-xs font-label text-label-sm">
@@ -134,15 +157,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
             <div class="flex items-center justify-between px-sm py-xs bg-surface border border-outline rounded-sm">
               <span>第 2 站 · 數橋</span>
-              <span class="font-mono">7×7 · 簡單</span>
+              <span class="font-mono">10×10</span>
             </div>
             <div class="flex items-center justify-between px-sm py-xs bg-mines/20 border-2 border-outline rounded-sm">
               <span>第 3 站 · 踩地雷（編輯中）</span>
               <span class="font-mono">16×16 · 40雷</span>
             </div>
             <div class="flex items-center justify-between px-sm py-xs bg-surface border border-outline rounded-sm">
-              <span>第 4 站 · 數獨</span>
-              <span class="font-mono">4×4 · 簡單</span>
+              <span>第 4 站 · 美術燈</span>
+              <span class="font-mono">10×10</span>
             </div>
           </div>
         </div>
@@ -151,7 +174,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="bg-surface-elevated border-2 border-outline rounded-lg p-sm flex flex-col gap-xs">
           <div class="flex items-center justify-between">
             <span class="font-label text-label-lg text-on-surface-elevated">第 3 站 · 踩地雷規格</span>
-            <span class="px-xs bg-mines text-on-mines border border-outline rounded-sm font-label text-label-sm">困難</span>
+            <span class="px-xs bg-surface text-on-surface-muted border border-outline rounded-sm font-label text-[11px]">9×9(10雷) / 16×16(40雷) / 自訂盤面</span>
           </div>
           <div class="grid grid-cols-2 gap-xs font-label text-label-sm">
             <div class="flex items-center justify-between px-sm py-xs bg-surface border border-outline rounded-sm">
@@ -163,6 +186,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <span class="px-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-mono">40 顆</span>
             </div>
           </div>
+        </div>
+
+        <!-- Round Time Limit & 4-Game Defaults -->
+        <div class="bg-surface-elevated border-2 border-outline rounded-lg p-sm flex flex-col gap-xs">
+          <span class="font-label text-label-sm text-on-surface-elevated">每局時間限制</span>
+          <div class="flex items-center gap-1 flex-wrap font-label text-[11px]">
+            <span class="px-xs py-0.5 bg-surface border border-outline rounded-sm">3 分鐘</span>
+            <span class="px-xs py-0.5 bg-primary text-on-primary border border-outline rounded-sm">5 分鐘（預設）</span>
+            <span class="px-xs py-0.5 bg-surface border border-outline rounded-sm">8 分鐘</span>
+            <span class="px-xs py-0.5 bg-surface border border-outline rounded-sm">10 分鐘</span>
+            <span class="px-xs py-0.5 bg-surface border border-outline rounded-sm">無限</span>
+          </div>
+          <span class="font-label text-[11px] text-on-surface-muted pt-xs">四款遊戲全域預設（隨機／未指定時套用）：數獨 9×9 中等｜數橋 5×5~20×20（預設 10×10）｜踩地雷 9×9 (10雷)｜美術燈 7×7/10×10/12×12</span>
         </div>
 
         <button type="button" class="hard-shadow-md py-sm bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-lg">儲存並套用設定 →</button>

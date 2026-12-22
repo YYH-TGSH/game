@@ -1289,9 +1289,15 @@ function AkariGame() {
   }
   const platHomeCfgStable = useRef(null);
   if (!platHomeCfgStable.current) platHomeCfgStable.current = {
-    accent: ACCENT, titleChars: ['美', '術', '燈'], enName: 'Akari Light Up', subtitle: '燈泡照明 · 點亮全場且光線互不照射',
-    onAction: (name) => {
-      if (name === 'solo') openAkariSetup();
+    accent: ACCENT, titleChars: ['美', '術', '燈'], enName: 'Akari Light Up',
+    subtitle: '燈泡照明 · 點亮全場且光線互不照射',
+    soloSub: '選擇畫廊盤面尺寸',
+    onAction: (name, payload) => {
+      if (name === 'solo') startSolo(sizeIdRef.current);
+      else if (name === 'solo-opt' && payload && payload.key === 'size') {
+        const nid = Number(payload.id);
+        if (SIZES[nid]) { setSizeId(nid); sizeIdRef.current = nid; platSave().setStr('akari_last_size', String(nid)); }
+      }
       else if (name === 'daily') startDaily(dailySelRef.current);
       else if (name === 'prev') setDailySel(shiftDate(dailySelRef.current, -1));
       else if (name === 'next') setDailySel(shiftDate(dailySelRef.current, 1));
@@ -1304,19 +1310,31 @@ function AkariGame() {
     if (typeof window === 'undefined' || typeof window.PlatHome === 'undefined') return;
     if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'akari') return;
     if (screen !== 'home') { if (window.PlatHome.isAttached() && window.PlatHome._el() === platHomeRef.current) window.PlatHome.detach(platHomeRef.current); return; }
+    const activeView = document.body.getAttribute('data-view');
+    if (activeView && activeView !== 'akari') return;
     const el = platHomeRef.current;
     if (el) { if (window.PlatHome._el() !== el || !window.PlatHome._elConnected()) window.PlatHome.attach(el, platHomeCfgStable.current); }
   });
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.PlatHome === 'undefined' || !window.PlatHome.isAttached()) return;
-    if (screen !== 'home') return;
+    if (screen !== 'home' || !platHomeRef.current || window.PlatHome._el() !== platHomeRef.current) return;
     const recs = readDailyRecords();
     const secs = recs[dailySel];
+    const fmtSecs = secs ? (String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0')) : null;
     window.PlatHome.update({
       dailyDate: dailySel, dailyIsToday: dailySel === todayStr(), dailyDone: !!secs,
       canPrev: dailySel > '2026-01-01', canNext: dailySel < todayStr(),
       streak: streakInfo.count || 0,
-      bestText: secs ? (String(Math.floor(secs / 60)).padStart(2, '0') + ':' + String(secs % 60).padStart(2, '0')) : null,
+      bestText: fmtSecs,
+      soloBest: fmtSecs ? ('今日 ' + fmtSecs) : '',
+      dailyMeta: fmtSecs ? ('完賽時間 ' + fmtSecs) : '10×10 標準畫廊盤面',
+      solo: {
+        cta: '開始單機挑戰',
+        groups: [{
+          key: 'size', label: '盤面尺寸', cols: 3, value: sizeId,
+          options: SIZE_IDS.map(id => ({ id: id, label: SIZES[id].short + ' ' + (id === 7 ? '小' : (id === 10 ? '中' : '大')) }))
+        }]
+      },
       inPlatform: !!window.__PLAT_PLATFORM
     });
   });
@@ -1498,18 +1516,9 @@ function AkariGame() {
 
   // ---------- 畫面 ----------
   if (screen === 'home') {
-    // 主畫面由殼 PlatHome 單一實作渲染（框架層 F1）；上方補 Stitch v2 (_29) 尺寸預設膠囊（嚴守 Decision #2：7×7 / 10×10 / 12×12，絕無 14×14）
+    // 主畫面由殼 PlatHome 單一實作渲染（Stitch _29/_30，嚴守 7×7 / 10×10 / 12×12）
     return (
-      <div key="akari-home" className="min-h-screen flex flex-col items-center p-4">
-        <div className="w-full max-w-md mb-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] z-10" aria-label="快速開局尺寸">
-          <div className="grid grid-cols-3 gap-2">
-            {SIZE_IDS.map(id => (
-              <button key={id} type="button" onClick={() => { setSizeId(id); platSave().setStr('akari_last_size', String(id)); startSolo(id); }} className={"plat-btn-hard plat-btn-hard-2 py-2 px-2 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] " + (sizeId === id ? "bg-[#60A5FA] text-[#1E293B]" : "bg-white text-[#1E293B]")}>
-                {SIZES[id].name}
-              </button>
-            ))}
-          </div>
-        </div>
+      <div key="akari-home" className="min-h-screen w-full flex flex-col items-center justify-center p-3 md:p-6">
         <div ref={platHomeRef} className="contents"></div>
         {typeof window !== 'undefined' && !window.PlatHome && (
           <div className="fixed inset-0 flex flex-col items-center justify-center p-4">
@@ -1585,7 +1594,7 @@ function AkariGame() {
   }
 
   // game 畫面
-  const cellPxBase = puzzle ? Math.max(24, Math.min(52, Math.floor((Math.min(window.innerWidth || 400, 560) - 24) / puzzle.w))) : 36;
+  const cellPxBase = puzzle ? Math.max(22, Math.min(48, Math.floor((Math.min(window.innerWidth || 400, 560) - 48 - (puzzle.w - 1) * 3) / puzzle.w))) : 36;
   const cellPx = Math.round(cellPxBase * zoom);
   const openGodLeaveMenu = () => {
     if (typeof window !== 'undefined' && window.PlatLeaveMenu) {

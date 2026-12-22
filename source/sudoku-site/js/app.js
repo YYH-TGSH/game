@@ -2551,11 +2551,19 @@ function SudokuGame() {
     });
 
     // ===== 框架層 F3：PlatHome / PlatSetup / PlatTutorial / PlatFrame / PlatTopCard 接線 =====
+    const sizeIdRef = useRef(sizeId); sizeIdRef.current = sizeId;
+    const diffIdRef = useRef(diffId); diffIdRef.current = diffId;
     const platHomeCfgStable = useRef(null);
     if (!platHomeCfgStable.current) platHomeCfgStable.current = {
         accent: '#ffcc00', titleChars: ['數', '獨'], enName: 'Sudoku Master', dailyLabel: '每日一題',
-        onAction: (name) => {
-            if (name === 'solo') openSudokuSetupSolo();
+        subtitle: '邏輯填數 · 支援 4×4 / 9×9 / 16×16 盤面',
+        soloSub: '自訂盤面大小與難度自由練習',
+        onAction: (name, payload) => {
+            if (name === 'solo') { startSinglePlayer(); generateAndSync(sizeIdRef.current, diffIdRef.current); setMatchPhase('playing'); }
+            else if (name === 'solo-opt' && payload) {
+                if (payload.key === 'size') { const nid = Number(payload.id); if (SIZES.some(s => s.id === nid)) { setSizeId(nid); sizeIdRef.current = nid; } }
+                else if (payload.key === 'diff') { if (DIFFICULTIES.some(d => d.id === payload.id)) { setDiffId(payload.id); diffIdRef.current = payload.id; } }
+            }
             else if (name === 'daily') startDailyGame(dailyPickDate);
             else if (name === 'prev') setDailyPickDate(shiftDateStr(dailyPickDate, -1));
             else if (name === 'next') setDailyPickDate(shiftDateStr(dailyPickDate, 1));
@@ -2568,7 +2576,8 @@ function SudokuGame() {
         if (typeof window === 'undefined' || typeof window.PlatHome === 'undefined') return;
         const el = platHomeRef.current;
         if (screen === 'home') {
-            if (el) {
+            const activeView = document.body.getAttribute('data-view');
+            if (el && (!activeView || activeView === 'sudoku')) {
                 if (window.PlatHome._el() !== el || !window.PlatHome._elConnected()) window.PlatHome.attach(el, platHomeCfgStable.current);
                 if (!platHomeMounted) setPlatHomeMounted(true);
             }
@@ -2578,10 +2587,30 @@ function SudokuGame() {
     });
     useEffect(() => {
         if (typeof window === 'undefined' || typeof window.PlatHome === 'undefined' || !window.PlatHome.isAttached()) return;
+        if (screen !== 'home' || !platHomeRef.current || window.PlatHome._el() !== platHomeRef.current) return;
+        const dRec = dailyRecords[dailyPickDate];
+        const dTime = dRec ? formatTime(dRec) : null;
         window.PlatHome.update({
-            dailyDate: dailyPickDate, dailyIsToday: dailyPickDate === dailyTodayStr(), dailyDone: !!dailyRecords[dailyPickDate],
+            dailyDate: dailyPickDate, dailyIsToday: dailyPickDate === dailyTodayStr(), dailyDone: !!dRec,
             canPrev: dailyPickDate > '2026-01-01', canNext: dailyPickDate < dailyTodayStr(),
-            streak: dailyStreak.count || 0, bestText: dailyRecords[dailyPickDate] ? formatTime(dailyRecords[dailyPickDate]) : null,
+            streak: dailyStreak.count || 0, bestText: dTime,
+            soloBest: dTime ? ('今日 ' + dTime) : '',
+            dailyMeta: dTime ? ('完賽時間 ' + dTime) : '9×9 每日標準盤面',
+            solo: {
+                cta: '開始單機挑戰',
+                groups: [
+                    { key: 'size', label: '盤面尺寸', cols: 3, value: sizeId, options: [
+                        { id: 4, label: '4×4 入門' },
+                        { id: 9, label: '9×9 標準' },
+                        { id: 16, label: '16×16 大師' }
+                    ] },
+                    { key: 'diff', label: '題目難度', cols: 3, value: diffId, options: [
+                        { id: 'easy', label: '簡單' },
+                        { id: 'medium', label: '普通' },
+                        { id: 'hard', label: '困難' }
+                    ] }
+                ]
+            },
             inPlatform: !!window.__PLAT_PLATFORM
         });
     });
@@ -3541,33 +3570,7 @@ function SudokuGame() {
 
     if (screen === 'home') {
         return (
-            <div key="sudoku-home" className="min-h-screen w-full flex flex-col items-center p-4 relative overflow-x-hidden animate-fadeIn">
-                <div className="w-full max-w-md mb-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] z-10" aria-label="快速開局設定">
-                    <div className="grid grid-cols-3 gap-2 mb-2">
-                        {SIZES.map(s => (
-                            <button
-                                key={s.id}
-                                type="button"
-                                onClick={() => { setSizeId(s.id); startSinglePlayer(); generateAndSync(s.id, diffId); setMatchPhase('playing'); }}
-                                className={"plat-btn-hard plat-btn-hard-2 py-2 px-1.5 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] truncate " + (sizeId === s.id ? "bg-[#ffcc00] text-[#1E293B]" : "bg-white text-[#1E293B]")}
-                            >
-                                {s.size}×{s.size}
-                            </button>
-                        ))}
-                    </div>
-                    <div className="grid grid-cols-3 gap-2">
-                        {DIFFICULTIES.map(d => (
-                            <button
-                                key={d.id}
-                                type="button"
-                                onClick={() => setDiffId(d.id)}
-                                className={"plat-btn-hard plat-btn-hard-2 py-1.5 px-1.5 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] truncate " + (diffId === d.id ? "bg-[#fde047] text-[#1E293B]" : "bg-white text-[#1E293B]")}
-                            >
-                                {d.name}
-                            </button>
-                        ))}
-                    </div>
-                </div>
+            <div key="sudoku-home" className="min-h-screen w-full flex flex-col items-center justify-center p-3 md:p-6 relative overflow-x-hidden animate-fadeIn">
                 <div ref={platHomeRef} className="contents"></div>
                 {!platHomeMounted && (
                 <React.Fragment>

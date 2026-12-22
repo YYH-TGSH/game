@@ -1,0 +1,361 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>三磚益智 — 共用彈窗總覽 A（單機與每日挑戰）</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFCC00',
+        'on-primary': '#1E293B',
+        'secondary': '#4ADE80',
+        'on-secondary': '#1E293B',
+        'tertiary': '#60A5FA',
+        'on-tertiary': '#1E293B',
+        'mines': '#FB923C',
+        'on-mines': '#1E293B',
+        'surface': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'surface-card': '#FFFAF0',
+        'on-surface-card': '#1E293B',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#1E293B',
+        'surface-muted': '#E2E8F0',
+        'on-surface-muted': '#475569',
+        'ink': '#1E293B',
+        'on-ink': '#FFFFFF',
+        'outline': '#1E293B',
+        'outline-subtle': '#CBD5E1',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Boogaloo"', 'sans-serif'],
+        'headline': ['"Boogaloo"', 'sans-serif'],
+        'title': ['"Truculenta"', 'sans-serif'],
+        'body': ['"Truculenta"', 'sans-serif'],
+        'label': ['"Truculenta"', 'sans-serif'],
+        'mono': ['"Courier Prime"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '800' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Boogaloo:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Truculenta:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    .dot-canvas {
+      background-color: #F1F5F9;
+      background-image: radial-gradient(#CBD5E1 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    .hard-shadow-lg { box-shadow: 8px 8px 0 #1E293B; }
+    .hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+    .hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }
+    .hard-interactive {
+      transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    .hard-interactive:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 #1E293B;
+    }
+    .hard-interactive:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 #1E293B;
+    }
+  </style>
+</head>
+<body class="dot-canvas min-h-[1024px] text-on-surface font-body p-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <main class="max-w-6xl mx-auto flex flex-col gap-lg">
+    <!-- Overview Header -->
+    <header class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl p-lg flex flex-col md:flex-row items-center justify-between gap-md">
+      <div class="flex items-center gap-sm flex-wrap">
+        <span data-design-text-token="headline-lg" class="hard-shadow-md px-md py-xs bg-primary text-on-primary border-4 border-outline rounded-md font-display text-headline-lg">總覽頁 A</span>
+        <div class="flex flex-col">
+          <h1 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface-card">單機與每日挑戰共用彈窗</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">補打月曆、存讀檔代碼、通用過關與踩地雷失敗彈窗</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-xs">
+        <span class="px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-full font-mono text-label-sm">v1.85.0</span>
+        <span class="px-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-full font-label text-label-sm">4 組共用元件</span>
+      </div>
+    </header>
+
+    <!-- 2x2 Modal Showcase Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-lg items-start">
+
+      <!-- 1. 每日一題 42 格歷史補打月曆彈窗 -->
+      <section aria-label="每日一題 42 格歷史補打月曆彈窗" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm pb-sm border-b-2 border-outline-subtle">
+          <span class="px-sm py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-label-sm">彈窗 1</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-card">每日一題歷史補打月曆（42 格）</span>
+        </div>
+
+        <!-- Calendar Modal Frame -->
+        <div role="dialog" aria-label="每日挑戰補打月曆" class="hard-shadow-md bg-surface-elevated border-4 border-outline rounded-xl p-md flex flex-col gap-md">
+          <!-- Top Month Switcher -->
+          <div class="flex items-center justify-between gap-sm">
+            <button type="button" onclick="shiftMonth(-1)" aria-label="上個月" class="hard-interactive hard-shadow-sm px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">◀</button>
+            <span id="cal-month-label" data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated tabular-nums">📅 2026 年 12 月</span>
+            <button type="button" onclick="shiftMonth(1)" aria-label="下個月" class="hard-interactive hard-shadow-sm px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">▶</button>
+          </div>
+
+          <!-- Weekday Header -->
+          <div class="grid grid-cols-7 gap-xs text-center">
+            <span class="font-label text-label-sm text-on-surface-muted py-xs">日</span>
+            <span class="font-label text-label-sm text-on-surface-muted py-xs">一</span>
+            <span class="font-label text-label-sm text-on-surface-muted py-xs">二</span>
+            <span class="font-label text-label-sm text-on-surface-muted py-xs">三</span>
+            <span class="font-label text-label-sm text-on-surface-muted py-xs">四</span>
+            <span class="font-label text-label-sm text-on-surface-muted py-xs">五</span>
+            <span class="font-label text-label-sm text-on-surface-muted py-xs">六</span>
+          </div>
+
+          <!-- Fixed 6x7 = 42 Date Cells (Dec 2026 starts Tuesday: 2 leading cells + 31 days + 9 trailing cells = 42) -->
+          <div id="cal-grid-42" class="grid grid-cols-7 gap-xs">
+            <!-- Row 1: Nov 29, 30 (disabled) + Dec 1-5 -->
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-60 cursor-not-allowed">29</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-60 cursor-not-allowed">30</button>
+            <button type="button" class="relative h-11 bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm font-bold cursor-pointer">1<span class="absolute top-0.5 right-1 text-[10px] leading-none">✓</span></button>
+            <button type="button" class="relative h-11 bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm font-bold cursor-pointer">2<span class="absolute top-0.5 right-1 text-[10px] leading-none">✓</span></button>
+            <button type="button" class="h-11 bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm font-mono text-label-sm cursor-pointer">3</button>
+            <button type="button" class="relative h-11 bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm font-bold cursor-pointer">4<span class="absolute top-0.5 right-1 text-[10px] leading-none">✓</span></button>
+            <button type="button" class="h-11 bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm font-mono text-label-sm cursor-pointer">5</button>
+
+            <!-- Row 2: Dec 6-12 -->
+            <button type="button" class="relative h-11 bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm font-bold cursor-pointer">6<span class="absolute top-0.5 right-1 text-[10px] leading-none">✓</span></button>
+            <button type="button" class="relative h-11 bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm font-bold cursor-pointer">7<span class="absolute top-0.5 right-1 text-[10px] leading-none">✓</span></button>
+            <button type="button" class="h-11 bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm font-mono text-label-sm cursor-pointer">8</button>
+            <button type="button" class="relative h-11 bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm font-bold cursor-pointer">9<span class="absolute top-0.5 right-1 text-[10px] leading-none">✓</span></button>
+            <button type="button" class="relative h-11 bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm font-bold cursor-pointer">10<span class="absolute top-0.5 right-1 text-[10px] leading-none">✓</span></button>
+            <button type="button" class="h-11 bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm font-mono text-label-sm cursor-pointer">11</button>
+            <button type="button" class="relative h-11 bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm font-bold cursor-pointer">12<span class="absolute top-0.5 right-1 text-[10px] leading-none">✓</span></button>
+
+            <!-- Row 3: Dec 13-19 (18 is Today) -->
+            <button type="button" class="h-11 bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm font-mono text-label-sm cursor-pointer">13</button>
+            <button type="button" class="relative h-11 bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm font-bold cursor-pointer">14<span class="absolute top-0.5 right-1 text-[10px] leading-none">✓</span></button>
+            <button type="button" class="relative h-11 bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm font-bold cursor-pointer">15<span class="absolute top-0.5 right-1 text-[10px] leading-none">✓</span></button>
+            <button type="button" class="relative h-11 bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm font-bold cursor-pointer">16<span class="absolute top-0.5 right-1 text-[10px] leading-none">✓</span></button>
+            <button type="button" class="relative h-11 bg-primary text-on-primary border-2 border-outline rounded-sm font-mono text-label-sm font-bold cursor-pointer">17<span class="absolute top-0.5 right-1 text-[10px] leading-none">✓</span></button>
+            <button type="button" class="h-11 bg-surface-elevated text-on-surface-elevated border-4 border-outline ring-2 ring-outline ring-offset-1 rounded-sm flex flex-col items-center justify-center leading-none cursor-pointer">
+              <span class="font-mono text-label-sm font-bold">18</span>
+              <span class="font-label text-[10px] font-bold">今天</span>
+            </button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-65 cursor-not-allowed">19</button>
+
+            <!-- Row 4: Dec 20-26 (future) -->
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-65 cursor-not-allowed">20</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-65 cursor-not-allowed">21</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-65 cursor-not-allowed">22</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-65 cursor-not-allowed">23</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-65 cursor-not-allowed">24</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-65 cursor-not-allowed">25</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-65 cursor-not-allowed">26</button>
+
+            <!-- Row 5: Dec 27-31 + Jan 1-2 (future) -->
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-65 cursor-not-allowed">27</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-65 cursor-not-allowed">28</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-65 cursor-not-allowed">29</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-65 cursor-not-allowed">30</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-65 cursor-not-allowed">31</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-50 cursor-not-allowed">1</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-50 cursor-not-allowed">2</button>
+
+            <!-- Row 6: Jan 3-9 (fixed 6th row for 42 cells) -->
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-50 cursor-not-allowed">3</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-50 cursor-not-allowed">4</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-50 cursor-not-allowed">5</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-50 cursor-not-allowed">6</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-50 cursor-not-allowed">7</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-50 cursor-not-allowed">8</button>
+            <button type="button" disabled class="h-11 bg-surface-muted text-on-surface border border-outline-subtle rounded-sm font-mono text-label-sm opacity-50 cursor-not-allowed">9</button>
+          </div>
+
+          <!-- Bottom Legend & Close -->
+          <div class="flex items-center justify-between gap-sm pt-sm border-t-2 border-outline-subtle">
+            <span class="font-label text-label-sm text-on-surface-muted">亮燈＝已完成・灰色＝還沒到</span>
+            <button type="button" class="hard-interactive hard-shadow-sm px-md py-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">關閉</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 存檔／讀檔代碼彈窗 -->
+      <section aria-label="存檔與讀檔代碼彈窗" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm pb-sm border-b-2 border-outline-subtle">
+          <span class="px-sm py-xs bg-tertiary text-on-tertiary border-2 border-outline rounded-sm font-label text-label-sm">彈窗 2</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-card">存檔／讀檔代碼彈窗</span>
+        </div>
+
+        <div role="dialog" aria-label="存檔與讀取進度" class="hard-shadow-md bg-surface-elevated border-4 border-outline rounded-xl p-md flex flex-col gap-md">
+          <div class="flex flex-col gap-xs">
+            <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface-elevated">💾 存檔與讀取進度</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">將進度轉換為代碼，下次貼上即可恢復</p>
+          </div>
+
+          <textarea id="save-code-textarea" rows="4" aria-label="存檔代碼輸入框" class="w-full p-sm bg-surface text-on-surface border-2 border-outline rounded-md font-mono text-mono-md resize-none focus:outline-none focus:ring-2 focus:ring-outline">SUDOKU-V185-9X9-8472A9F1-C028-4B11-903D-E4F128A7-PROGRESS64</textarea>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-sm">
+            <button type="button" onclick="setSaveFeedback(&#39;已產生最新進度代碼並複製！&#39;)" class="hard-interactive hard-shadow-sm py-sm px-md bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">📋 產生並複製代碼</button>
+            <button type="button" onclick="setSaveFeedback(&#39;已成功載入代碼進度，正在恢復盤面…&#39;)" class="hard-interactive hard-shadow-sm py-sm px-md bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">📥 貼上並載入進度</button>
+          </div>
+
+          <p id="save-feedback" class="font-label text-label-sm text-on-surface-muted text-center">支援四款遊戲單機盤面完整恢復</p>
+
+          <button type="button" class="hard-interactive hard-shadow-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">關閉</button>
+        </div>
+      </section>
+
+      <!-- 3. 單機過關彈窗（通用版） -->
+      <section aria-label="單機過關彈窗（通用版）" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm pb-sm border-b-2 border-outline-subtle">
+          <span class="px-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-sm font-label text-label-sm">彈窗 3</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-card">單機過關彈窗（通用版）</span>
+        </div>
+
+        <div role="dialog" aria-label="單機過關" class="hard-shadow-md bg-surface-elevated border-4 border-outline rounded-xl p-lg flex flex-col items-center text-center gap-md">
+          <!-- Trophy SVG -->
+          <div class="w-16 h-16 rounded-full bg-primary border-4 border-outline hard-shadow-sm flex items-center justify-center">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+              <path d="M4 22h16"></path>
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+            </svg>
+          </div>
+
+          <div class="flex flex-col items-center gap-xs">
+            <h2 data-design-text-token="headline-lg" class="font-display text-headline-lg text-on-surface-elevated">🎉 恭喜過關！</h2>
+            <!-- 3 Golden Stars -->
+            <div class="flex items-center gap-sm" aria-label="獲得 3 顆金星">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="#FFCC00" stroke="#1E293B" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="#FFCC00" stroke="#1E293B" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="#FFCC00" stroke="#1E293B" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+            </div>
+          </div>
+
+          <div class="w-full p-md bg-surface border-2 border-outline rounded-md flex items-center justify-between gap-sm flex-wrap">
+            <div class="flex flex-col items-start">
+              <span class="font-label text-label-sm text-on-surface-muted">完賽用時</span>
+              <span class="font-mono text-headline-md text-on-surface tabular-nums">03:42</span>
+            </div>
+            <span class="px-sm py-xs bg-primary text-on-primary border-2 border-outline rounded-full font-label text-label-sm hard-shadow-sm">🏆 破紀錄！新最佳成績</span>
+          </div>
+
+          <div class="w-full grid grid-cols-2 gap-sm">
+            <button type="button" class="hard-interactive hard-shadow-sm py-sm px-md bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">🔁 再來一局</button>
+            <button type="button" class="hard-interactive hard-shadow-sm py-sm px-md bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">🏠 回首頁</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 踩地雷單機失敗彈窗 -->
+      <section aria-label="踩地雷單機失敗彈窗" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm pb-sm border-b-2 border-outline-subtle">
+          <span class="px-sm py-xs bg-mines text-on-mines border-2 border-outline rounded-sm font-label text-label-sm">彈窗 4</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-card">踩地雷單機失敗彈窗</span>
+        </div>
+
+        <div role="dialog" aria-label="踩到地雷失敗" class="hard-shadow-md bg-surface-elevated border-4 border-outline rounded-xl p-lg flex flex-col items-center text-center gap-md">
+          <!-- Mine Explosion SVG -->
+          <div class="w-16 h-16 rounded-full bg-mines border-4 border-outline hard-shadow-sm flex items-center justify-center">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="13" r="6" fill="#1E293B"></circle>
+              <path d="M12 7V3M17.5 8.5l2-2M6.5 8.5l-2-2M12 19v2M19 13h2M3 13h2"></path>
+            </svg>
+          </div>
+
+          <h2 data-design-text-token="headline-lg" class="font-display text-headline-lg text-on-surface-elevated">💥 踩到地雷！</h2>
+
+          <div class="w-full grid grid-cols-2 gap-sm">
+            <div class="p-sm bg-surface border-2 border-outline rounded-md flex flex-col items-center">
+              <span class="font-label text-label-sm text-on-surface-muted">已開進度</span>
+              <span class="font-mono text-headline-md text-on-surface tabular-nums">64%</span>
+            </div>
+            <div class="p-sm bg-surface border-2 border-outline rounded-md flex flex-col items-center">
+              <span class="font-label text-label-sm text-on-surface-muted">剩餘雷數</span>
+              <span class="font-mono text-headline-md text-error tabular-nums">4 顆</span>
+            </div>
+          </div>
+
+          <div class="w-full flex flex-col gap-sm">
+            <button type="button" class="hard-interactive hard-shadow-sm w-full py-sm px-md bg-mines text-on-mines border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">🔁 再試一次</button>
+            <div class="grid grid-cols-2 gap-sm">
+              <button type="button" class="hard-interactive hard-shadow-sm py-sm px-md bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">⚙️ 更換盤面</button>
+              <button type="button" class="hard-interactive hard-shadow-sm py-sm px-md bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">🏠 回首頁</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    var monthIndex = 12;
+    function shiftMonth(delta) {
+      monthIndex += delta;
+      if (monthIndex < 1) monthIndex = 12;
+      if (monthIndex > 12) monthIndex = 1;
+      document.getElementById('cal-month-label').textContent = '📅 2026 年 ' + monthIndex + ' 月';
+    }
+    function setSaveFeedback(msg) {
+      document.getElementById('save-feedback').textContent = msg;
+    }
+  </script>
+
+
+</body></html>

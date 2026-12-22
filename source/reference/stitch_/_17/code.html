@@ -121,13 +121,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="每局結算畫面" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl w-full max-w-4xl flex flex-col overflow-hidden">
       <!-- Header -->
       <header class="bg-primary text-on-primary border-b-4 border-outline px-lg py-md flex items-center justify-between gap-md flex-wrap">
-        <div class="flex items-center gap-sm">
+        <div class="flex items-center gap-sm flex-wrap">
           <span class="px-md py-xs bg-ink text-on-ink border-2 border-outline rounded-md font-mono text-label-sm tabular-nums">第 3 / 5 局</span>
           <h1 data-design-text-token="headline-md" class="font-title text-headline-md text-on-primary">本局結算 · 數獨</h1>
+          <div class="inline-flex items-center p-0.5 bg-surface border-2 border-outline rounded-md gap-0.5" role="group" aria-label="角色視角">
+            <button type="button" id="rr-role-host" onclick="setRrRole(&#39;host&#39;)" class="px-xs py-0.5 bg-ink text-on-ink rounded-sm font-label text-[11px] cursor-pointer">房主</button>
+            <button type="button" id="rr-role-guest" onclick="setRrRole(&#39;guest&#39;)" class="px-xs py-0.5 bg-surface text-on-surface-muted rounded-sm font-label text-[11px] cursor-pointer">來賓</button>
+          </div>
         </div>
 
-        <div class="flex items-center gap-sm">
+        <div class="flex items-center gap-xs flex-wrap">
           <span class="px-md py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-mono text-label-sm tabular-nums">下一局倒數 10s</span>
+          <button id="rr-host-next" type="button" class="hard-interactive hard-shadow-sm px-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">▶ 立即進入第 4 局</button>
+          <button id="rr-host-abort" type="button" class="hard-interactive hard-shadow-sm px-sm py-xs bg-surface-elevated text-error border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">✖ 中止賽程</button>
+          <span id="rr-guest-wait" hidden class="px-sm py-xs bg-surface-elevated text-on-surface-muted border-2 border-outline rounded-md font-label text-label-sm">⏳ 等待房主或倒數進入下一局…</span>
         </div>
       </header>
 
@@ -140,7 +147,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">依完賽速度計分</span>
           </div>
 
-          <!-- #1 -->
+          <!-- #1 (Finished) -->
           <div class="hard-shadow-sm flex items-center justify-between gap-md px-md py-sm bg-primary text-on-primary border-4 border-outline rounded-lg">
             <div class="flex items-center gap-sm">
               <span class="w-8 h-8 rounded-md bg-ink text-on-ink flex items-center justify-center font-mono text-title-md">#1</span>
@@ -156,7 +163,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
           </div>
 
-          <!-- #2 -->
+          <!-- #2 (Finished) -->
           <div class="flex items-center justify-between gap-md px-md py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-lg">
             <div class="flex items-center gap-sm">
               <span class="w-8 h-8 rounded-md bg-surface-muted text-on-surface border-2 border-outline flex items-center justify-center font-mono text-title-md">#2</span>
@@ -172,14 +179,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
           </div>
 
-          <!-- #3 -->
+          <!-- #3 (Unfinished 89%) -->
           <div class="flex items-center justify-between gap-md px-md py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-lg">
             <div class="flex items-center gap-sm">
               <span class="w-8 h-8 rounded-md bg-surface-muted text-on-surface border-2 border-outline flex items-center justify-center font-mono text-title-md">#3</span>
               <span class="w-4 h-4 rounded-full bg-mines border-2 border-outline inline-block"></span>
               <div class="flex flex-col">
                 <span class="font-title text-title-md">大雄</span>
-                <span class="font-mono text-label-sm text-on-surface-muted tabular-nums">完賽用時 03:12</span>
+                <span class="font-mono text-label-sm text-on-surface-muted tabular-nums">未完賽（進度 89%）</span>
               </div>
             </div>
             <div class="flex items-center gap-sm">
@@ -188,14 +195,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
           </div>
 
-          <!-- #4 -->
+          <!-- #4 (Minesweeper Boom Out 62%) -->
           <div class="flex items-center justify-between gap-md px-md py-sm bg-surface text-on-surface border-2 border-outline rounded-lg">
             <div class="flex items-center gap-sm">
               <span class="w-8 h-8 rounded-md bg-surface-muted text-on-surface-muted border border-outline flex items-center justify-center font-mono text-title-md">#4</span>
               <span class="w-4 h-4 rounded-full bg-tertiary border-2 border-outline inline-block"></span>
               <div class="flex flex-col">
                 <span class="font-title text-title-md">阿凱</span>
-                <span class="font-mono text-label-sm text-on-surface-muted tabular-nums">進度 89%（未完賽）</span>
+                <span class="font-mono text-label-sm text-red-700 tabular-nums">💥 踩雷出局（進度 62%）</span>
               </div>
             </div>
             <div class="flex items-center gap-sm">
@@ -224,7 +231,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="bg-secondary text-on-secondary border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-sm">
             <span class="font-label text-label-sm">下一局預告（第 4 / 5 局）</span>
             <h3 class="font-title text-headline-md">數橋 Hashi</h3>
-            <span class="font-label text-label-sm">中等難度・大亂鬥道具開啟</span>
+            <span class="font-label text-label-sm">10×10 規格・大亂鬥道具開啟</span>
           </div>
         </aside>
       </div>
@@ -236,6 +243,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </footer>
     </section>
   </main>
+
+  <script>
+    function setRrRole(role) {
+      var isHost = role === 'host';
+      document.getElementById('rr-role-host').className = isHost ? 'px-xs py-0.5 bg-ink text-on-ink rounded-sm font-label text-[11px] cursor-pointer' : 'px-xs py-0.5 bg-surface text-on-surface-muted rounded-sm font-label text-[11px] cursor-pointer';
+      document.getElementById('rr-role-guest').className = !isHost ? 'px-xs py-0.5 bg-ink text-on-ink rounded-sm font-label text-[11px] cursor-pointer' : 'px-xs py-0.5 bg-surface text-on-surface-muted rounded-sm font-label text-[11px] cursor-pointer';
+      document.getElementById('rr-host-next').hidden = !isHost;
+      document.getElementById('rr-host-abort').hidden = !isHost;
+      document.getElementById('rr-guest-wait').hidden = isHost;
+    }
+  </script>
 
 
 

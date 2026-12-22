@@ -186,7 +186,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="grid grid-cols-1 md:grid-cols-2 gap-md items-stretch">
         <!-- 1. 數獨 Sudoku -->
         <!-- COMPONENT: card-interactive -->
-        <a href="#sudoku" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-primary text-on-primary border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full no-underline">
+        <a href="../sudoku-home-desktop/SudokuHomeDesktop.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-primary text-on-primary border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full no-underline">
           <div class="flex items-start justify-between gap-sm">
             <div class="flex items-center gap-md">
               <span class="w-12 h-12 rounded-md bg-surface-elevated border-2 border-outline flex items-center justify-center shrink-0">
@@ -213,7 +213,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </a>
 
         <!-- 2. 數橋 Hashi -->
-        <a href="#hashi" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-secondary text-on-secondary border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full no-underline">
+        <a href="../hashi-home-desktop/HashiHomeDesktop.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-secondary text-on-secondary border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full no-underline">
           <div class="flex items-start justify-between gap-sm">
             <div class="flex items-center gap-md">
               <span class="w-12 h-12 rounded-md bg-surface-elevated border-2 border-outline flex items-center justify-center shrink-0">
@@ -243,7 +243,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </a>
 
         <!-- 3. 踩地雷 Minesweeper -->
-        <a href="#mines" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-mines text-on-mines border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full no-underline">
+        <a href="../mines-home-desktop/MinesHomeDesktop.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-mines text-on-mines border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full no-underline">
           <div class="flex items-start justify-between gap-sm">
             <div class="flex items-center gap-md">
               <span class="w-12 h-12 rounded-md bg-surface-elevated border-2 border-outline flex items-center justify-center shrink-0">
@@ -270,7 +270,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </a>
 
         <!-- 4. 美術燈 Akari -->
-        <a href="#akari" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-tertiary text-on-tertiary border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full no-underline">
+        <a href="../akari-home-desktop/AkariHomeDesktop.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-tertiary text-on-tertiary border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full no-underline">
           <div class="flex items-start justify-between gap-sm">
             <div class="flex items-center gap-md">
               <span class="w-12 h-12 rounded-md bg-surface-elevated border-2 border-outline flex items-center justify-center shrink-0">
@@ -294,6 +294,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-tertiary tabular-nums">最佳 04:15</span>
           </div>
         </a>
+      </div>
+
+      <!-- Active Room Status Bar (Shown only when already in a room) -->
+      <div class="hard-shadow-sm bg-secondary/25 border-2 border-outline rounded-lg px-md py-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm flex-wrap">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-outline inline-block"></span>
+          <span class="font-label text-label-lg text-on-surface">目前仍在房間 <span class="font-mono font-bold">#4829</span></span>
+          <span class="font-label text-label-sm px-xs py-0.5 bg-surface-elevated text-on-surface-muted border border-outline-subtle rounded-sm">僅在已在房間中才顯示</span>
+        </div>
+        <button type="button" class="hard-interactive hard-shadow-sm inline-flex items-center gap-xs px-md py-xs bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer shrink-0">
+          <span>↩ 回到房間</span>
+        </button>
       </div>
 
       <!-- Multiplayer Party Banner -->
@@ -347,7 +359,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <footer class="pt-md text-center">
     <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">
-      Copyright © 2026 葉大帥. All rights reserved. (三磚益智 v1.75.0)
+      Copyright © 2026 葉大帥. All rights reserved. (三磚益智 v1.85.0)
     </p>
   </footer>
 
@@ -376,9 +388,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <p class="mt-sm font-label text-label-sm text-on-ink">將鏡頭對準好友等待室的 QR Code</p>
       </div>
 
-      <div class="grid grid-cols-2 gap-sm">
-        <button type="button" onclick="closeQrScanner()" class="hard-interactive hard-shadow-sm py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">改用手動輸入</button>
-        <button type="button" onclick="simulateQrScan(&#39;4829&#39;)" class="hard-interactive hard-shadow-sm py-sm bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">模擬掃到 4829</button>
+      <div class="flex flex-col gap-xs">
+        <p id="qr-scan-status" class="font-label text-label-sm text-center text-on-surface-muted">把朋友的邀請 QR 放進框裡</p>
+        <div class="flex items-center justify-between gap-sm">
+          <button type="button" onclick="toggleQrError()" class="px-sm py-xs bg-surface text-on-surface-muted border border-outline-subtle rounded-sm font-label text-label-sm cursor-pointer">權限拒絕示意</button>
+          <button type="button" onclick="closeQrScanner()" class="hard-interactive hard-shadow-sm flex-1 py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">改用手動輸入</button>
+        </div>
       </div>
     </div>
   </div>
@@ -390,9 +405,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     function closeQrScanner() {
       document.getElementById('qr-scanner-modal').hidden = true;
     }
-    function simulateQrScan(code) {
-      document.getElementById('room-code-desktop').value = code;
-      closeQrScanner();
+    function toggleQrError() {
+      var st = document.getElementById('qr-scan-status');
+      if (st.getAttribute('data-err') === '1') {
+        st.removeAttribute('data-err');
+        st.className = 'font-label text-label-sm text-center text-on-surface-muted';
+        st.textContent = '把朋友的邀請 QR 放進框裡';
+      } else {
+        st.setAttribute('data-err', '1');
+        st.className = 'font-label text-label-sm text-center text-red-700 font-bold';
+        st.textContent = '相機權限被拒絕，請改用手動輸入';
+      }
     }
   </script>
 

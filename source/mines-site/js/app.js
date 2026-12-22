@@ -1732,11 +1732,37 @@ function MinesGame() {
     ];
     window.PlatTutorial.show({ accent: ACCENT, title: '❓ 玩法教學', steps: steps });
   }
+  const [homePick, setHomePick] = useState(() => (sizeId === 16 ? 16 : (sizeId === 'custom' ? 'custom' : 9)));
+  const homePickRef = useRef(homePick); homePickRef.current = homePick;
+  const custCfgRef = useRef(custCfg); custCfgRef.current = custCfg;
   const platHomeCfgStable = useRef(null);
   if (!platHomeCfgStable.current) platHomeCfgStable.current = {
-    accent: ACCENT, titleChars: ['踩', '地', '雷'], enName: 'Minesweeper', subtitle: '掃雷推演 · 首步安全保護',
-    onAction: (name) => {
-      if (name === 'solo') openMinesSetup(false);
+    accent: ACCENT, titleChars: ['踩', '地', '雷'], enName: 'Minesweeper',
+    subtitle: '經典掃雷 · 愛心容錯與多樣雷區盤面',
+    soloSub: '自訂雷區尺寸與地雷數量',
+    onAction: (name, payload) => {
+      if (name === 'solo') {
+        const pk = homePickRef.current;
+        if (pk === 'custom') startCustom(custCfgRef.current);
+        else newGame(Number(pk) === 16 ? 16 : 9);
+      }
+      else if (name === 'solo-opt' && payload && payload.key === 'size') {
+        setHomePick(payload.id === 'custom' ? 'custom' : Number(payload.id));
+      }
+      else if (name === 'solo-cust' && payload) {
+        const cur = custCfgRef.current || { w: 12, h: 12, mines: 24 };
+        const next = { w: cur.w, h: cur.h, mines: cur.mines };
+        const v = payload.value === '' ? '' : parseInt(payload.value, 10);
+        next[payload.key] = isNaN(v) ? '' : v;
+        if (next.w !== '' && next.h !== '' && next.mines !== '') {
+          const cl = clampCustomSpec(next.w, next.h, next.mines);
+          setCustCfg(cl);
+          custCfgRef.current = cl;
+        } else {
+          setCustCfg(next);
+          custCfgRef.current = next;
+        }
+      }
       else if (name === 'daily') startDaily(dailySelRef.current);
       else if (name === 'prev') setDailySel(shiftDate(dailySelRef.current, -1));
       else if (name === 'next') setDailySel(shiftDate(dailySelRef.current, 1));
@@ -1749,14 +1775,19 @@ function MinesGame() {
     if (typeof window === 'undefined' || typeof window.PlatHome === 'undefined') return;
     if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'mines') return;
     if (screen !== 'home') { if (window.PlatHome.isAttached() && !window.PlatHome._elConnected()) window.PlatHome.detach(window.PlatHome._el()); return; }
+    const activeView = document.body.getAttribute('data-view');
+    if (activeView && activeView !== 'mines') return;
     const el = platHomeRef.current;
     if (el && (window.PlatHome._el() !== el || !window.PlatHome._elConnected())) window.PlatHome.attach(el, platHomeCfgStable.current);
   });
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.PlatHome === 'undefined' || !window.PlatHome.isAttached()) return;
-    if (screen !== 'home') return;
+    if (screen !== 'home' || !platHomeRef.current || window.PlatHome._el() !== platHomeRef.current) return;
     const recs = readDailyRecords(), streak = readDailyStreak();
     const done = recs[dailySel] != null;
+    const b9 = bestText(9), b16 = bestText(16);
+    const cl = clampCustomSpec(custCfg.w, custCfg.h, custCfg.mines);
+    const soloBest = (homePick === 9 ? (b9 ? b9.replace(/^最佳 /, '') : '') : (homePick === 16 ? (b16 ? b16.replace(/^最佳 /, '') : '') : ''));
     window.PlatHome.update({
       dailyDate: dailySel,
       dailyIsToday: dailySel === todayStr(),
@@ -1765,6 +1796,28 @@ function MinesGame() {
       canNext: dailySel < todayStr(),
       streak: streak.count || 0,
       bestText: done ? fmtTime(recs[dailySel]) : '',
+      soloBest: soloBest,
+      dailyMeta: done ? ('完賽時間 ' + fmtTime(recs[dailySel])) : '9×9 每日標準盤面',
+      solo: {
+        listLabel: '雷區規格',
+        listKey: 'size',
+        value: homePick,
+        list: [
+          { id: 9, label: '9×9 (10雷)', right: b9 || '尚無紀錄' },
+          { id: 16, label: '16×16 (40雷)', right: b16 || '尚無紀錄' },
+          { id: 'custom', label: '自訂盤面' }
+        ],
+        custom: {
+          open: homePick === 'custom',
+          fields: [
+            { key: 'w', label: '寬 (8~30)', min: 8, max: 30, value: custCfg.w },
+            { key: 'h', label: '高 (8~24)', min: 8, max: 24, value: custCfg.h },
+            { key: 'mines', label: '地雷數', min: 5, max: cl.w * cl.h - 9, value: custCfg.mines }
+          ],
+          note: '首點 3×3 保護圈須留 9 格安全區（目前上限 ' + (cl.w * cl.h - 9) + ' 雷），超出範圍會自動修正'
+        },
+        cta: homePick === 'custom' ? ('開始挑戰（' + cl.w + '×' + cl.h + '・' + cl.mines + '雷）') : '開始單機挑戰'
+      },
       inPlatform: isPlat
     });
   });
@@ -1959,7 +2012,8 @@ function MinesGame() {
   // ---------- 渲染 ----------
   const gapPx = spec.w >= 14 ? 2 : 3; // 舊版以 sizeId===16 二分；改依盤寬通式（自訂尺寸同規：寬盤間隔 2、窄盤 3）
   // 盤面隨視窗放大（iPad/大螢幕不再縮成手機尺寸）：可用寬 = min(視窗, 720) − 根層 padding 24 − 卡片 padding/邊框 26
-  const cellPx = Math.max(spec.w <= 10 ? 28 : 22, Math.min(spec.w <= 10 ? 64 : 38, Math.floor((Math.min(vpW, 720) - 50 - (spec.w - 1) * gapPx) / spec.w))); // 格長上下限舊版以 9/16 二分，改依盤寬通式（窄盤 28–64、寬盤 22–38，與舊 9×9/16×16 完全等值）；16×16 舊下限 18px 在手機上只剩 19px 一格、間隔 2px，手指/觸控筆必沾鄰格（誤觸主因之一）→ 下限拉到 22，超出螢幕時靠盤面橫向捲動
+  const availW = vpW >= 1024 ? 580 : Math.max(260, vpW - 44);
+  const cellPx = Math.max(spec.w <= 10 ? 26 : 22, Math.min(spec.w <= 10 ? 54 : 36, Math.floor((availW - 26 - (spec.w - 1) * gapPx) / spec.w)));
   const zCellPx = Math.max(14, Math.round(cellPx * zoom)); // 使用者縮放後的實際格長（zoom=1 即適應螢幕原尺寸）
   const colW = spec.w * cellPx + (spec.w - 1) * gapPx + 26; // 對局畫面所有欄位（標頭列/狀態列/進度/貢獻/PlatBar）與盤同寬，不再各寬各的
   function renderCell(i) {
@@ -2114,25 +2168,9 @@ function MinesGame() {
   function openDailyCal() { if (window.PlatCalendar) window.PlatCalendar.show({ accent: ACCENT, records: readDailyRecords(), selected: dailySel, onPick: (ds) => { setDailySel(ds); startDaily(ds); } }); } // 每日月曆已統一為殼端 PlatCalendar（v1.16）
 
   if (screen === 'home') {
-    // 主畫面由殼 PlatHome 單一實作渲染（框架層 F2）；上方補 Stitch v2 (_27) 尺寸預設速選卡（嚴守 Decision #1：9×9/10雷、16×16/40雷、自訂 寬8–30 高8–24 雷5~(W×H−9)）
+    // 主畫面由殼 PlatHome 單一實作渲染（Stitch _27/_28，嚴守 9×9/10雷、16×16/40雷、自訂 寬8–30 高8–24 雷5~(W×H−9)）
     return (
-      <div key="home" className="min-h-screen w-full flex flex-col items-center p-4">
-        <div className="w-full max-w-md mb-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] z-10" aria-label="快速開局尺寸">
-          <div className="grid grid-cols-3 gap-2">
-            <button type="button" onClick={() => newGame(9)} className="plat-btn-hard plat-btn-hard-2 py-2 px-2 bg-[#FB923C] text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight">
-              <span className="text-sm">9×9</span>
-              <span className="text-[10px] opacity-80">10 雷</span>
-            </button>
-            <button type="button" onClick={() => newGame(16)} className="plat-btn-hard plat-btn-hard-2 py-2 px-2 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight">
-              <span className="text-sm">16×16</span>
-              <span className="text-[10px] opacity-75">40 雷</span>
-            </button>
-            <button type="button" onClick={() => openMinesSetup(false)} className="plat-btn-hard plat-btn-hard-2 py-2 px-2 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight" title="自訂寬 8–30、高 8–24、雷 5~(W×H−9)">
-              <span className="text-sm">自訂</span>
-              <span className="text-[10px] opacity-75">8–30×8–24</span>
-            </button>
-          </div>
-        </div>
+      <div key="home" className="min-h-screen w-full flex flex-col items-center justify-center p-3 md:p-6">
         <div ref={platHomeRef} className="contents"></div>
         {typeof window !== 'undefined' && !window.PlatHome && (
           <div className="fixed inset-0 flex flex-col items-center justify-center p-4">
@@ -2210,7 +2248,7 @@ function MinesGame() {
   const over = status === 'won' || status === 'lost';
   const hbtn = "plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 bg-white border-2 border-slate-800 rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] flex items-center gap-1 text-slate-800 shrink-0";
   return (
-    <div key="game" className="h-screen w-screen p-1 md:p-4 flex flex-col items-center font-sans relative overflow-visible" style={{ backgroundColor: '#FFFAF0', backgroundImage: 'radial-gradient(#f7ddba 2px, transparent 2px)', backgroundSize: '12px 12px' }}>
+    <div key="game" className="min-h-screen w-full p-2 md:p-4 flex flex-col items-center font-sans relative overflow-visible">
       {/* 對局外框：殼 PlatFrame 單一實作（v1.71.0）——頂欄 PlatTopCard 掛外框頂區、盤面/底部列 portal 進外框內容區；舊自有外框 div 已刪 */}
       <div ref={platFrameRef} className="w-full h-full overflow-visible"></div>
       {ptcSlot && ReactDOM.createPortal((
@@ -2259,70 +2297,105 @@ function MinesGame() {
         )}
       {frameBody && ReactDOM.createPortal((
         <React.Fragment>
-          <div className="flex-1 overflow-y-auto min-h-0 flex flex-col items-center px-2 py-2 w-full">
-          <div className="relative shrink-0" style={{ maxWidth: '100%' }}>
-            <div ref={boardScrollRef} onScroll={updScrollUi} className="mines-board-scroll bg-[#fffaf0] border-[3px] border-slate-800 rounded-xl p-2.5 shadow-[4px_4px_0px_rgba(30,41,59,1)] animate-fadeIn" style={{ maxWidth: '100%', overflowX: 'auto', overflowY: zoom > 1 ? 'auto' : 'visible', maxHeight: zoom > 1 ? '68vh' : 'none' }}>
-              <div ref={boardZoomRef} style={{ width: 'max-content', margin: '0 auto', position: 'relative' }}>{renderBoard()}
-                <svg ref={doodleSvgRef} viewBox={'0 0 1000 ' + (1000 * spec.h / spec.w)} preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: inputMode === 'draw' ? 'auto' : 'none', touchAction: 'none', zIndex: 5 }} onPointerDown={onDoodleDown} onPointerMove={onDoodleMove} onPointerUp={onDoodleUp} onPointerCancel={onDoodleUp}>
-                  {strokes.map(sv => (<path key={sv.id} d={'M ' + sv.pts.map(pt => pt[0] + ' ' + pt[1]).join(' L ')} fill="none" stroke={sv.color} strokeOpacity={mpOn && sv.uid !== myId ? 0.55 : 0.9} strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" />))}
-                  {livePts && livePts.length > 1 && (<path d={'M ' + livePts.map(pt => pt[0] + ' ' + pt[1]).join(' L ')} fill="none" stroke={myStrokeColor()} strokeOpacity="0.9" strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" />)}
-                </svg>
+          <div className="flex-1 overflow-y-auto min-h-0 w-full p-2.5 md:p-5">
+            <div className="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+              <div className="lg:col-span-7 flex flex-col items-center w-full">
+                <div className="relative shrink-0" style={{ maxWidth: '100%' }}>
+                  <div ref={boardScrollRef} onScroll={updScrollUi} className="mines-board-scroll bg-white border-4 border-[#1e293b] rounded-xl p-2.5 shadow-[4px_4px_0px_#1e293b] animate-fadeIn" style={{ maxWidth: '100%', overflowX: 'auto', overflowY: zoom > 1 ? 'auto' : 'visible', maxHeight: zoom > 1 ? '68vh' : 'none' }}>
+                    <div ref={boardZoomRef} style={{ width: 'max-content', margin: '0 auto', position: 'relative' }}>{renderBoard()}
+                      <svg ref={doodleSvgRef} viewBox={'0 0 1000 ' + (1000 * spec.h / spec.w)} preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: inputMode === 'draw' ? 'auto' : 'none', touchAction: 'none', zIndex: 5 }} onPointerDown={onDoodleDown} onPointerMove={onDoodleMove} onPointerUp={onDoodleUp} onPointerCancel={onDoodleUp}>
+                        {strokes.map(sv => (<path key={sv.id} d={'M ' + sv.pts.map(pt => pt[0] + ' ' + pt[1]).join(' L ')} fill="none" stroke={sv.color} strokeOpacity={mpOn && sv.uid !== myId ? 0.55 : 0.9} strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" />))}
+                        {livePts && livePts.length > 1 && (<path d={'M ' + livePts.map(pt => pt[0] + ' ' + pt[1]).join(' L ')} fill="none" stroke={myStrokeColor()} strokeOpacity="0.9" strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" />)}
+                      </svg>
+                    </div>
+                  </div>
+                  <div ref={fadeRRef} style={{ position: 'absolute', top: 3, right: 3, bottom: 3, width: 30, pointerEvents: 'none', opacity: 0, transition: 'opacity .25s', background: 'linear-gradient(to right, rgba(255,255,255,0), rgba(255,255,255,.96))', borderTopRightRadius: 9, borderBottomRightRadius: 9 }}></div>
+                  <div ref={fadeBRef} style={{ position: 'absolute', left: 3, right: 3, bottom: 3, height: 30, pointerEvents: 'none', opacity: 0, transition: 'opacity .25s', background: 'linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,.96))', borderBottomLeftRadius: 9, borderBottomRightRadius: 9 }}></div>
+                  <div ref={fadeLRef} style={{ position: 'absolute', top: 3, left: 3, bottom: 3, width: 30, pointerEvents: 'none', opacity: 0, transition: 'opacity .25s', background: 'linear-gradient(to left, rgba(255,255,255,0), rgba(255,255,255,.96))', borderTopLeftRadius: 9, borderBottomLeftRadius: 9 }}></div>
+                  <div ref={fadeTRef} style={{ position: 'absolute', left: 3, right: 3, top: 3, height: 30, pointerEvents: 'none', opacity: 0, transition: 'opacity .25s', background: 'linear-gradient(to top, rgba(255,255,255,0), rgba(255,255,255,.96))', borderTopLeftRadius: 9, borderTopRightRadius: 9 }}></div>
+                  <div ref={indVTrackRef} style={{ position: 'absolute', top: 8, bottom: 8, right: 5, width: 6, borderRadius: 3, background: 'rgba(30,41,59,.14)', display: 'none', pointerEvents: 'none' }}>
+                    <div ref={indVRef} style={{ position: 'absolute', left: 0, width: '100%', borderRadius: 3, background: '#fb923c', border: '1px solid rgba(30,41,59,.55)' }}></div>
+                  </div>
+                  <div ref={indHTrackRef} style={{ position: 'absolute', left: 8, right: 8, bottom: 5, height: 6, borderRadius: 3, background: 'rgba(30,41,59,.14)', display: 'none', pointerEvents: 'none' }}>
+                    <div ref={indHRef} style={{ position: 'absolute', top: 0, height: '100%', borderRadius: 3, background: '#fb923c', border: '1px solid rgba(30,41,59,.55)' }}></div>
+                  </div>
+                </div>
+                {mpOn && mpRef.current.mode === 'coop' && ownArr && (() => { var cc = players.map((p, ix) => ({ p: p, n: ownArr.reduce((a, o) => a + (o === ix ? 1 : 0), 0) })).filter(c => !c.p.spectator && !c.p.pending); var tot = cc.reduce((a, c) => a + c.n, 0); return (
+                  <div className="w-full mt-2" style={{ width: colW, maxWidth: '100%' }}>
+                    <div className="flex h-3.5 rounded-full overflow-hidden border-2 border-[#1E293B] bg-white">
+                      {tot > 0 && cc.map(c => c.n > 0 ? <div key={c.p.id} style={{ width: (c.n / tot * 100) + '%', background: c.p.color }}></div> : null)}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 mt-1.5">
+                      {cc.map(c => (
+                        <span key={c.p.id} className="text-xs font-black px-2 py-1 rounded-full border-2 border-[#1E293B] bg-white flex items-center gap-1">
+                          <span className="w-2.5 h-2.5 rounded-full border border-[#1E293B]" style={{ background: c.p.color }}></span>{c.p.name} 開了 {c.n} 格{tot > 0 ? '・' + Math.round(c.n / tot * 100) + '%' : ''}
+                        </span>))}
+                    </div>
+                  </div>); })()}
+                {mpOn && mpRef.current.mode === 'race' && mpPhase === 'playing' && !myOutcome && !iAmSpec() && (
+                  <div className="w-full mt-2 flex flex-wrap gap-1.5" style={{ width: colW, maxWidth: "100%" }}>
+                    {players.filter(p => !p.spectator && !p.pending && p.id !== myId).map(p => { const g = godBoards[p.id] || { progress: 0, state: 'playing' }; return (
+                      <div key={p.id} data-fly-uid={p.id} className="shrink-0 flex flex-col gap-0.5 border-2 border-[#1E293B] rounded px-1.5 py-0.5 relative bg-white shadow-[2px_2px_0px_#1E293B]">
+                        <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l-[1px]" style={{ background: p.color }}></div>
+                        <div className="flex items-center gap-1 text-[10px] md:text-xs font-bold text-[#1E293B] pl-1.5 whitespace-nowrap">
+                          {p.name} {g.state === 'finished' ? <PlatIc name="flag" fallback="🏁" /> : g.state === 'boom' ? <PlatIc name="boom" fallback="💥" /> : <span className="text-emerald-600 font-mono ml-1"><PlatPct value={Math.floor(effOfGod(g) * 100)} /></span>}
+                        </div>
+                        <div className="w-24 md:w-32 h-1.5 bg-slate-200 rounded-full overflow-hidden ml-1.5 relative border border-slate-300">
+                          <div className="h-full plat-pbar" style={{ width: Math.floor(effOfGod(g) * 100) + '%', background: p.color }}></div>
+                        </div>
+                      </div>); })}
+                  </div>
+                )}
               </div>
+
+              <aside className="lg:col-span-5 flex flex-col gap-3 w-full">
+                {mpOn && mpRef.current.mode === 'race' && mpRef.current.itemsAllow && mpPhase === 'playing' && !myOutcome && !iAmSpec() && (
+                  <div className="plat-item-rail bg-white border-4 border-[#1e293b] rounded-xl p-3 shadow-[4px_4px_0_#1e293b] flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-black text-sm text-[#1e293b]">大亂鬥道具</span>
+                      <span className="font-bold text-xs text-slate-500">滿 3 個自動發動</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <button data-fly-me="gift" onClick={() => useGift()} disabled={myItems.gift <= 0} className="plat-btn-hard plat-btn-hard-3 relative py-2 px-1.5 rounded-xl bg-[#4ADE80] text-[#1E293B] border-2 border-[#1E293B] shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 flex flex-col items-center justify-center gap-0.5" title="禮物：幫自己把一顆地雷標上旗子並鎖定（自己按才發動）">
+                        <span className="font-black text-[11px] whitespace-nowrap"><PlatIc name="gift" fallback="🎁" /> 鎖定旗禮物</span>
+                        <span className="font-mono text-xs px-2 bg-white text-[#1E293B] border border-[#1E293B] rounded"><PlatNum value={myItems.gift} />/3</span>
+                      </button>
+                      <button onClick={() => fireItem('question')} disabled={myItems.question <= 0} className="plat-btn-hard plat-btn-hard-3 relative py-2 px-1.5 rounded-xl bg-[#E9D5FF] text-[#1E293B] border-2 border-[#1E293B] shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 flex flex-col items-center justify-center gap-0.5" title="問號干擾：把對手 3–6 個還沒確定的數字變成問號（10 秒）">
+                        <span className="font-black text-[11px] whitespace-nowrap"><PlatIc name="help" fallback="❓" /> 問號干擾</span>
+                        <span className="font-mono text-xs px-2 bg-white text-[#1E293B] border border-[#1E293B] rounded"><PlatNum value={myItems.question} />/3</span>
+                      </button>
+                      <button onClick={() => fireItem('backfill')} disabled={myItems.backfill <= 0} className="plat-btn-hard plat-btn-hard-3 relative py-2 px-1.5 rounded-xl bg-[#FB923C] text-[#1E293B] border-2 border-[#1E293B] shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 flex flex-col items-center justify-center gap-0.5" title="回填：把對手已打開的一片格子（3×3，連鎖空格整片）蓋回去">
+                        <span className="font-black text-[11px] whitespace-nowrap"><PlatIc name="rewind" fallback="⏪" /> 回填</span>
+                        <span className="font-mono text-xs px-2 bg-white text-[#1E293B] border border-[#1E293B] rounded"><PlatNum value={myItems.backfill} />/3</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="bg-white border-4 border-[#1e293b] rounded-xl p-3 shadow-[4px_4px_0_#1e293b] flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-black text-sm text-[#1e293b]">操作模式</span>
+                    <span className="font-mono font-black text-xs text-slate-600">已插旗 {flagsUsed} / {spec.mines}</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => setInputMode('dig')} className="plat-btn-hard py-2 px-2 rounded-lg border-2 border-[#1e293b] font-black text-sm shadow-[2px_2px_0_#1e293b]" style={inputMode === 'dig' ? { background: ACCENT, color: '#1e293b' } : { background: '#f1f5f9', color: '#475569' }}><PlatIc name="pick" fallback="⛏️" /> 挖開模式</button>
+                    <button type="button" onClick={() => setInputMode('flag')} className="plat-btn-hard py-2 px-2 rounded-lg border-2 border-[#1e293b] font-black text-sm shadow-[2px_2px_0_#1e293b]" style={inputMode === 'flag' ? { background: '#dc2626', color: '#ffffff' } : { background: '#f1f5f9', color: '#475569' }}>🚩 插旗模式</button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t-2 border-slate-200 text-xs font-black text-[#1e293b]">
+                    <div className="p-2 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-lg flex items-center justify-between"><span>剩餘雷數</span><span className="font-mono">{spec.mines - flagsUsed}</span></div>
+                    <div className="p-2 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-lg flex items-center justify-between" onClick={toggleProgMode} style={{ cursor: 'pointer' }}><span>{progMode === 'bv' ? '3BV進度' : '開格進度'}</span><span className="font-mono"><PlatPct value={Math.floor((progMode === 'bv' ? effProg : progress) * 100)} /></span></div>
+                  </div>
+                  {!mpOn && (
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t-2 border-slate-200">
+                      <button type="button" onClick={() => { if (dailyDate) startDaily(dailyDate); else newGame(sizeId); }} className="plat-btn-hard py-1.5 px-2 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-lg font-black text-xs text-[#1e293b] shadow-[2px_2px_0_#1e293b]"><PlatIc name="refresh" fallback="🔄" /> 新題／重開</button>
+                      <button type="button" onClick={() => { setSaveCode(''); setShowSaveModal(true); }} className="plat-btn-hard py-1.5 px-2 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-lg font-black text-xs text-[#1e293b] shadow-[2px_2px_0_#1e293b]"><PlatIc name="save" fallback="💾" /> 存檔／讀檔</button>
+                    </div>
+                  )}
+                </div>
+              </aside>
             </div>
-            <div ref={fadeRRef} style={{ position: 'absolute', top: 3, right: 3, bottom: 3, width: 30, pointerEvents: 'none', opacity: 0, transition: 'opacity .25s', background: 'linear-gradient(to right, rgba(255,251,243,0), rgba(255,251,243,.96))', borderTopRightRadius: 9, borderBottomRightRadius: 9 }}></div>
-            <div ref={fadeBRef} style={{ position: 'absolute', left: 3, right: 3, bottom: 3, height: 30, pointerEvents: 'none', opacity: 0, transition: 'opacity .25s', background: 'linear-gradient(to bottom, rgba(255,251,243,0), rgba(255,251,243,.96))', borderBottomLeftRadius: 9, borderBottomRightRadius: 9 }}></div>
-            <div ref={fadeLRef} style={{ position: 'absolute', top: 3, left: 3, bottom: 3, width: 30, pointerEvents: 'none', opacity: 0, transition: 'opacity .25s', background: 'linear-gradient(to left, rgba(255,251,243,0), rgba(255,251,243,.96))', borderTopLeftRadius: 9, borderBottomLeftRadius: 9 }}></div>
-            <div ref={fadeTRef} style={{ position: 'absolute', left: 3, right: 3, top: 3, height: 30, pointerEvents: 'none', opacity: 0, transition: 'opacity .25s', background: 'linear-gradient(to top, rgba(255,251,243,0), rgba(255,251,243,.96))', borderTopLeftRadius: 9, borderTopRightRadius: 9 }}></div>
-            <div ref={indVTrackRef} style={{ position: 'absolute', top: 8, bottom: 8, right: 5, width: 6, borderRadius: 3, background: 'rgba(30,41,59,.14)', display: 'none', pointerEvents: 'none' }}>
-              <div ref={indVRef} style={{ position: 'absolute', left: 0, width: '100%', borderRadius: 3, background: '#fb923c', border: '1px solid rgba(30,41,59,.55)' }}></div>
-            </div>
-            <div ref={indHTrackRef} style={{ position: 'absolute', left: 8, right: 8, bottom: 5, height: 6, borderRadius: 3, background: 'rgba(30,41,59,.14)', display: 'none', pointerEvents: 'none' }}>
-              <div ref={indHRef} style={{ position: 'absolute', top: 0, height: '100%', borderRadius: 3, background: '#fb923c', border: '1px solid rgba(30,41,59,.55)' }}></div>
-            </div>
-          </div>
-      {mpOn && mpRef.current.mode === 'race' && mpRef.current.itemsAllow && mpPhase === 'playing' && !myOutcome && !iAmSpec() && (
-        <div className="plat-item-rail w-full mt-2 grid grid-cols-3 gap-2 shrink-0" style={{ width: colW, maxWidth: '100%' }}>
-          <button data-fly-me="gift" onClick={() => useGift()} disabled={myItems.gift <= 0} className="plat-btn-hard plat-btn-hard-3 relative py-2 px-2 rounded-xl bg-[#4ADE80] text-[#1E293B] border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] disabled:opacity-40 flex flex-col items-center justify-center gap-0.5" title="禮物：幫自己把一顆地雷標上旗子並鎖定（自己按才發動）">
-            <span className="font-black text-xs whitespace-nowrap"><PlatIc name="gift" fallback="🎁" /> 鎖定旗禮物</span>
-            <span className="font-mono text-xs px-2 bg-white text-[#1E293B] border border-[#1E293B] rounded"><PlatNum value={myItems.gift} />/3</span>
-          </button>
-          <button onClick={() => fireItem('question')} disabled={myItems.question <= 0} className="plat-btn-hard plat-btn-hard-3 relative py-2 px-2 rounded-xl bg-[#E9D5FF] text-[#1E293B] border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] disabled:opacity-40 flex flex-col items-center justify-center gap-0.5" title="問號干擾：把對手 3–6 個還沒確定的數字變成問號（10 秒）">
-            <span className="font-black text-xs whitespace-nowrap"><PlatIc name="help" fallback="❓" /> 問號干擾</span>
-            <span className="font-mono text-xs px-2 bg-white text-[#1E293B] border border-[#1E293B] rounded"><PlatNum value={myItems.question} />/3</span>
-          </button>
-          <button onClick={() => fireItem('backfill')} disabled={myItems.backfill <= 0} className="plat-btn-hard plat-btn-hard-3 relative py-2 px-2 rounded-xl bg-[#FB923C] text-[#1E293B] border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] disabled:opacity-40 flex flex-col items-center justify-center gap-0.5" title="回填：把對手已打開的一片格子（3×3，連鎖空格整片）蓋回去">
-            <span className="font-black text-xs whitespace-nowrap"><PlatIc name="rewind" fallback="⏪" /> 回填</span>
-            <span className="font-mono text-xs px-2 bg-white text-[#1E293B] border border-[#1E293B] rounded"><PlatNum value={myItems.backfill} />/3</span>
-          </button>
-        </div>)}
-      {itemToast && (<div className="fixed left-1/2 bottom-24 z-[96] -translate-x-1/2 bg-[#1E293B] text-white font-black text-sm px-4 py-2 rounded-full border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] animate-popIn text-center" style={{ maxWidth: '92vw' }}>{itemToast}</div>)}
-      {mpOn && mpRef.current.mode === 'coop' && ownArr && (() => { var cc = players.map((p, ix) => ({ p: p, n: ownArr.reduce((a, o) => a + (o === ix ? 1 : 0), 0) })).filter(c => !c.p.spectator && !c.p.pending); var tot = cc.reduce((a, c) => a + c.n, 0); return (
-        <div className="w-full mt-2" style={{ width: colW, maxWidth: '100%' }}>
-          <div className="flex h-3.5 rounded-full overflow-hidden border-2 border-[#1E293B] bg-white">
-            {tot > 0 && cc.map(c => c.n > 0 ? <div key={c.p.id} style={{ width: (c.n / tot * 100) + '%', background: c.p.color }}></div> : null)}
-          </div>
-          <div className="flex flex-wrap gap-1.5 mt-1.5">
-            {cc.map(c => (
-              <span key={c.p.id} className="text-xs font-black px-2 py-1 rounded-full border-2 border-[#1E293B] bg-white flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full border border-[#1E293B]" style={{ background: c.p.color }}></span>{c.p.name} 開了 {c.n} 格{tot > 0 ? '・' + Math.round(c.n / tot * 100) + '%' : ''}
-              </span>))}
-          </div>
-        </div>); })()}
-      {mpOn && mpRef.current.mode === 'race' && mpPhase === 'playing' && !myOutcome && !iAmSpec() && (
-        <div className="w-full mt-2 flex flex-wrap gap-1.5" style={{ width: colW, maxWidth: "100%" }}>
-          {players.filter(p => !p.spectator && !p.pending && p.id !== myId).map(p => { const g = godBoards[p.id] || { progress: 0, state: 'playing' }; return (
-            <div key={p.id} data-fly-uid={p.id} className="shrink-0 flex flex-col gap-0.5 border-2 border-[#1E293B] rounded px-1.5 py-0.5 relative bg-white shadow-[2px_2px_0px_#1E293B]">
-              <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l-[1px]" style={{ background: p.color }}></div>
-              <div className="flex items-center gap-1 text-[10px] md:text-xs font-bold text-[#1E293B] pl-1.5 whitespace-nowrap">
-                {p.name} {g.state === 'finished' ? <PlatIc name="flag" fallback="🏁" /> : g.state === 'boom' ? <PlatIc name="boom" fallback="💥" /> : <span className="text-emerald-600 font-mono ml-1"><PlatPct value={Math.floor(effOfGod(g) * 100)} /></span>}
-              </div>
-              <div className="w-24 md:w-32 h-1.5 bg-slate-200 rounded-full overflow-hidden ml-1.5 relative border border-slate-300">
-                <div className="h-full plat-pbar" style={{ width: Math.floor(effOfGod(g) * 100) + '%', background: p.color }}></div>
-              </div>
-            </div>); })}
-        </div>
-      )}
-          {renderGodPanel()}
+            {itemToast && (<div className="fixed left-1/2 bottom-24 z-[96] -translate-x-1/2 bg-[#1E293B] text-white font-black text-sm px-4 py-2 rounded-full border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] animate-popIn text-center" style={{ maxWidth: '92vw' }}>{itemToast}</div>)}
+            <div className="w-full max-w-5xl mx-auto flex justify-center">{renderGodPanel()}</div>
           </div>
           <div ref={platBarRef} className="h-16 shrink-0 w-full overflow-visible"></div>
         </React.Fragment>

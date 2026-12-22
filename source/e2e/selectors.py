@@ -118,9 +118,12 @@ def return_to_lobby_from_game_home(page: Page, game: str, timeout: int = 10000) 
 # =============================================================================
 
 def open_solo_setup_if_modal(page: Page, game: str) -> bool:
-    """If v1.85.0 PlatHome [data-ph='solo'] exists, click it to open #plat-setup.
-    Returns True if #plat-setup modal is open, False if v2.0.0 inline home is used.
+    """Return False when v2.0.0 Stitch inline PlatHome ([data-ph-opt]) is present;
+    only click [data-ph='solo'] to open #plat-setup for legacy v1.85.0 modal homes.
     """
+    inline_opts = page.locator(f"#view-{game} [data-ph-opt]").first
+    if inline_opts.is_visible():
+        return False
     solo_btn = page.locator(f'#view-{game} [data-ph="solo"]').first
     if solo_btn.is_visible():
         solo_btn.click()
@@ -185,16 +188,18 @@ def start_solo_game(
             scope.locator('[data-pse="cust-start"]').first.click()
         else:
             # v2.0.0 inline home custom section
-            cust_btn = scope.locator('button:has-text("自訂")').first
+            cust_btn = scope.locator('[data-ph-opt$=":custom"], button:has-text("自訂")').first
             if cust_btn.is_visible():
                 cust_btn.click()
             for key, val in custom.items():
-                inp = scope.locator(f'[data-pse-field="{key}"], input[name="{key}"], input[data-field="{key}"]').first
+                inp = scope.locator(
+                    f'[data-ph-cust="{key}"], [data-pse-field="{key}"], input[name="{key}"], input[data-field="{key}"]'
+                ).first
                 if inp.is_visible():
                     inp.fill(str(val))
                     inp.dispatch_event("input")
                     inp.dispatch_event("change")
-            start_btn = scope.locator('[data-pse="cust-start"], button:has-text("開始挑戰"), button:has-text("產生")').first
+            start_btn = scope.locator('[data-ph="solo"], [data-pse="cust-start"], button:has-text("開始挑戰"), button:has-text("產生")').first
             start_btn.click()
         _wait_for_board_ready(page, game, timeout=timeout)
         return
@@ -202,23 +207,23 @@ def start_solo_game(
     if game == "sudoku":
         if preset:
             pat = re.compile(preset.replace("x", "[x×]"), re.I)
-            opt = scope.locator(f'[data-pse-gopt="size"][data-pse-gid="{preset}"], [data-pse-gopt="size"]').filter(has_text=pat).first
+            opt = scope.locator(f'[data-ph-opt="size:{preset}"], [data-pse-gopt="size"][data-pse-gid="{preset}"], [data-ph-opt^="size:"], [data-pse-gopt="size"]').filter(has_text=pat).first
             if not opt.is_visible():
                 opt = scope.locator("button").filter(has_text=pat).first
             opt.click()
         if difficulty:
             diff_map = {"easy": "簡單", "medium": "普通|中等", "hard": "困難"}
             pat = re.compile(diff_map.get(difficulty, difficulty), re.I)
-            opt = scope.locator(f'[data-pse-gopt="diff"][data-pse-gid="{difficulty}"], [data-pse-gopt="diff"]').filter(has_text=pat).first
+            opt = scope.locator(f'[data-ph-opt="diff:{difficulty}"], [data-pse-gopt="diff"][data-pse-gid="{difficulty}"], [data-ph-opt^="diff:"], [data-pse-gopt="diff"]').filter(has_text=pat).first
             if not opt.is_visible():
                 opt = scope.locator("button").filter(has_text=pat).first
             opt.click()
-        confirm = scope.locator('[data-pse="start"], button:has-text("開始挑戰")').first
+        confirm = scope.locator('[data-ph="solo"], [data-pse="start"], button:has-text("開始挑戰")').first
         confirm.click()
     else:
         if preset:
             pat = re.compile(preset.replace("x", "[x×]"), re.I)
-            opt = scope.locator('[data-pse-opt]').filter(has_text=pat).first
+            opt = scope.locator('[data-ph-opt], [data-pse-opt]').filter(has_text=pat).first
             if not opt.is_visible():
                 opt = scope.locator("button").filter(has_text=pat).first
             opt.click()
@@ -226,16 +231,20 @@ def start_solo_game(
             if not used_modal:
                 page.wait_for_timeout(150)
                 if not page.locator(f"#view-{game} [data-ptc='1']").is_visible():
-                    cta = scope.locator('button:has-text("開始挑戰"), button:has-text("開始遊戲"), [data-pse="start"]').first
+                    cta = scope.locator('[data-ph="solo"], button:has-text("開始挑戰"), button:has-text("開始遊戲"), [data-pse="start"]').first
                     if cta.is_visible():
                         cta.click()
         else:
-            first_opt = scope.locator('[data-pse-opt]').first
-            if first_opt.is_visible():
-                first_opt.click()
-            else:
-                cta = scope.locator('button:has-text("開始挑戰"), button:has-text("開始遊戲")').first
+            if not used_modal:
+                cta = scope.locator('[data-ph="solo"], button:has-text("開始挑戰"), button:has-text("開始遊戲")').first
                 cta.click()
+            else:
+                first_opt = scope.locator('[data-pse-opt]').first
+                if first_opt.is_visible():
+                    first_opt.click()
+                else:
+                    cta = scope.locator('button:has-text("開始挑戰"), button:has-text("開始遊戲")').first
+                    cta.click()
 
     _wait_for_board_ready(page, game, timeout=timeout)
 
@@ -636,7 +645,8 @@ def go_to_mp_setup(page: Page, timeout: int = 10000) -> None:
     # navigate back to #lob-step-entry so callers always see #lob-go-create, #lob-go-join, and #lob-qr-scan.
     step_nick = page.locator("#lob-step-nick")
     step_entry = page.locator("#lob-step-entry")
-    if step_nick.is_visible() and not step_entry.is_visible():
+    go_create = page.locator("#lob-go-create")
+    if step_nick.is_visible() and not step_entry.is_visible() and not go_create.is_visible():
         page.locator("#lob-back").click()
         step_entry.wait_for(state="visible", timeout=timeout)
 

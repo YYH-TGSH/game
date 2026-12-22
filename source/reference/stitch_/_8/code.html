@@ -151,6 +151,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     .cab::after { content: ''; position: absolute; left: 50%; top: 4px; transform: translateX(-50%); width: 11px; height: 6px; border-radius: 4px; background: rgba(255,255,255,0.55); }
     .fw-pointer { position: absolute; left: 50%; top: -8px; transform: translateX(-50%); z-index: 5; width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 16px solid #1E293B; }
     .fw-pointer::after { content: ''; position: absolute; left: -7px; top: -15px; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 11px solid #FFCC00; }
+    @keyframes fwSlowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .fw-slow-spin {
+      animation: fwSlowSpin 18s linear infinite;
+    }
   </style>
 </head>
 <body class="dot-canvas min-h-[884px] text-on-surface font-body flex flex-col justify-between p-sm" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -170,8 +177,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <span class="inline-flex items-center gap-xs px-sm py-xs bg-surface-elevated border-2 border-outline rounded-full">
-          <span id="preview-dot-m" class="w-3 h-3 rounded-full border border-outline inline-block" style="background: #E3002B;"></span>
-          <span id="selected-color-name-m" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">緋紅</span>
+          <span id="preview-dot-m" class="w-4 h-4 rounded-full border border-outline inline-flex items-center justify-center font-mono text-[10px] font-bold bg-surface-muted text-on-surface">?</span>
+          <span id="selected-color-name-m" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">未決定</span>
         </span>
       </header>
 
@@ -197,6 +204,20 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </svg>
             <span>掃碼</span>
           </button>
+        </div>
+      </div>
+
+      <!-- Rejoin Last Room Full-Width Blue Button (4 states) -->
+      <div class="flex flex-col gap-xs">
+        <button type="button" id="rejoin-btn-m" class="hard-interactive hard-shadow-sm w-full py-xs px-sm bg-tertiary text-on-tertiary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer flex items-center justify-center gap-xs">
+          <span id="rejoin-btn-label-m">↩ 回到上次房間 4829</span>
+          <span id="rejoin-btn-tag-m" class="px-xs py-0.5 bg-surface-elevated text-on-surface-elevated border border-outline rounded-sm font-label text-[10px]">房間仍在</span>
+        </button>
+        <div class="flex items-center justify-center gap-1 flex-wrap text-[10px] font-label text-on-surface-muted">
+          <button type="button" onclick="setRejoinStateM(&#39;searching&#39;)" class="px-1 py-0.5 bg-surface-elevated border border-outline-subtle rounded-sm cursor-pointer">尋找中</button>
+          <button type="button" onclick="setRejoinStateM(&#39;active&#39;)" class="px-1 py-0.5 bg-tertiary text-on-tertiary border border-outline rounded-sm cursor-pointer">亮藍可點</button>
+          <button type="button" onclick="setRejoinStateM(&#39;reopen&#39;)" class="px-1 py-0.5 bg-secondary text-on-secondary border border-outline rounded-sm cursor-pointer">同房號重開</button>
+          <button type="button" onclick="setRejoinStateM(&#39;expired&#39;)" class="px-1 py-0.5 bg-surface-muted border border-outline-subtle rounded-sm cursor-pointer">已失效反灰</button>
         </div>
       </div>
 
@@ -253,13 +274,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
 
       <!-- Preserved Ferris Wheel Color Picker -->
-      <div class="bg-surface-elevated border-2 border-outline rounded-lg p-sm flex flex-col gap-sm">
+      <div class="bg-surface-elevated border-2 border-outline rounded-lg p-sm flex flex-col gap-xs">
         <div class="flex items-center justify-between">
           <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-elevated">摩天輪選色</span>
           <button type="button" onclick="spinFerrisWheelMobile()" class="hard-interactive hard-shadow-sm px-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">
             <span data-design-text-token="label-sm" class="font-label text-label-sm">轉動選色</span>
           </button>
         </div>
+        <p class="font-label text-[11px] text-center text-on-surface-muted">按進房時若未轉過將自動決定</p>
 
         <div class="fw-wrap" aria-label="摩天輪代表色轉盤">
           <div class="fw-pointer"></div>
@@ -269,18 +291,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="fw-base"></span>
           </div>
           <div class="fw-wheel"></div>
-          <div id="fw-rotor-m" class="fw-rotor" style="transform: rotate(0deg);">
+          <div id="fw-rotor-m" class="fw-rotor fw-slow-spin" style="transform: rotate(0deg);">
             <span class="fw-ring r1"></span>
             <span class="fw-ring r2"></span>
             <span class="fw-hub"></span>
           </div>
         </div>
+        <p class="font-label text-[11px] text-center text-on-surface-muted">連按 5 次有驚喜（解鎖彩虹代表色）</p>
       </div>
 
-      <!-- Primary CTA -->
-      <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="hard-interactive hard-shadow-md w-full py-sm bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">
-        <span data-design-text-token="label-lg" class="font-label text-label-lg">建立房間並進入</span>
-      </button>
+      <!-- Primary CTA + Feedback -->
+      <div class="flex flex-col gap-xs">
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="hard-interactive hard-shadow-md w-full py-sm bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">建立房間並進入</span>
+        </button>
+        <p class="font-label text-label-sm text-center text-red-700 font-bold">⚠️ 暱稱已被使用，換一個名字再試</p>
+      </div>
     </section>
   </main>
 
@@ -313,6 +339,31 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     ];
 
     let wheelAngleM = 0;
+    let spinClicksM = 0;
+
+    function setRejoinStateM(state) {
+      const btn = document.getElementById('rejoin-btn-m');
+      const lbl = document.getElementById('rejoin-btn-label-m');
+      const tag = document.getElementById('rejoin-btn-tag-m');
+      btn.disabled = state === 'expired' || state === 'searching';
+      if (state === 'searching') {
+        btn.className = 'animate-pulse w-full py-xs px-sm bg-surface-muted text-on-surface-muted border-2 border-outline-subtle rounded-md font-label text-label-sm cursor-wait flex items-center justify-center gap-xs';
+        lbl.textContent = '🔍 尋找房間 4829…';
+        tag.textContent = '尋找中';
+      } else if (state === 'reopen') {
+        btn.className = 'hard-interactive hard-shadow-sm w-full py-xs px-sm bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer flex items-center justify-center gap-xs';
+        lbl.textContent = '🔄 同房號重開 4829';
+        tag.textContent = '重開';
+      } else if (state === 'expired') {
+        btn.className = 'w-full py-xs px-sm bg-surface-muted text-on-surface-muted border-2 border-outline-subtle rounded-md font-label text-label-sm cursor-not-allowed opacity-75 flex items-center justify-center gap-xs';
+        lbl.textContent = '↩ 房間 4829 已失效';
+        tag.textContent = '已失效';
+      } else {
+        btn.className = 'hard-interactive hard-shadow-sm w-full py-xs px-sm bg-tertiary text-on-tertiary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer flex items-center justify-center gap-xs';
+        lbl.textContent = '↩ 回到上次房間 4829';
+        tag.textContent = '房間仍在';
+      }
+    }
 
     function buildFerrisWheelMobile() {
       const rotor = document.getElementById('fw-rotor-m');
@@ -342,14 +393,25 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
     function selectColorMobile(idx) {
       const c = WHEEL_COLORS[idx % WHEEL_COLORS.length];
-      document.getElementById('preview-dot-m').style.background = c.hex;
+      const dot = document.getElementById('preview-dot-m');
+      dot.style.background = c.hex;
+      dot.textContent = '';
       document.getElementById('selected-color-name-m').textContent = c.name;
     }
 
     function spinFerrisWheelMobile() {
+      spinClicksM += 1;
+      const rotor = document.getElementById('fw-rotor-m');
+      rotor.classList.remove('fw-slow-spin');
+      if (spinClicksM >= 5) {
+        const dot = document.getElementById('preview-dot-m');
+        dot.style.background = 'linear-gradient(135deg, #EF4444, #F59E0B, #10B981, #3B82F6, #8B5CF6)';
+        dot.textContent = '';
+        document.getElementById('selected-color-name-m').textContent = '🌈 彩虹驚喜';
+        return;
+      }
       const pick = Math.floor(Math.random() * WHEEL_COLORS.length);
       wheelAngleM += 720 + (360 - ((wheelAngleM % 360) + pick * 18) % 360);
-      const rotor = document.getElementById('fw-rotor-m');
       rotor.style.transform = `rotate(${wheelAngleM}deg)`;
       rotor.querySelectorAll('.cab').forEach((cab, idx) => {
         cab.style.transform = `rotate(${-(idx * 18 + wheelAngleM)}deg)`;

@@ -68,23 +68,22 @@ background: #fffaf0;
   --plat-font-body: 'Truculenta', 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
   --plat-font-mono: 'Courier Prime', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
-body[data-view="home"] {
+body,
+body[data-view="home"],
+body[data-view="lobby"],
+body[data-view="sudoku"],
+body[data-view="hashi"],
+body[data-view="mines"],
+body[data-view="akari"] {
   overscroll-behavior-y: none;
-  background-color: var(--plat-surface, #f1f5f9);
-  background-image: radial-gradient(var(--plat-outline-subtle, #cbd5e1) 1.5px, transparent 1.5px);
-  background-size: 20px 20px;
+  background-color: var(--plat-surface, #f1f5f9) !important;
+  background-image: radial-gradient(var(--plat-outline-subtle, #cbd5e1) 1.5px, transparent 1.5px) !important;
+  background-size: 20px 20px !important;
   margin: 0; padding: 0;
   font-family: var(--plat-font-body);
 }
-.plat-view { display: none; }
+.plat-view { display: none; min-height: 100vh; min-height: 100dvh; background: transparent; }
 .plat-view.active { display: block; animation: platViewIn .26s var(--plat-ease-settle); }
-/* 頁面底紙點陣（框架層 F2 起收歸殼持有：圖樣統一 2px 點/12px 間距，色調走 per-view 變數 --plat-dot；
-   未定義的 view＝透明點（該款底紙仍由其 body 規則提供，F3 遷移時再收編）。已收編：地雷、美術燈（美術燈點色隨 2026-11-21 改藍裁示用藍系低調色） */
-.plat-view { background-image: radial-gradient(var(--plat-dot, transparent) 2px, transparent 2px); background-size: 12px 12px; }
-#view-mines { --plat-dot: #f7ddba; }
-#view-akari { --plat-dot: #b9cfee; }
-#view-sudoku { --plat-dot: #d3c5ab; } /* F3 v1.72.0：數獨米紙點（body 底紙段與對局根 inline 點陣已刪） */
-#view-hashi { --plat-dot: #b7ddb7; } /* F3 v1.72.0：數橋綠點（body 底紙段已刪；對局根 inline 點陣比照數獨刪除，由殼 view 紙面承擔） */
 .plat-view.plat-view-out { display: block; opacity: 0; transition: opacity 90ms var(--plat-ease-travel); pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .plat-view.plat-view-out { transition: none; } }
 /* 畫面轉場 Fade Through（美學稽核 V-02）：切換不再瞬斷，舊畫面換新畫面時淡入＋微縮放，約 260ms */
@@ -201,10 +200,10 @@ body.plat-chat-vis .plat-chat-clear { padding-bottom: calc(156px + env(safe-area
 #lob-roster .dot { width: 16px; height: 16px; border-radius: 9999px; border: 2px solid var(--plat-ink); flex-shrink: 0; }
 /* 大廳步驟：拉霸機 + 遊戲平台卡片 */
 #slot-display {
-  font-size: 34px; font-weight: 900; color: var(--plat-ink); text-align: center;
-  background: #fffbeb; border: 3px dashed var(--plat-ink); border-radius: 12px;
-  padding: 10px 6px; margin: 6px 0 10px; min-height: 68px;
-  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 900; color: var(--plat-ink); text-align: center;
+  background: #f1f5f9; border: 2px solid var(--plat-ink); border-radius: 8px;
+  padding: 2px 10px; margin: 0; min-height: 26px;
+  display: inline-flex; align-items: center; justify-content: center;
 }
 .lob-game-card { background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius-lg); overflow: hidden; margin-bottom: 10px; box-shadow: var(--plat-shadow); }
 .lob-game-title { font-weight: 900; color: var(--plat-ink); padding: 8px 12px; border-bottom: 3px solid var(--plat-ink); font-size: 17px; }
@@ -231,14 +230,15 @@ body.plat-chat-vis .plat-chat-clear { padding-bottom: calc(156px + env(safe-area
 @keyframes podRoll { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(30px) rotate(660deg); opacity: 0; } }
 @keyframes podPlus { 0% { opacity: 0; transform: translateY(6px); } 25% { opacity: 1; } 100% { opacity: .9; transform: translateY(-3px); } }
 
-/* 多人模式底色：進房後改平台深藍，不用數獨的黃、也不用數橋的綠（使用者指示） */
+/* 多人模式維持 Stitch 統一工程方格點陣底紙 */
 body.plat-room-on[data-view="lobby"],
 body.plat-room-on[data-view="sudoku"],
 body.plat-room-on[data-view="hashi"],
 body.plat-room-on[data-view="mines"],
 body.plat-room-on[data-view="akari"] {
-  background-color: #2b3a55 !important;
-  background-image: none !important;
+  background-color: var(--plat-surface, #f1f5f9) !important;
+  background-image: radial-gradient(var(--plat-outline-subtle, #cbd5e1) 1.5px, transparent 1.5px) !important;
+  background-size: 20px 20px !important;
 }
 
 
@@ -587,3 +587,102 @@ body.plat-room-on[data-view="akari"] {
 .plat-cheer-dot { width: 12px; height: 12px; border-radius: 9999px; border: 2px solid var(--plat-ink); flex-shrink: 0; }
 .plat-cheer-pill.out { opacity: 0; transform: translateY(-6px) scale(0.96); transition: opacity 220ms ease, transform 220ms ease; }
 @media (prefers-reduced-motion: reduce) { .plat-cheer-pill { animation: none; } .plat-cheer-pill.out { transition: none; } }
+
+/* ===== Stitch Pixel-Faithful Shared Design System Classes (_1.._30, a, b) ===== */
+.stitch-stage { min-height: 100vh; min-height: 100dvh; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+.stitch-frame { background: var(--plat-paper, #fffaf0); border: 4px solid var(--plat-ink, #1e293b); border-radius: 20px; box-shadow: 8px 8px 0 var(--plat-ink, #1e293b); width: 100%; box-sizing: border-box; }
+.stitch-card { background: #ffffff; border: 3px solid var(--plat-ink, #1e293b); border-radius: 16px; box-shadow: 4px 4px 0 var(--plat-ink, #1e293b); box-sizing: border-box; }
+.stitch-card-4 { background: #ffffff; border: 4px solid var(--plat-ink, #1e293b); border-radius: 16px; box-shadow: 4px 4px 0 var(--plat-ink, #1e293b); box-sizing: border-box; }
+.stitch-pill-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 2.5px solid var(--plat-ink, #1e293b); border-radius: 9999px; box-shadow: 2px 2px 0 var(--plat-ink, #1e293b); font-weight: 900; color: var(--plat-ink, #1e293b); background: #fff; cursor: pointer; transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 150ms ease, color 150ms ease !important; }
+.stitch-pill-btn:not(:disabled):active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--plat-ink, #1e293b); }
+.stitch-seg { display: inline-flex; align-items: center; gap: 4px; padding: 4px; background: #e2e8f0; border: 3px solid var(--plat-ink, #1e293b); border-radius: 9999px; box-shadow: 2px 2px 0 var(--plat-ink, #1e293b); }
+.stitch-seg-btn { padding: 5px 14px; border-radius: 9999px; font-weight: 900; font-size: 13px; border: 2px solid transparent; background: transparent; color: #475569; cursor: pointer; white-space: nowrap; transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
+.stitch-seg-btn.is-on { background: var(--plat-sudoku, #ffcc00); color: var(--plat-ink, #1e293b); border-color: var(--plat-ink, #1e293b); box-shadow: 1px 1px 0 var(--plat-ink, #1e293b); }
+.stitch-seg-btn.is-on-dark { background: var(--plat-ink, #1e293b); color: #fff; border-color: var(--plat-ink, #1e293b); }
+.stitch-legend-dot { width: 10px; height: 10px; border-radius: 9999px; border: 2px solid var(--plat-ink, #1e293b); display: inline-block; flex-shrink: 0; }
+.stitch-opt-btn { border: 2.5px solid var(--plat-ink, #1e293b); border-radius: 12px; box-shadow: 2px 2px 0 var(--plat-ink, #1e293b); font-weight: 900; color: var(--plat-ink, #1e293b); background: #ffffff; cursor: pointer; transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 150ms ease, color 150ms ease !important; }
+.stitch-opt-btn.is-on { background: var(--plat-ink, #1e293b) !important; color: #ffffff !important; }
+.stitch-opt-btn:not(:disabled):active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--plat-ink, #1e293b); }
+.stitch-btn-lg { border: 3px solid var(--plat-ink, #1e293b); border-radius: 14px; box-shadow: 4px 4px 0 var(--plat-ink, #1e293b); font-weight: 900; cursor: pointer; transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 150ms ease !important; }
+.stitch-btn-lg:not(:disabled):active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--plat-ink, #1e293b); }
+.stitch-icon-box { display: inline-flex; align-items: center; justify-content: center; border: 2.5px solid var(--plat-ink, #1e293b); border-radius: 10px; background: #fff; color: var(--plat-ink, #1e293b); flex-shrink: 0; }
+.stitch-icon-box-dark { background: var(--plat-ink, #1e293b); color: #fff; }
+.stitch-footer { flex-shrink: 0; padding: 14px 0 6px; color: #475569; font-weight: 800; font-size: 12px; letter-spacing: .04em; text-align: center; }
+
+/* 3-Reel Slot Machine (_7 / _8) */
+.stitch-slot-wrap { display: flex; align-items: center; gap: 12px; justify-content: center; }
+.stitch-slot-body { flex: 1; min-width: 0; background: var(--plat-sudoku, #ffcc00); border: 4px solid var(--plat-ink, #1e293b); border-radius: 16px; box-shadow: 4px 4px 0 var(--plat-ink, #1e293b); overflow: hidden; }
+.stitch-slot-head { background: var(--plat-ink, #1e293b); color: #fff; padding: 7px 12px; display: flex; align-items: center; justify-content: space-between; font-family: var(--plat-font-mono); font-size: 11px; font-weight: 900; letter-spacing: .16em; }
+.stitch-slot-dots { display: inline-flex; align-items: center; gap: 5px; }
+.stitch-slot-dots span { width: 8px; height: 8px; border-radius: 9999px; display: inline-block; }
+.stitch-slot-reels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; }
+.stitch-reel { background: #fff; border: 3px solid var(--plat-ink, #1e293b); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; text-align: center; box-shadow: inset 0 2px 0 rgba(30,41,59,.08); }
+.stitch-reel-dim { font-size: 11px; font-weight: 800; color: #64748b; padding: 5px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stitch-reel-mid { font-size: 15px; font-weight: 900; color: var(--plat-ink, #1e293b); background: var(--plat-sudoku, #ffcc00); border-top: 2px solid var(--plat-ink, #1e293b); border-bottom: 2px solid var(--plat-ink, #1e293b); padding: 7px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stitch-slot-body.slot-spinning .stitch-reel-mid { animation: slotShake .12s linear infinite; background: #fef08a; }
+.stitch-slot-body.slot-land .stitch-reel-mid { animation: slotLand .32s ease-out; }
+.stitch-lever { width: 28px; display: flex; flex-direction: column; align-items: center; cursor: pointer; background: transparent; border: none; padding: 0; flex-shrink: 0; }
+.stitch-lever-knob { width: 24px; height: 24px; border-radius: 9999px; background: var(--plat-mines, #fb923c); border: 3px solid var(--plat-ink, #1e293b); box-shadow: 2px 2px 0 var(--plat-ink, #1e293b); transition: transform 180ms ease-out; }
+.stitch-lever-rod { width: 8px; height: 54px; background: #fff; border: 3px solid var(--plat-ink, #1e293b); border-top: none; border-bottom: none; }
+.stitch-lever-base { width: 22px; height: 14px; border-radius: 7px; background: var(--plat-ink, #1e293b); }
+.stitch-lever:active .stitch-lever-knob,
+.stitch-lever.is-pulled .stitch-lever-knob { transform: translateY(20px); }
+
+/* Waiting Room & Tournament overrides (_5/_6/_21/_22) */
+.stitch-room-outer { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; max-width: 1080px !important; }
+.stitch-room-outer #hub-invite .room-invite { margin-bottom: 0; border: 3px solid var(--plat-ink, #1e293b); border-radius: 14px; box-shadow: 3px 3px 0 var(--plat-ink, #1e293b); background: #fff; }
+.stitch-room-game-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 6px; border: 3px solid var(--plat-ink, #1e293b); border-radius: 12px; background: #f8fafc; color: #334155; font-weight: 900; box-shadow: 2px 2px 0 var(--plat-ink, #1e293b); cursor: pointer; transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 150ms ease !important; }
+.stitch-room-game-tile.is-on { color: var(--plat-ink, #1e293b); box-shadow: 3px 3px 0 var(--plat-ink, #1e293b); transform: translate(-1px, -1px); border-width: 3.5px; }
+.stitch-room-game-tile:disabled { opacity: .55; cursor: not-allowed; }
+.stitch-inline-chat { position: relative !important; inset: auto !important; transform: none !important; left: auto !important; right: auto !important; bottom: auto !important; width: 100% !important; box-shadow: 2px 2px 0 var(--plat-ink, #1e293b) !important; background: #fff !important; border-radius: 12px !important; }
+.stitch-inline-chat #plat-chat-list { height: 150px !important; }
+.stitch-room-spec-pill { padding: 4px 10px; border-radius: 8px; border: 2px solid #cbd5e1; background: #fff; color: #334155; font-weight: 900; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.stitch-room-spec-pill.is-on { border-color: var(--plat-ink, #1e293b); background: var(--plat-sudoku, #ffcc00); color: var(--plat-ink, #1e293b); box-shadow: 1px 1px 0 var(--plat-ink, #1e293b); }
+.stitch-room-spec-pill:disabled { opacity: .55; cursor: not-allowed; }
+.pr-row { border: 2px solid var(--plat-ink, #1e293b); border-radius: 10px; background: #f1f5f9; }
+@media (max-width: 719px) {
+  .stitch-stage { padding: 10px; justify-content: flex-start; }
+  .stitch-frame { border-width: 3px; box-shadow: 5px 5px 0 var(--plat-ink, #1e293b); border-radius: 16px; }
+  .stitch-card, .stitch-card-4 { border-width: 3px; box-shadow: 3px 3px 0 var(--plat-ink, #1e293b); border-radius: 14px; }
+  .stitch-reel-mid { font-size: 13px; padding: 6px 2px; }
+}
+
+/* Home Lobby Stitch _1 / _2 refinements */
+.home-wrap { min-height: 100vh; min-height: 100dvh; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; position: relative; overflow-x: hidden; }
+.home-main { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 920px; }
+.home-sheet { background: var(--plat-paper); border: 4px solid var(--plat-ink); border-radius: 20px; box-shadow: 8px 8px 0 var(--plat-ink); padding: 28px 32px; box-sizing: border-box; width: 100%; }
+.home-head-top { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-bottom: 18px; border-bottom: 2px solid #e2e8f0; margin-bottom: 22px; }
+@media (min-width: 720px) {
+  .home-head-top { flex-direction: row; align-items: center; justify-content: space-between; }
+  .home-head-left { align-items: flex-start; }
+  .home-bricks { justify-content: flex-start !important; margin-bottom: 6px !important; }
+  .home-subtitle { text-align: left !important; margin-bottom: 0 !important; }
+  .home-statusrow { margin-bottom: 0 !important; justify-content: flex-end !important; }
+}
+.home-head-left { display: flex; flex-direction: column; align-items: center; }
+.home-legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; font-size: 13px; font-weight: 900; color: #334155; }
+.home-legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.home-help-btn { width: 36px; height: 36px; border-radius: 10px; border: 2.5px solid var(--plat-ink); background: #fff; box-shadow: 2px 2px 0 var(--plat-ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 900; color: var(--plat-ink); flex-shrink: 0; }
+.home-mp-card { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+@media (min-width: 720px) {
+  .home-mp-card { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; }
+  .home-mp-controls { flex-wrap: nowrap; flex-shrink: 0; }
+  .home-mp-input { flex: 0 0 112px; width: 112px; font-size: 14px; letter-spacing: .06em; padding: 8px 10px; }
+}
+@media (max-width: 719px) {
+  .home-wrap { padding: 10px; height: auto; min-height: 100dvh; justify-content: flex-start; }
+  .home-sheet { padding: 16px 14px; border-width: 3px; box-shadow: 5px 5px 0 var(--plat-ink); border-radius: 18px; }
+  .home-head-top { padding-bottom: 12px; margin-bottom: 14px; gap: 8px; }
+  .home-card { flex-direction: row; align-items: center; padding: 12px 14px; gap: 10px; }
+  .home-card-meta { width: auto; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .home-card-arrow { display: none; }
+  .home-card-best-desk { display: none; }
+  .home-card-best-mob { display: inline-block; font-size: 11px; font-weight: 800; color: rgba(30,41,59,.78); font-family: var(--plat-font-mono); }
+  .home-help-btn { display: none; }
+}
+@media (min-width: 720px) {
+  .home-card-best-mob { display: none; }
+}
+.home-mp-btn-qr { background: var(--plat-akari, #60a5fa) !important; color: var(--plat-ink) !important; }
+.home-mp-btn-join { background: #ffffff !important; color: var(--plat-ink) !important; }
+.home-mp-btn-create { background: var(--plat-sudoku, #ffcc00) !important; color: var(--plat-ink) !important; }

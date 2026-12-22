@@ -161,6 +161,13 @@
       } else vel.classList.remove('active');
     });
     document.body.setAttribute('data-view', name);
+    try {
+      if (name !== 'lobby' && window.__PLAT_RESCUE_ROOM) window.__PLAT_RESCUE_ROOM();
+      if (window.PlatTutorial && window.PlatTutorial.hide) window.PlatTutorial.hide();
+      if (window.PlatCalendar && window.PlatCalendar.hide) window.PlatCalendar.hide();
+      if (window.PlatLeaveMenu && window.PlatLeaveMenu.hide) window.PlatLeaveMenu.hide();
+      if (window.PlatSetup && window.PlatSetup.hide) window.PlatSetup.hide();
+    } catch (e) {}
     // 先 boot 遊戲、再做裝飾更新：dock/rejoin 只是外觀與探測，萬一丟錯絕不能擋住遊戲載入（v1.19.0 靈魂拷問盤點）
     if (name === 'sudoku' || name === 'hashi' || name === 'mines' || name === 'akari') {
       try { boot(name); } catch (e) { status('❌ ' + name + ' 啟動例外: ' + (e && e.message ? e.message : e)); }
@@ -474,8 +481,30 @@
   };
   window.__PLAT_NET = Net;
 
-  var SLOT_NAMES = ['柴犬', '柯基', '虎斑貓', '橘貓', '倉鼠', '兔兔', '刺蝟', '龍貓', '水豚', '樹懶', '狐獴', '羊駝', '企鵝', '海獺', '貓頭鷹', '松鼠', '無尾熊', '台灣黑熊', '石虎', '穿山甲', '梅花鹿', '台灣藍鵲', '帝雉', '獼猴', '山羌', '綠蠵龜', '櫻花鉤吻鮭', '飛魚', '螢火蟲', '獨角仙'];
+  var SLOT_PREFIXES = ['呆萌', '閃電', '極速', '無敵', '暴走', '幸運', '沉穩', '神速', '迷糊', '熱血'];
+  var SLOT_NAMES = ['柴犬', '柯基', '虎斑貓', '橘貓', '倉鼠', '兔兔', '刺蝟', '龍貓', '水豚', '樹懶', '狐獴', '羊駝', '企鵝', '海獺', '貓頭鷹', '松鼠', '無尾熊', '台灣黑熊', '石虎', '穿山甲', '梅花鹿', '台灣藍鵲', '帝雉', '獼猴', '山羌', '綠蠵龜', '飛魚', '螢火蟲', '獨角仙'];
+  var SLOT_SUFFIXES = ['隊長', '大師', '魔王', '獵人', '騎士', '選手', '博士', '達人', '王', '俠'];
   var slotName = '', slotTimer = null;
+  function updateLobPreviewName() {
+    var inp = $('lob-name');
+    var pv = $('lob-preview-name');
+    if (pv) pv.textContent = (inp && inp.value.trim()) ? inp.value.trim() : '神秘玩家';
+  }
+  function setReelVals(pIdx, aIdx, sIdx) {
+    var r1 = $('slot-r1'), r1p = $('slot-r1-prev'), r1n = $('slot-r1-next');
+    var r2 = $('slot-r2'), r2p = $('slot-r2-prev'), r2n = $('slot-r2-next');
+    var r3 = $('slot-r3'), r3p = $('slot-r3-prev'), r3n = $('slot-r3-next');
+    var np = SLOT_PREFIXES.length, na = SLOT_NAMES.length, ns = SLOT_SUFFIXES.length;
+    if (r1) r1.textContent = SLOT_PREFIXES[pIdx];
+    if (r1p) r1p.textContent = SLOT_PREFIXES[(pIdx - 1 + np) % np];
+    if (r1n) r1n.textContent = SLOT_PREFIXES[(pIdx + 1) % np];
+    if (r2) r2.textContent = SLOT_NAMES[aIdx];
+    if (r2p) r2p.textContent = SLOT_NAMES[(aIdx - 1 + na) % na];
+    if (r2n) r2n.textContent = SLOT_NAMES[(aIdx + 1) % na];
+    if (r3) r3.textContent = SLOT_SUFFIXES[sIdx];
+    if (r3p) r3p.textContent = SLOT_SUFFIXES[(sIdx - 1 + ns) % ns];
+    if (r3n) r3n.textContent = SLOT_SUFFIXES[(sIdx + 1) % ns];
+  }
   // 拉霸/摩天輪音效（v1.65.4：遷入 PlatAudio 的 spin/wheelspin 事件——解鎖/中斷恢復/靜音跟隨全走殼級 PlatAudio；舊 platTone/platAC 第二引擎整組退役）
   function spinSound(totalMs) { // 滾動 tick 先密後疏（配合減速），落地叮噹兩聲
     try { if (window.PlatAudio) window.PlatAudio.play(totalMs >= 2000 ? 'wheelspin' : 'spin'); } catch (e) {}
@@ -483,18 +512,27 @@
   function spinSlot(cb) {
     if (slotTimer) return;
     spinSound(1150);
-    var el = $('slot-display'); var t0 = Date.now();
-    el.classList.add('slot-spinning');
+    var body = $('slot-body'), el = $('slot-display'), lever = $('slot-lever');
+    var t0 = Date.now();
+    if (body) body.classList.add('slot-spinning');
+    if (el) el.classList.add('slot-spinning');
+    if (lever) { lever.classList.add('is-pulled'); setTimeout(function () { lever.classList.remove('is-pulled'); }, 260); }
+    var pIdx = 0, aIdx = 0, sIdx = 0;
     (function tick() {
-      slotName = SLOT_NAMES[Math.floor(Math.random() * SLOT_NAMES.length)];
-      el.textContent = slotName;
+      pIdx = Math.floor(Math.random() * SLOT_PREFIXES.length);
+      aIdx = Math.floor(Math.random() * SLOT_NAMES.length);
+      sIdx = Math.floor(Math.random() * SLOT_SUFFIXES.length);
+      setReelVals(pIdx, aIdx, sIdx);
+      slotName = (SLOT_PREFIXES[pIdx] + SLOT_NAMES[aIdx] + SLOT_SUFFIXES[sIdx]).slice(0, 12);
+      if (el) el.textContent = slotName;
       var elapsed = Date.now() - t0;
       if (elapsed < 1150) slotTimer = setTimeout(tick, 50 + (elapsed / 1150) * 160);
       else {
         slotTimer = null;
-        el.classList.remove('slot-spinning'); el.classList.add('slot-land');
-        setTimeout(function () { el.classList.remove('slot-land'); }, 350);
-        $('lob-name').value = slotName;
+        if (body) { body.classList.remove('slot-spinning'); body.classList.add('slot-land'); setTimeout(function () { body.classList.remove('slot-land'); }, 350); }
+        if (el) { el.classList.remove('slot-spinning'); el.classList.add('slot-land'); setTimeout(function () { el.classList.remove('slot-land'); }, 350); }
+        var inp = $('lob-name'); if (inp) inp.value = slotName;
+        updateLobPreviewName();
         if (cb) cb();
       }
     })();
@@ -668,13 +706,23 @@
   }
   function syncChatVis() { try { document.body.classList.toggle('plat-chat-vis', !!Net.chatOpen); } catch (e) {} } // v1.61.3：聊天可見狀態給 CSS 留白規則用（捲動內容讓位浮動聊天列）
   function openChat() {
-    Net.chatOpen = true; Net.chatMin = false; Net.unread = 0; renderUnread(); syncChatVis();
+    Net.chatOpen = true; Net.chatMin = false; Net.chatClosedInRoom = false; Net.unread = 0; renderUnread(); syncChatVis();
+    if (document.body.getAttribute('data-view') !== 'lobby') syncRoomChatDock(false);
     var w = $('plat-chat'); if (w) { if (w._fadeT) { clearTimeout(w._fadeT); w._fadeT = null; } w.style.opacity = ''; w.style.display = 'block'; }
     platPopOpen($('plat-chat-panel'), '50% 100%', 'block', true); // v1.55.0：面板本體收編 popover 通則（由下微放大落定）
     $('plat-chat-body').style.display = 'flex'; var cm0 = $('plat-chat-min'); if (cm0) cm0.innerHTML = platIcon('chevDown'); // v1.79.0：收合鈕 SVG（混版防空）
     var list = $('plat-chat-list'); if (list) list.scrollTop = list.scrollHeight;
   }
-  function closeChat() { Net.chatOpen = false; syncChatVis(); var ep = $('plat-chat-emojis'); if (ep) platPopClose(ep); platPopClose($('plat-chat-panel'), function () { var w = $('plat-chat'); if (w && !Net.chatOpen) w.style.display = 'none'; }, true); }
+  function closeChat() {
+    Net.chatOpen = false; Net.chatClosedInRoom = true; syncChatVis();
+    var ep = $('plat-chat-emojis'); if (ep) platPopClose(ep);
+    var cp = $('plat-chat-panel');
+    if (cp && cp.classList.contains('stitch-inline-chat')) {
+      cp.style.display = 'none';
+      return;
+    }
+    platPopClose(cp, function () { var w = $('plat-chat'); if (w && !Net.chatOpen) w.style.display = 'none'; }, true);
+  }
   var lastChatSent = { text: '', at: 0 };
   function sendChat() {
     var inp = $('plat-chat-input'); var text = (inp.value || '').trim().slice(0, 200); if (!text || !Net.active) return; // 送出端也截斷（B-06，不只靠 HTML maxlength）
@@ -736,26 +784,47 @@
       } catch (err) {}
     }
   };
+  function setLobMode(mode) {
+    Net.lobMode = (mode === 'join') ? 'join' : 'create';
+    var jr = $('lob-joinrow'); if (jr) jr.style.display = (Net.lobMode === 'join') ? 'inline-flex' : 'none';
+    var bCreate = $('lob-go-create'), bJoin = $('lob-go-join');
+    if (bCreate) bCreate.classList.toggle('is-on', Net.lobMode === 'create');
+    if (bJoin) bJoin.classList.toggle('is-on', Net.lobMode === 'join');
+    var cf = $('lob-confirm');
+    if (cf) cf.textContent = (Net.lobMode === 'join') ? '加入房間並進入 →' : '建立房間並進入 →';
+  }
   function showStep(s) {
-    $('lob-step-entry').style.display = (s === 'entry') ? 'block' : 'none';
-    $('lob-step-nick').style.display = (s === 'nick') ? 'block' : 'none';
+    var ent = $('lob-step-entry'); if (ent) ent.style.display = 'none';
+    var nk = $('lob-step-nick'); if (nk) nk.style.display = (s === 'room') ? 'none' : 'block';
     var rm = $('lob-step-room'); if (rm) rm.style.display = (s === 'room') ? 'block' : 'none';
-    if (s === 'entry') refreshRejoin();
-    if (s === 'nick') { Net.colorPicked = false; renderColors(); } // 每次回到暱稱步，代表色視為尚未決定（摩天輪慢轉＋顯示「？」）：按確認進房時會自動轉
+    var outer = $('lob-outer-frame');
+    if (outer) {
+      outer.classList.toggle('stitch-room-outer', s === 'room');
+      outer.style.maxWidth = (s === 'room') ? '1080px' : '1024px';
+    }
+    if (s === 'room') {
+      Net.chatClosedInRoom = false;
+    } else {
+      if (window.__PLAT_RESCUE_ROOM) window.__PLAT_RESCUE_ROOM();
+      setLobMode(Net.lobMode || 'create');
+      refreshRejoin();
+      Net.colorPicked = false;
+      renderColors();
+      updateLobPreviewName();
+    }
     rejoinBusy(false);
   }
   function hubVisible() { var rm = $('lob-step-room'); return !!(rm && rm.style.display === 'block' && Net.active && !Net.inMatch); }
-  // 回到房間鈕（只在大廳，不放主畫面）：跟舊數獨同款——先灰色探測房間還在不在，
-  // 找到 → 亮藍色可點；找不到 → 灰色「房間已失效」。探測結果快取 20 秒，避免反覆打擾房主端。
-  var REJOIN_ON = 'plat-btn-hard plat-btn-hard-3 w-full mt-4 py-3 bg-sky-400 border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)] cursor-pointer'; // v1.79.0：按壓走 plat-btn-hard 120ms
-  var REJOIN_OFF = 'w-full mt-4 py-3 bg-slate-200 border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-400 cursor-not-allowed';
+  // 回到房間鈕：先灰色探測房間還在不在，找到 → 亮藍色可點；房主同房號重開 → 綠色；找不到 → 灰色「房間已失效」。
+  var REJOIN_ON = 'stitch-btn-lg w-full mt-4 py-2.5 px-4 text-sm md:text-base flex items-center justify-center gap-2 text-[#1e293b]';
+  var REJOIN_OFF = 'w-full mt-4 py-2.5 px-4 rounded-xl border-2 border-slate-300 bg-slate-200 text-slate-500 font-black text-sm md:text-base flex items-center justify-center gap-2 cursor-not-allowed';
   var rejoinProbe = { code: null, state: 'idle', at: 0 }; // state: idle|probing|alive|dead
   var rejoinBusyOn = false;
   function refreshRejoin() {
     var rc = storeGet('plat_room');
     var b = $('lob-rejoin'); if (!b) return;
     if (!rc || Net.active) { b.style.display = 'none'; return; }
-    b.style.display = '';
+    b.style.display = 'flex';
     var fresh = rejoinProbe.code === rc && rejoinProbe.state !== 'idle' && (Date.now() - rejoinProbe.at < 20000);
     if (!fresh && rejoinProbe.state !== 'probing' && !Net.peer) probeRoom(rc);
     else renderRejoinBtn();
@@ -765,21 +834,21 @@
     var b = $('lob-rejoin'); if (!b || rejoinBusyOn) return;
     var rc = storeGet('plat_room');
     if (!rc || Net.active) { b.style.display = 'none'; return; }
-    b.style.display = '';
+    b.style.display = 'flex';
     if (rejoinProbe.code === rc && rejoinProbe.state === 'alive') {
-      b.disabled = false; b.className = REJOIN_ON;
-      b.innerHTML = platIconify('↩ 回到房間') + ' <span id="lob-rejoin-code">' + pbEsc(rc) + '</span>'; // v1.79.0：SVG 圖示；房號跳脫
+      b.disabled = false; b.className = REJOIN_ON; b.style.background = '#60a5fa';
+      b.innerHTML = platIconify('↩ 回到房間') + ' <span id="lob-rejoin-code" style="font-family:var(--plat-font-mono)">' + pbEsc(rc) + '</span>';
     } else if (rejoinProbe.code === rc && rejoinProbe.state === 'dead') {
       if (storeGet('plat_room_role') === 'host' && rc === storeGet('plat_code')) {
-        b.disabled = false; b.className = REJOIN_ON; // 房主本人：房號是自己的，給他同房號重開（不然會被鎖在自己房間外）
-        b.innerHTML = platIconify('🏠 用同房號重開房間') + ' <span id="lob-rejoin-code">' + pbEsc(rc) + '</span>';
+        b.disabled = false; b.className = REJOIN_ON; b.style.background = '#4ade80';
+        b.innerHTML = platIconify('🏠 用同房號重開房間') + ' <span id="lob-rejoin-code" style="font-family:var(--plat-font-mono)">' + pbEsc(rc) + '</span>';
       } else {
-        b.disabled = true; b.className = REJOIN_OFF;
-        b.innerHTML = platIconify('🚫 房間已失效') + ' (<span id="lob-rejoin-code">' + pbEsc(rc) + '</span>)';
+        b.disabled = true; b.className = REJOIN_OFF; b.style.background = '';
+        b.innerHTML = platIconify('🚫 房間已失效') + ' (<span id="lob-rejoin-code" style="font-family:var(--plat-font-mono)">' + pbEsc(rc) + '</span>)';
       }
     } else {
-      b.disabled = true; b.className = REJOIN_OFF + ' animate-pulse';
-      b.innerHTML = platIconify('🔍 正在尋找房間') + ' <span id="lob-rejoin-code">' + pbEsc(rc) + '</span>…';
+      b.disabled = true; b.className = REJOIN_OFF + ' animate-pulse'; b.style.background = '';
+      b.innerHTML = platIconify('🔍 正在尋找房間') + ' <span id="lob-rejoin-code" style="font-family:var(--plat-font-mono)">' + pbEsc(rc) + '</span>…';
     }
   }
   function probeRoom(code) {
@@ -825,7 +894,7 @@
     window.PLAT_show('lobby');
     var savedName = storeGet('plat_name');
     if (!savedName) { // 尚無身份（第一次）才退回暱稱步，房號已預填
-      Net.lobMode = 'join'; $('lob-joinrow').style.display = 'block'; lobbyMsg(''); showStep('nick');
+      setLobMode('join'); lobbyMsg(''); showStep('nick');
       $('lob-code').value = rc;
       return;
     }
@@ -902,8 +971,7 @@
     stopQrScan(!!ov);
     if (ov) ov.style.display = 'flex';
     qrScanStatus(msg + '，請手動輸入房號', true);
-    Net.lobMode = 'join';
-    var jr = $('lob-joinrow'); if (jr) jr.style.display = 'block';
+    setLobMode('join');
     showStep('nick');
     lobbyMsg('⚠️ ' + msg + '，請手動輸入房號');
     var inp = $('lob-code'); if (inp && !ov) { try { inp.focus(); inp.select(); } catch (e) {} }
@@ -911,8 +979,7 @@
   function qrScanSuccess(code) {
     stopQrScan();
     if (window.PLAT_show) window.PLAT_show('lobby');
-    Net.lobMode = 'join';
-    var jr = $('lob-joinrow'); if (jr) jr.style.display = 'block';
+    setLobMode('join');
     showStep('nick');
     var inp = $('lob-code'); if (inp) inp.value = code;
     lobbyMsg('已掃到房號 ' + code + '，確認暱稱後進房');
@@ -1126,15 +1193,29 @@
     Net.colorPicked = true;
     renderColors(); if (Net.active) renderLobby();
   }
+  var PLAT_COLOR_NAMES = {
+    '#E3002B': '緋紅', '#F35B00': '橘紅', '#FFC90E': '金黃', '#D7157A': '桃紅', '#E895C0': '櫻粉',
+    '#007A61': '翡翠', '#87D300': '萊姆', '#C4D600': '檸檬綠', '#8DD1BF': '薄荷', '#616130': '橄欖',
+    '#00538A': '深海藍', '#008CC1': '晴空藍', '#00C1D5': '青藍', '#79C8ED': '天藍', '#CDBB79': '麥金',
+    '#41136A': '深紫', '#935CB9': '紫羅蘭', '#BCA8D1': '薰衣草', '#7A0026': '酒紅', '#BC7B70': '珊瑚棕'
+  };
   function renderColors() {
     var w = getLobWheel(); if (!w) return;
-    var dot = $('lob-color-dot');
-    if (dot) {
-      dot.classList.remove('plat-rainbow-anim'); dot.style.background = ''; dot.textContent = '';
-      dot.style.display = 'inline-flex'; dot.style.alignItems = 'center'; dot.style.justifyContent = 'center'; dot.style.fontWeight = '900'; dot.style.color = '#b45309'; dot.style.fontSize = '17px';
-      if (w.isRainbow() || (Net.colorPicked && Net.me.color === 'rainbow')) dot.classList.add('plat-rainbow-anim');
-      else if (!Net.colorPicked) { dot.style.background = '#e2e8f0'; dot.textContent = '?'; } // 未決定：色票顯示「？」（使用者定案：每次打開暱稱步都應是問號，不要拿指針下的顏色冒充已決定——renderColors 不是逐格呼叫，色票會凍在某一色看起來像已選定）
-      else dot.style.background = Net.me.color || '#ccc';
+    var dot = $('lob-color-dot'), pvDot = $('lob-preview-dot'), cname = $('lob-color-name');
+    var isRainbow = w.isRainbow() || (Net.colorPicked && Net.me.color === 'rainbow');
+    function paintDot(el) {
+      if (!el) return;
+      el.classList.remove('plat-rainbow-anim'); el.style.background = ''; el.textContent = '';
+      if (isRainbow) el.classList.add('plat-rainbow-anim');
+      else if (!Net.colorPicked) { el.style.background = '#e2e8f0'; el.textContent = '?'; }
+      else el.style.background = Net.me.color || '#ccc';
+    }
+    paintDot(dot);
+    paintDot(pvDot);
+    if (cname) {
+      if (isRainbow) cname.textContent = '🌈 彩虹驚喜';
+      else if (!Net.colorPicked) cname.textContent = '未決定';
+      else cname.textContent = PLAT_COLOR_NAMES[Net.me.color] || '已選色';
     }
     if (w.isRainbow()) return;
     if (!Net.colorPicked) w.setUndecided(); else w.setDecided(Net.me.color);
@@ -1490,8 +1571,9 @@
   }
   function hubModeBtns(game, mode, cur) {
     var dis = Net.isHost ? '' : ' disabled';
-    var on = 'background:#1e293b;color:#fff';
-    return '<button data-hub-mode="' + mode + '" data-hub-game="' + game + '"' + dis + ' class="plat-btn-hard plat-btn-hard-2 flex-1 px-2 py-2 rounded-lg border-2 border-slate-800 font-black text-sm" style="' + (cur === mode ? on : 'background:#f1f5f9;color:#64748b') + '">' + platIconify(mode === 'coop' ? '🤝 合作模式' : ((game === 'mines' || game === 'akari') ? '⚔️ 競速模式' : '⚔️ 大亂鬥模式')) + '</button>'; // v1.79.0：模式圖示 SVG
+    var on = 'background:#ffcc00;color:#1e293b;border:2px solid #1e293b;box-shadow:1px 1px 0 #1e293b';
+    var off = 'background:#e2e8f0;color:#64748b;border:2px solid #cbd5e1';
+    return '<button type="button" data-hub-mode="' + mode + '" data-hub-game="' + game + '"' + dis + ' class="px-2 py-1 rounded-lg font-black text-xs cursor-pointer whitespace-nowrap disabled:opacity-55" style="' + (cur === mode ? on : off) + '">' + (mode === 'coop' ? '多人合作' : '多人對戰') + '</button>';
   }
   function hubSel(game, key, val, opts) {
     var dis = Net.isHost ? '' : ' disabled';
@@ -1516,60 +1598,103 @@
     var dis = Net.isHost ? '' : ' disabled';
     return '<label class="flex items-center justify-between font-bold text-slate-700 text-sm py-0.5"><span>' + label + '</span><input type="number" min="' + min + '" max="' + max + '" data-hub-key="' + key + '" data-hub-game="' + game + '" value="' + val + '"' + dis + ' class="w-20 bg-white border-2 border-slate-800 rounded p-1 font-black text-slate-700 outline-none"></label>';
   }
+  function hubPillSet(game, key, val, opts) {
+    var dis = Net.isHost ? '' : ' disabled';
+    return '<div class="inline-flex items-center gap-1 flex-wrap">' + opts.map(function (o) {
+      var on = String(o.id) === String(val);
+      return '<button type="button" data-hub-set="' + pbEsc(game) + ':' + pbEsc(key) + ':' + pbEsc(o.id) + '"' + dis + ' class="stitch-room-spec-pill' + (on ? ' is-on' : '') + '">' + pbEsc(o.label) + '</button>';
+    }).join('') + '</div>';
+  }
+  function hubTogglePill(game, key, val, labelOn, labelOff, disabled) {
+    var dis = (!Net.isHost || disabled) ? ' disabled' : '';
+    var nextVal = val ? '0' : '1';
+    var style = val ? 'background:#4ade80;color:#1e293b;border:2px solid #1e293b' : 'background:#e2e8f0;color:#64748b;border:2px solid #cbd5e1';
+    return '<button type="button" data-hub-toggle="' + pbEsc(game) + ':' + pbEsc(key) + ':' + nextVal + '"' + dis + ' class="px-2.5 py-1 rounded-lg font-black text-xs cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed" style="' + style + '">' + pbEsc(val ? labelOn : labelOff) + '</button>';
+  }
   function hubSettingsHtml() {
     var H = ensureHub();
     if (Net.roomTab === 'tourn') return '';
     var game = Net.armed.game, c = H.cfg[game] || hubDefaults()[game] || hubDefaults().sudoku;
-    var h = '<div class="hub-settings-card' + (Net.isHost ? '' : ' hub-locked') + '">'; // v1.79.0：紙面卡 token 化（shell.css .hub-settings-card） // 來賓端反灰：hub-locked 的 CSS 把整卡控制項壓灰，一眼看出只有房主能改
-    h += '<h3 class="font-black border-b-2 border-slate-200 pb-2">' + platIconify('⚙️ 對局設定') + (Net.isHost ? '' : '（房主設定）') + '</h3>';
-    h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 w-10 text-sm shrink-0">模式</span>' + (hubModeBtns(game, 'coop', c.mode) + hubModeBtns(game, game === 'sudoku' ? 'brawl' : 'race', c.mode)) + '</div>'; // v1.74.0：美術燈加合作模式，四款同款兩顆鈕
+    var pol = hubPolicy(c), coop = c.mode === 'coop';
+    var gNames = { sudoku: '數獨棋盤規格', hashi: '數橋盤面規格', mines: '踩地雷雷區規格', akari: '美術燈畫廊規格' };
+    var gAcc = { sudoku: '#ffcc00', hashi: '#4ade80', mines: '#fb923c', akari: '#60a5fa' }[game] || '#ffcc00';
+    var h = '<div class="flex flex-col gap-3' + (Net.isHost ? '' : ' hub-locked') + '">';
+    // Spec bar inside game card
+    h += '<div class="p-3 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-xl flex flex-col gap-2">';
+    h += '<div class="flex items-center justify-between gap-2 flex-wrap"><span class="text-xs font-black text-[#1e293b]">' + pbEsc(gNames[game] || '棋盤規格') + '</span>';
     if (game === 'sudoku') {
-      h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 w-10 text-sm shrink-0">題目</span>' + hubSel('sudoku', 'sizeId', c.sizeId, HUB_SIZES) + hubSel('sudoku', 'diffId', c.diffId, HUB_DIFFS) + '</div>';
-      if (c.mode === 'brawl') {
-        h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 w-10 text-sm shrink-0">結束</span>' + hubSel('sudoku', 'winnersCount', c.winnersCount, [1, 2, 3, 4, 5].map(function (n) { return { id: n, name: '前 ' + n + ' 名結束' }; })) + '</div>';
+      h += '<div class="shrink-0">' + hubSel('sudoku', 'sizeId', c.sizeId, [{ id: 4, name: '4×4 入門' }, { id: 9, name: '9×9 標準' }, { id: 16, name: '16×16 巨型' }]) + '</div>';
+    } else if (game === 'hashi') {
+      h += '<div class="shrink-0">' + hubSel('hashi', 'sizeId', c.sizeId, [{ id: 1, name: '5×5 入門' }, { id: 2, name: '10×10 標準' }, { id: 3, name: '10×20 長型' }, { id: 4, name: '15×15 中型' }, { id: 5, name: '20×20 大型' }, { id: 'custom', name: '自訂 (5–100)' }]) + '</div>';
+    } else if (game === 'mines') {
+      h += '<div class="shrink-0">' + hubSel('mines', 'sizeId', c.sizeId, [{ id: 9, name: '9×9 (10雷)' }, { id: 16, name: '16×16 (40雷)' }, { id: 'custom', name: '自訂盤面' }]) + '</div>';
+    } else {
+      h += '<div class="shrink-0">' + hubSel('akari', 'sizeId', c.sizeId, [{ id: 7, name: '7×7 小' }, { id: 10, name: '10×10 中' }, { id: 12, name: '12×12 大' }]) + '</div>';
+    }
+    h += '</div>';
+    if (game === 'hashi' && String(c.sizeId) === 'custom') {
+      h += '<div class="pt-2 border-t border-slate-300 flex items-center gap-3 flex-wrap text-xs font-black text-[#1e293b]">';
+      h += '<span class="text-slate-500">自訂 5–100：</span>';
+      h += hubNum('hashi', 'customW', c.customW, '寬', 5, 100) + hubNum('hashi', 'customH', c.customH, '高', 5, 100) + '</div>';
+    }
+    if (game === 'mines' && String(c.sizeId) === 'custom') {
+      h += '<div class="pt-2 border-t border-slate-300 flex items-center gap-2 flex-wrap text-xs font-black text-[#1e293b]">';
+      h += hubNum('mines', 'customW', c.customW, '寬(8-30)', 8, 30) + hubNum('mines', 'customH', c.customH, '高(8-24)', 8, 24) + hubNum('mines', 'customMines', c.customMines, '地雷', 5, 999) + '</div>';
+    }
+    h += '</div>';
+    // Room & Game Controls Card (_5)
+    h += '<div class="bg-white border-[3px] border-[#1e293b] rounded-2xl p-3 shadow-[3px_3px_0_#1e293b] flex flex-col gap-2.5">';
+    h += '<div class="flex items-center justify-between gap-2"><h3 class="font-black text-base text-[#1e293b]">房間與遊戲控制項</h3><span class="text-[11px] font-bold text-slate-500">' + (Net.isHost ? '房主可自訂規則' : '來賓唯讀') + '</span></div>';
+    h += '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">';
+    // 1. Play Mode
+    h += '<div class="flex items-center justify-between gap-1.5 p-2 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-xl"><span class="text-xs font-black text-[#1e293b] shrink-0">遊玩模式</span><div class="inline-flex gap-1">' + hubModeBtns(game, game === 'sudoku' ? 'brawl' : 'race', c.mode) + hubModeBtns(game, 'coop', c.mode) + '</div></div>';
+    // 2. Difficulty (Sudoku) or rule note
+    if (game === 'sudoku') {
+      h += '<div class="flex items-center justify-between gap-1.5 p-2 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-xl"><span class="text-xs font-black text-[#1e293b] shrink-0">題目難度</span><div class="shrink-0">' + hubSel('sudoku', 'diffId', c.diffId, [{ id: 'easy', name: '簡單' }, { id: 'medium', name: '普通' }, { id: 'hard', name: '困難' }]) + '</div></div>';
+    } else {
+      h += '<div class="flex items-center justify-between gap-1.5 p-2 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-xl"><span class="text-xs font-black text-[#1e293b] shrink-0">規則模式</span><span class="px-2 py-0.5 rounded-md border border-[#1e293b] text-[11px] font-black text-[#1e293b]" style="background:' + gAcc + '">' + (coop ? '同盤面協力' : '同題競速') + '</span></div>';
+    }
+    // 3. Items policy (real visible checkbox inside Stitch pill label)
+    var itemsChkOn = pol.items && !coop;
+    var itemsStyle = itemsChkOn ? 'background:#4ade80;color:#1e293b;border:2px solid #1e293b' : 'background:#e2e8f0;color:#64748b;border:2px solid #cbd5e1';
+    h += '<label class="flex items-center justify-between gap-1.5 p-2 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-xl cursor-pointer"><span class="flex flex-col leading-tight"><span class="text-xs font-black text-[#1e293b]">大亂鬥道具</span>' + (coop ? '<span class="text-[10px] font-bold text-slate-500">合作模式沒有道具</span>' : '') + '</span><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-black text-xs shrink-0" style="' + itemsStyle + '"><input type="checkbox" data-hub-key="itemsOn" data-hub-game="' + game + '" data-policy="items"' + (itemsChkOn ? ' checked' : '') + ((coop || !Net.isHost) ? ' disabled' : '') + ' class="w-4 h-4 accent-[#1e293b] m-0">' + (itemsChkOn ? '開啟' : '關閉') + '</span></label>';
+    // 4. Hint policy (real visible checkbox inside Stitch pill label)
+    var hintStyle = pol.hint ? 'background:#4ade80;color:#1e293b;border:2px solid #1e293b' : 'background:#e2e8f0;color:#64748b;border:2px solid #cbd5e1';
+    h += '<label class="flex items-center justify-between gap-1.5 p-2 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-xl cursor-pointer"><span class="flex flex-col leading-tight"><span class="text-xs font-black text-[#1e293b]">提示功能</span><span class="text-[10px] font-bold text-slate-500">每人每局 5 次</span></span><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-black text-xs shrink-0" style="' + hintStyle + '"><input type="checkbox" data-hub-key="hintOn" data-hub-game="' + game + '" data-policy="hint"' + (pol.hint ? ' checked' : '') + (Net.isHost ? '' : ' disabled') + ' class="w-4 h-4 accent-[#1e293b] m-0">' + (pol.hint ? '開啟' : '關閉') + '</span></label>';
+    h += '</div>';
+    // Collapsible Advanced Rules
+    h += '<div class="border-t border-slate-200 pt-2">';
+    h += '<button type="button" data-hub-adv-toggle="1" class="w-full flex items-center justify-between px-3 py-1.5 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-lg text-xs font-black text-[#1e293b] cursor-pointer"><span>進階規則設定 ' + (H._advOpen ? '▴' : '▾') + '</span><span class="text-slate-500">' + (H._advOpen ? '收合' : '展開') + '</span></button>';
+    if (H._advOpen) {
+      h += '<div class="mt-2 p-2.5 bg-[#f8fafc] border-2 border-slate-300 rounded-xl flex flex-col gap-1.5 text-xs">';
+      if (game === 'sudoku' && c.mode === 'brawl') {
+        h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 shrink-0">結束條件</span>' + hubSel('sudoku', 'winnersCount', c.winnersCount, [1, 2, 3, 4, 5].map(function (n) { return { id: n, name: '前 ' + n + ' 名結束' }; })) + '</div>';
         h += hubChk('sudoku', 'allowWeapons', c.allowWeapons, '開啟陷害道具（水球/橡皮擦）');
-        h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 text-sm shrink-0">陷害道具延遲</span>' + hubSel('sudoku', 'weaponStartTime', c.weaponStartTime, [0, 30, 60, 90, 120, 180].map(function (n) { return { id: n, name: n + ' 秒' }; })) + '</div>';
+        h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 shrink-0">陷害道具延遲</span>' + hubSel('sudoku', 'weaponStartTime', c.weaponStartTime, [0, 30, 60, 90, 120, 180].map(function (n) { return { id: n, name: n + ' 秒' }; })) + '</div>';
         h += hubChk('sudoku', 'allowQuickFill', c.allowQuickFill, '開啟快速填答');
         h += hubChk('sudoku', 'allowTraversal', c.allowTraversal, '開啟循環模式');
         h += hubChk('sudoku', 'allowGifts', c.allowGifts, '開啟獲得與贈送禮物功能');
         h += hubChk('sudoku', 'allowYellowHint', c.allowYellowHint, '開啟底塊提示');
         h += hubChk('sudoku', 'showNumbersInGodMode', c.showNumbersInGodMode, '上帝視角顯示數字');
         h += hubChk('sudoku', 'allowOthersToPlayAgain', c.allowOthersToPlayAgain, '允許其他玩家按再來一局');
-      }
-    } else if (game === 'mines') {
-      h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 w-10 text-sm shrink-0">盤面</span>' + hubSel('mines', 'sizeId', c.sizeId, HUB_MINES_SIZES) + '</div>';
-      if (String(c.sizeId) === 'custom') { // 自訂盤面欄位（比照數橋自訂尺寸：選到自訂才展開）
-        h += hubNum('mines', 'customW', c.customW, '自訂寬度（左右格數）', 8, 30);
-        h += hubNum('mines', 'customH', c.customH, '自訂高度（上下格數）', 8, 24);
-        h += hubNum('mines', 'customMines', c.customMines, '自訂地雷數', 5, 999);
-      }
-      if (c.mode === 'race') {
+      } else if (game === 'mines' && c.mode === 'race') {
         h += hubChk('mines', 'allowItems', c.allowItems, '開啟道具與禮物（❓問號干擾／⏪回填／🎁鎖定旗禮物）');
-        h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 text-sm shrink-0">道具延遲</span>' + hubSel('mines', 'itemStartTime', c.itemStartTime, [0, 30, 60, 90, 120, 180].map(function (n) { return { id: n, name: n + ' 秒' }; })) + '</div>';
-        h += '<div class="text-xs font-bold text-slate-400">競速規則：同一個盤面各玩各的，最快排完的人贏；踩到雷直接出局，照當時進度排名。</div>';
-      }
-      else h += '<div class="text-xs font-bold text-slate-400">合作規則：共用同一個盤面一起排雷，踩到雷全隊失敗。</div>';
-    } else if (game === 'akari') {
-      h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 w-10 text-sm shrink-0">盤面</span>' + hubSel('akari', 'sizeId', c.sizeId, HUB_AKARI_SIZES) + '</div>';
-      if (c.mode === 'race') {
+        h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 shrink-0">道具延遲</span>' + hubSel('mines', 'itemStartTime', c.itemStartTime, [0, 30, 60, 90, 120, 180].map(function (n) { return { id: n, name: n + ' 秒' }; })) + '</div>';
+        h += '<div class="text-[11px] font-bold text-slate-500">競速規則：同一個盤面各玩各的，最快排完的人贏；踩到雷先扣愛心，用完才出局。</div>';
+      } else if (game === 'akari' && c.mode === 'race') {
         h += hubChk('akari', 'allowItems', c.allowItems, '開啟道具與禮物（🎁鎖定燈禮物／⚡斷電陷阱）');
-        h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 text-sm shrink-0">道具延遲</span>' + hubSel('akari', 'itemStartTime', c.itemStartTime, [0, 30, 60, 90, 120, 180].map(function (n) { return { id: n, name: n + ' 秒' }; })) + '</div>';
-        h += '<div class="text-xs font-bold text-slate-400">競速規則：同一題各玩各的，最快點亮全盤的人贏；數字牆湊滿會累積禮物額度送給較弱的對手。</div>';
-      }
-      else h += '<div class="text-xs font-bold text-slate-400">合作規則：共用同一個盤面一起點亮，對方放的燈會以他的顏色圈起來；解出即共同完賽。合作模式沒有道具/禮物/陷阱（比照其他三款合作）。</div>';
-    } else {
-      h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 w-10 text-sm shrink-0">關卡</span>' + hubSel('hashi', 'sizeId', c.sizeId, HUB_LEVELS) + '</div>';
-      if (String(c.sizeId) === 'custom') {
-        h += hubNum('hashi', 'customW', c.customW, '自訂寬度（橫向島嶼數）', 5, 100);
-        h += hubNum('hashi', 'customH', c.customH, '自訂長度（直向島嶼數）', 5, 100);
-      }
-      if (c.mode === 'race') {
+        h += '<div class="flex gap-2 items-center"><span class="font-bold text-slate-500 shrink-0">道具延遲</span>' + hubSel('akari', 'itemStartTime', c.itemStartTime, [0, 30, 60, 90, 120, 180].map(function (n) { return { id: n, name: n + ' 秒' }; })) + '</div>';
+        h += '<div class="text-[11px] font-bold text-slate-500">競速規則：同一題各玩各的，最快點亮全盤的人贏；數字牆湊滿累積禮物額度。</div>';
+      } else if (game === 'hashi' && c.mode === 'race') {
         h += hubChk('hashi', 'itemsEnabled', c.itemsEnabled, '里程碑道具發放');
         h += hubChk('hashi', 'godNumbers', c.godNumbers, '上帝視角顯示數字');
+      } else {
+        h += '<div class="text-[11px] font-bold text-slate-500">合作模式共用同一個盤面一起解題，沒有陷害道具與禮物。</div>';
       }
+      h += '</div>';
     }
-    h += hubPolicyHtml(game, c); // v1.85.0：道具/提示開關四款都有（合作/對戰皆顯示、預設依模式）
-    return h + '</div>';
+    h += '</div></div></div>';
+    return h;
   }
   function hubRenderSettings() {
     if (!window.PlatRoom || !PlatRoom.getSlot || !PlatRoom.getSlot()) return;
@@ -1700,6 +1825,22 @@
       }
     });
     root.addEventListener('click', function (e) {
+      var adv = e.target && e.target.closest ? e.target.closest('[data-hub-adv-toggle]') : null;
+      if (adv) { var Hadv = ensureHub(); Hadv._advOpen = !Hadv._advOpen; hubRender(); return; }
+      var hs = e.target && e.target.closest ? e.target.closest('[data-hub-set]') : null;
+      if (hs && Net.isHost) {
+        var sp = String(hs.getAttribute('data-hub-set')).split(':');
+        var Hhs = ensureHub(), sg = sp[0], sk = sp[1], sv = sp.slice(2).join(':');
+        Hhs.cfg[sg][sk] = (isNaN(Number(sv)) || sv === '') ? sv : Number(sv);
+        hubSaveCfg(); hubCfgBroadcast(sg); hubRender(); return;
+      }
+      var ht = e.target && e.target.closest ? e.target.closest('[data-hub-toggle]') : null;
+      if (ht && Net.isHost) {
+        var tp = String(ht.getAttribute('data-hub-toggle')).split(':');
+        var Hht = ensureHub(), tg = tp[0], tk2 = tp[1], tv = tp[2] === '1';
+        Hht.cfg[tg][tk2] = tv;
+        hubSaveCfg(); hubCfgBroadcast(tg); hubRender(); return;
+      }
       var b = e.target && e.target.closest ? e.target.closest('[data-hub-mode]') : null;
       if (!b || !Net.isHost) return;
       var H2 = ensureHub(), g = b.getAttribute('data-hub-game');
@@ -2523,35 +2664,44 @@
       } else rescueTournNodes();
     }
     var ro = prRegion('roster'), ct = prRegion('controls');
-    // v1.54.1 修復（使用者實機回報「錦標賽沒有進入遊戲的按鈕」）：舊版在錦標賽分頁把名單（roster）與
-    // 準備/開賽列（controls）整組 display:none——v1.48 把錦標賽準備流程統一成「名單卡準備鈕＋開賽鈕」後，
-    // 這段隱藏沒跟著退場，結果真機上錦標賽分頁看不到任何進入遊戲的按鈕（jsdom 點得到隱藏元素、測試全綠也沒發現）。
-    // 現在 roster/controls 在錦標賽分頁照常顯示（與其他分頁同款）；只隱藏 settings 槽（錦標賽有自己的設定表單）。
     if (ro) ro.style.display = '';
     if (ct) ct.style.display = '';
-    if (ro && ro.previousElementSibling) ro.previousElementSibling.style.display = '';
+    var gameCard = prRegion('game-card');
+    if (gameCard) gameCard.style.display = showTourn ? 'none' : '';
     if (PR.slot) PR.slot.style.display = showTourn ? 'none' : '';
-    // 錦標賽分頁也要有卡片內的聊天/視訊膠囊＋離開房間（跟兩款遊戲等待室同款、使用者指示）：dock 與 leave 不隨分頁隱藏
+    // Sync header segmented mode switcher (單局對戰 vs 錦標賽)
+    var bSingle = PR.el.querySelector('[data-rtab-single]');
+    var bTourn = PR.el.querySelector('[data-rtab="tourn"]');
+    if (bSingle) bSingle.classList.toggle('is-on', !showTourn);
+    if (bTourn) bTourn.classList.toggle('is-on', showTourn);
     if (!tabsRg) return;
     var t = Net.tourn;
     var tournLive = !!(t && t.phase !== 'ended');
     var sig = [Net.armed.game, Net.armed.mode, Net.roomTab, Net.isHost ? 'H' : 'G', t ? t.phase + ':' + t.round : '-', tournLive ? 'L' : ''].join('|');
     if (sig === roomTabsSig && tabsRg.innerHTML) return;
     roomTabsSig = sig;
-    function tabBtn(id, label) {
-      var on = id === 'tourn' ? (Net.roomTab === 'tourn') : (Net.roomTab !== 'tourn' && Net.armed.game === id);
-      var dim = (tournLive && id !== 'tourn' && !on) || !Net.isHost; // 來賓端：四顆分頁全反灰（只有房主能選遊戲）
-      return '<button data-rtab="' + id + '" class="lob-tab' + (on ? ' lob-tab-on' : '') + '" style="flex:1' + (dim ? ';opacity:.45' : '') + '">' + platIconify(label) + '</button>'; // v1.79.0：分頁圖示 SVG（🔢🌉💣💡🏆）
-    }
-    var h = '<div class="flex gap-1.5 plat-seg" data-seg="roomtabs">' + tabBtn('sudoku', '🔢 數獨') + tabBtn('hashi', '🌉 數橋') + tabBtn('mines', '💣 踩地雷') + tabBtn('akari', '💡 美術燈') + tabBtn('tourn', '🏆 錦標賽') + '</div>';
-    // 模式（合作/大亂鬥）不在這裡切：兩款的「對局設定」裡本來就有，殼只負責換遊戲（使用者指示刪除重複的模式列）
-    if (Net.roomTab !== 'tourn') {
-      if (tournLive) h += '<div class="text-center text-[11px] font-black text-amber-600 mt-1.5">' + platIconify('🏆 賽程進行中・本局由賽程決定') + '</div>';
+    var tiles = [
+      { id: 'sudoku', zh: '數獨', en: 'Sudoku', bg: '#ffcc00' },
+      { id: 'hashi', zh: '數橋', en: 'Hashi', bg: '#4ade80' },
+      { id: 'mines', zh: '踩地雷', en: 'Mines', bg: '#fb923c' },
+      { id: 'akari', zh: '美術燈', en: 'Akari', bg: '#60a5fa' }
+    ];
+    var h = '<div class="flex items-center justify-between gap-2 mb-2"><h3 class="font-black text-base text-[#1e293b]">選擇本局遊戲</h3>' + (Net.isHost ? '<span class="px-2 py-0.5 rounded-md border-2 border-[#1e293b] text-[11px] font-black text-[#1e293b]" style="background:#ffcc00">單局對戰</span>' : '<span class="px-2 py-0.5 rounded-md border border-slate-300 bg-slate-200 text-[11px] font-black text-slate-600">來賓唯讀</span>') + '</div>';
+    h += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2" data-seg="roomtabs">';
+    tiles.forEach(function (g) {
+      var on = !showTourn && Net.armed.game === g.id;
+      var dim = (tournLive && !on) || !Net.isHost;
+      h += '<button type="button" data-rtab="' + g.id + '"' + (dim ? ' disabled' : '') + ' class="stitch-room-game-tile' + (on ? ' is-on' : '') + '" style="' + (on ? ('background:' + g.bg + ';border-color:#1e293b;color:#1e293b') : '') + '"><span class="text-sm md:text-base font-black leading-tight">' + g.zh + '</span><span class="text-[11px] font-bold opacity-75">' + g.en + '</span></button>';
+    });
+    h += '</div>';
+    if (!showTourn) {
+      if (tournLive) h += '<div class="text-center text-[11px] font-black text-amber-700 mt-2">' + platIconify('🏆 賽程進行中・本局由賽程決定') + '</div>';
       else if (Net.armed.game && Net.inMatch && Net.armed.game !== Net.inMatch) {
         var gn2 = Net.armed.game === 'hashi' ? '數橋' : (Net.armed.game === 'mines' ? '踩地雷' : (Net.armed.game === 'akari' ? '美術燈' : '數獨'));
-        h += '<div class="text-center text-[11px] font-black text-sky-700 mt-1.5">' + (Net.isHost ? ('已選「' + gn2 + '」・按下方開始鈕帶大家過去') : ('房主已選「' + gn2 + '」・等房主開始後一起過去')) + '</div>';
+        h += '<div class="text-center text-[11px] font-black text-sky-700 mt-2">' + (Net.isHost ? ('已選「' + gn2 + '」・按下方開始鈕帶大家過去') : ('房主已選「' + gn2 + '」・等房主開始後一起過去')) + '</div>';
+      } else if (!Net.isHost) {
+        h += '<div class="text-center text-[11px] font-black text-slate-400 mt-1.5">遊戲由房主選擇，跟著房主走</div>';
       }
-      else if (!Net.isHost) h += '<div class="text-center text-[11px] font-black text-slate-400 mt-1.5">遊戲由房主選擇，跟著房主走</div>';
     }
     tabsRg.innerHTML = h;
     var segC = tabsRg.querySelector('[data-seg="roomtabs"]'), segOn = segC && segC.querySelector('.lob-tab-on');
@@ -2897,37 +3047,37 @@
       if (Net._tabTournKey !== tkey) Net._tabTournKey = tkey;
     }
     panel.style.display = 'block';
-    var html = '<div class="lob-game-card"><div class="lob-game-title" style="background:#f59e0b">' + platIconify('🏆 錦標賽') + '</div><div class="p-3">'; // v1.79.0：錦標賽卡換裝
-    html += '<div class="flex flex-wrap gap-1.5 mb-2.5">';
+    var html = '<div class="bg-white border-4 border-[#1e293b] rounded-2xl shadow-[4px_4px_0_#1e293b] overflow-hidden"><div class="px-4 py-2.5 border-b-[3px] border-[#1e293b] flex items-center justify-between gap-2" style="background:#ffcc00"><span class="font-black text-base text-[#1e293b]">' + platIconify('🏆 錦標賽') + '</span><span class="px-2 py-0.5 bg-white border-2 border-[#1e293b] rounded-md text-[11px] font-black text-[#1e293b]">進行中賽程</span></div><div class="p-3 md:p-4">';
+    html += '<div class="flex flex-wrap gap-1.5 mb-3">';
     for (var i = 0; i < t.rounds.length; i++) {
-      var rn = i + 1, g = t.rounds[i], st = 'bg-slate-100 text-slate-500', mark = '';
+      var rn = i + 1, g = t.rounds[i], st = 'bg-slate-100 text-slate-600 border-slate-300', mark = '';
       var doneR = false; t.history.forEach(function (h) { if (h.round === rn) doneR = true; });
-      if (doneR) { st = 'bg-emerald-100 text-emerald-700'; mark = '✓ '; }
-      else if (t.round === rn && (t.phase === 'playing' || t.phase === 'playoff')) { st = 'bg-amber-200 text-slate-800'; mark = '▶ '; }
-      var chipSpec = (Array.isArray(t.stations) && t.stations[i] && t.stations[i].game === g) ? '・' + tournSpecText(g, t.stations[i].spec) : ''; // v1.83.0：賽程 chip 帶本站規格
-      html += '<span class="tourn-chip px-2 py-1 rounded-lg border-2 border-slate-800 text-xs font-black ' + st + '">' + platIconify(mark + '第' + rn + '局 ' + tournGameName(g)) + chipSpec + '</span>';
+      if (doneR) { st = 'bg-[#4ade80] text-[#1e293b] border-[#1e293b]'; mark = '✓ '; }
+      else if (t.round === rn && (t.phase === 'playing' || t.phase === 'playoff')) { st = 'bg-[#ffcc00] text-[#1e293b] border-[#1e293b]'; mark = '▶ '; }
+      var chipSpec = (Array.isArray(t.stations) && t.stations[i] && t.stations[i].game === g) ? '・' + tournSpecText(g, t.stations[i].spec) : '';
+      html += '<span class="tourn-chip px-2 py-1 rounded-lg border-2 text-xs font-black ' + st + '">' + platIconify(mark + '第' + rn + '局 ' + tournGameName(g)) + chipSpec + '</span>';
     }
     var hasPlayoff = t.phase === 'playoff' || t.phase === 'playoff-pending';
     t.history.forEach(function (h) { if (h.round > t.totalRounds) hasPlayoff = true; });
-    if (hasPlayoff) html += '<span class="px-2 py-1 rounded-lg border-2 border-slate-800 text-xs font-black bg-rose-100 text-rose-600">加賽 數橋</span>';
+    if (hasPlayoff) html += '<span class="px-2 py-1 rounded-lg border-2 border-[#1e293b] text-xs font-black bg-rose-200 text-[#1e293b]">加賽 數橋</span>';
     html += '</div>';
-    if (t.phase === 'playing' || t.phase === 'playoff') html += '<div class="font-black text-slate-700 text-sm mb-2">' + prLiteSpan('tourn-status', '▶ ' + (t.phase === 'playoff' ? '加賽' : '第 ' + t.round + ' 局') + '進行中：' + tournGameLabel(t.curGame) + (t.roundSecs > 0 ? '（限時 ' + Math.round(t.roundSecs / 60) + ' 分鐘）' : ''), true) + '</div>';
-    else if (t.phase === 'standings') html += '<div class="font-black text-slate-700 text-sm mb-2">' + prLiteSpan('tourn-status', '第 ' + t.round + ' 局結束，下一局：' + tournGameName(t.rounds[t.round]), true) + '</div>';
-    else if (t.phase === 'playoff-pending') html += '<div class="font-black text-rose-600 text-sm mb-2">' + prLiteSpan('tourn-status', '⚖️ 總分同分、冠軍局數也同分 — 加賽一局數橋決勝！', true) + '</div>';
-    else if (t.phase === 'ended' && t.champion) html += '<div class="font-black text-amber-700 text-lg mb-2 text-center bg-amber-100 border-[3px] border-slate-800 rounded-xl shadow-[3px_3px_0px_#1e293b] px-3 py-2">' + platIcon('trophyGold') + ' ' + prLiteSpan('tourn-status', '總冠軍：' + t.champion.name) + '</div>' + (t.endNote ? '<div class="text-center text-xs text-slate-500 font-bold mb-1">' + esc(t.endNote) + '</div>' : '');
+    if (t.phase === 'playing' || t.phase === 'playoff') html += '<div class="font-black text-[#1e293b] text-sm mb-2.5 px-3 py-2 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-xl">' + prLiteSpan('tourn-status', '▶ ' + (t.phase === 'playoff' ? '加賽' : '第 ' + t.round + ' 局') + '進行中：' + tournGameLabel(t.curGame) + (t.roundSecs > 0 ? '（限時 ' + Math.round(t.roundSecs / 60) + ' 分鐘）' : ''), true) + '</div>';
+    else if (t.phase === 'standings') html += '<div class="font-black text-[#1e293b] text-sm mb-2.5 px-3 py-2 bg-[#e0f2fe] border-2 border-[#1e293b] rounded-xl">' + prLiteSpan('tourn-status', '第 ' + t.round + ' 局結束，下一局：' + tournGameName(t.rounds[t.round]), true) + '</div>';
+    else if (t.phase === 'playoff-pending') html += '<div class="font-black text-[#1e293b] text-sm mb-2.5 p-3 bg-[#fef3c7] border-[3px] border-[#1e293b] rounded-xl shadow-[2px_2px_0_#1e293b]"><div class="inline-block px-2 py-0.5 bg-[#ffcc00] border border-[#1e293b] rounded-full text-[11px] mb-1">同分加賽通知</div><div>' + prLiteSpan('tourn-status', '⚖️ 總分同分、冠軍局數也同分 — 加賽一局數橋決勝！', true) + '</div></div>';
+    else if (t.phase === 'ended' && t.champion) html += '<div class="font-black text-[#1e293b] text-lg mb-2.5 text-center bg-[#ffcc00] border-[3px] border-[#1e293b] rounded-xl shadow-[3px_3px_0_#1e293b] px-3 py-2">' + platIcon('trophyGold') + ' ' + prLiteSpan('tourn-status', '總冠軍：' + t.champion.name) + '</div>' + (t.endNote ? '<div class="text-center text-xs text-slate-500 font-bold mb-1.5">' + esc(t.endNote) + '</div>' : '');
     if (Net.isHost && (t.phase === 'playing' || t.phase === 'playoff')) {
-      html += '<button id="t-forceend" class="plat-btn-hard plat-btn-hard-3 w-full mb-2 py-2 bg-rose-500 border-[3px] border-slate-800 rounded-xl font-black text-white shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify('⏹️ 結束本局（以目前進度結算）') + '</button>';
-      html += '<div class="mb-2 flex flex-col gap-1">' + t.entrants.map(function (e) {
+      html += '<div class="mb-2.5 flex flex-col gap-1.5">' + t.entrants.map(function (e) {
         var a = (t.acks || {})[e.uid] || {};
         var okIn = a.entered === t.round;
-        return '<div class="flex items-center justify-between text-xs font-bold ' + (okIn ? 'text-emerald-600' : 'text-amber-600') + '"><span>' + platIcon(okIn ? 'play' : 'clock') + ' ' + esc(e.name) + (okIn ? ' 已進場' : ' 進場中…') + '</span>' + (!okIn && e.pid !== Net.myPid ? '<button data-t-resend="' + e.pid + '" class="px-2 py-0.5 bg-white border-2 border-slate-800 rounded-lg text-slate-700">重送邀請</button>' : '') + '</div>';
+        return '<div class="flex items-center justify-between px-3 py-1.5 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-xl text-xs font-black"><span class="text-[#1e293b]">' + esc(e.name) + (okIn ? ' 已進場' : ' 進場中…') + '</span>' + (okIn ? '<span class="px-2 py-0.5 bg-[#4ade80] border border-[#1e293b] rounded-full text-[11px] text-[#1e293b]">已就緒</span>' : (!okIn && e.pid !== Net.myPid ? '<button type="button" data-t-resend="' + e.pid + '" class="px-2 py-0.5 bg-white border-2 border-[#1e293b] rounded-lg text-[#1e293b] cursor-pointer">重送邀請</button>' : '<span class="px-2 py-0.5 bg-amber-200 border border-[#1e293b] rounded-full text-[11px]">載入中</span>')) + '</div>';
       }).join('') + '</div>';
+      html += '<button type="button" id="t-forceend" class="stitch-btn-lg w-full mb-2.5 py-2.5 text-sm text-white" style="background:#dc2626">' + platIconify('⏹️ 結束本局（以目前進度結算）') + '</button>';
     }
     if (Net.isHost && t.phase === 'standings') {
-      html += '<div class="mb-2 flex flex-col gap-1">' + t.entrants.map(function (e) {
+      html += '<div class="mb-2.5 flex flex-col gap-1.5">' + t.entrants.map(function (e) {
         var a = (t.acks || {})[e.uid] || {};
         var okBack = a.lobby === t.round;
-        return '<div class="flex items-center justify-between text-xs font-bold ' + (okBack ? 'text-emerald-600' : 'text-amber-600') + '"><span>' + platIcon(okBack ? 'home' : 'clock') + ' ' + esc(e.name) + (okBack ? ' 已回大廳' : ' 還在遊戲裡…') + '</span>' + (!okBack && e.pid !== Net.myPid ? '<button data-t-rtn="' + e.pid + '" class="px-2 py-0.5 bg-white border-2 border-slate-800 rounded-lg text-slate-700">叫他回大廳</button>' : '') + '</div>';
+        return '<div class="flex items-center justify-between px-3 py-1.5 bg-[#f1f5f9] border-2 border-[#1e293b] rounded-xl text-xs font-black"><span class="text-[#1e293b]">' + esc(e.name) + (okBack ? ' 已回大廳' : ' 還在遊戲裡…') + '</span>' + (okBack ? '<span class="px-2 py-0.5 bg-[#4ade80] border border-[#1e293b] rounded-full text-[11px] text-[#1e293b]">待機中</span>' : (!okBack && e.pid !== Net.myPid ? '<button type="button" data-t-rtn="' + e.pid + '" class="px-2 py-0.5 bg-[#ffcc00] border-2 border-[#1e293b] rounded-lg text-[#1e293b] cursor-pointer">叫他回大廳</button>' : '<span class="px-2 py-0.5 bg-amber-200 border border-[#1e293b] rounded-full text-[11px]">返回中</span>')) + '</div>';
       }).join('') + '</div>';
     }
     var rows = t.entrants.slice().sort(function (a, b) { return (t.totals[b.uid] || 0) - (t.totals[a.uid] || 0); });
@@ -3200,7 +3350,7 @@
     var ds = dock && dock.isActive() ? dock.getState() : null;
     var drawIdx = st.modes.length - 1;
     var h = '';
-    h += '<div class="plat-bar-inner relative bg-[#fffaf0] border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-nowrap items-center justify-between gap-x-2 gap-y-1 py-1 px-3 md:px-6" style="width:100%">'; // v1.78.0：實色紙面＋硬邊框（去 backdrop-blur/柔影，design_system 明禁 glassmorphism）
+    h += '<div class="plat-bar-inner relative bg-[#fffaf0] border-t-4 border-[#1e293b] rounded-b-[12px] min-h-[4rem] md:min-h-[4.5rem] flex flex-nowrap items-center justify-between gap-x-2 gap-y-1 py-1.5 px-3 md:px-5" style="width:100%">';
     // v1.85.0 提示訊息泡（四款一致：確定步說明/「目前無確定步」/冷卻；只在本機顯示、不同步）
     if (st.hint && st.hint.msg) h += '<div data-hint-msg="1" class="absolute left-1/2 bottom-full mb-2 -translate-x-1/2 z-50 bg-slate-800 text-white border-[3px] border-slate-800 rounded-full px-4 py-1.5 font-black text-sm shadow-[3px_3px_0px_rgba(30,41,59,1)] whitespace-nowrap pointer-events-none">' + pbEsc(st.hint.msg) + '</div>';
     // 縮放組
@@ -3647,47 +3797,127 @@
   // ===== PlatHome：主畫面（紙卡＋字磚標題＋虛線英文徽章＋按鈕組＋◀日期▶列＋連勝/最佳＋Copyright 頁尾） =====
   // state: { dailyDate, dailyIsToday, dailyDone, canPrev, canNext, streak, bestText, inPlatform }
   var PH = { el: null, cfg: null, state: null, lastJson: null, unsub: null };
-  function phAct(name) { if (PH.cfg && PH.cfg.onAction) { try { PH.cfg.onAction(name); } catch (e) {} } }
+  function phAct(name, payload) { if (PH.cfg && PH.cfg.onAction) { try { PH.cfg.onAction(name, payload); } catch (e) {} } }
   function phDockHtml(ac) {
     var dock = window.PlatDock;
     if (!dock || !dock.isActive()) return '';
     var ds = dock.getState();
-    var dbtn = 'position:relative;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;font-size:17px;line-height:1;background:transparent;border:none;cursor:pointer';
-    var h = '<div class="flex items-center gap-0.5 md:gap-1 bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner">';
-    h += '<button data-ph="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + (ds.unread > 99 ? '99+' : ds.unread) + '</span>' : '') + '</button>';
-    h += '<button data-ph="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac : '') + '">' + platIcon('video') + '</button>';
-    if (ds.videoOn) h += '<button data-ph="dock-mic" title="麥克風" style="' + dbtn + (!ds.micMuted ? ';background:' + ac : '') + '">' + platIcon(ds.micMuted ? 'micOff' : 'mic') + '</button>';
-    if (ds.videoOn || ds.remoteCount > 0) h += '<button data-ph="dock-speaker" title="喇叭" style="' + dbtn + (ds.speakerOn ? ';background:' + ac : '') + '">' + platIcon(ds.speakerOn ? 'speaker' : 'speakerOff') + '</button>';
+    var dbtn = 'position:relative;display:inline-flex;align-items:center;justify-content:center;padding:6px 8px;border-radius:10px;font-size:15px;line-height:1;background:transparent;border:none;cursor:pointer;color:#fff';
+    var h = '<div class="inline-flex items-center gap-0.5 bg-[#1e293b] p-1 rounded-full border-2 border-[#1e293b] shadow-[2px_2px_0_#1e293b] shrink-0">';
+    h += '<button data-ph="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac + ';color:#1e293b' : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:-2px;right:-2px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + (ds.unread > 99 ? '99+' : ds.unread) + '</span>' : '') + '</button>';
+    h += '<button data-ph="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac + ';color:#1e293b' : '') + '">' + platIcon('video') + '</button>';
+    if (ds.videoOn) h += '<button data-ph="dock-mic" title="麥克風" style="' + dbtn + (!ds.micMuted ? ';background:' + ac + ';color:#1e293b' : '') + '">' + platIcon(ds.micMuted ? 'micOff' : 'mic') + '</button>';
+    if (ds.videoOn || ds.remoteCount > 0) h += '<button data-ph="dock-speaker" title="喇叭" style="' + dbtn + (ds.speakerOn ? ';background:' + ac + ';color:#1e293b' : '') + '">' + platIcon(ds.speakerOn ? 'speaker' : 'speakerOff') + '</button>';
     return h + '</div>';
+  }
+  function phRenderSolo(solo) {
+    if (!solo) return '';
+    var h = '';
+    if (solo.groups && solo.groups.length) {
+      solo.groups.forEach(function (g) {
+        h += '<div class="mb-3">';
+        if (g.label) h += '<div class="text-xs font-black text-[#1e293b] mb-1.5 tracking-wide">' + pbEsc(g.label) + '</div>';
+        var cols = g.cols || 3;
+        h += '<div style="display:grid;grid-template-columns:repeat(' + cols + ',minmax(0,1fr));gap:8px">';
+        (g.options || []).forEach(function (o) {
+          var on = String(o.id) === String(g.value);
+          h += '<button type="button" data-ph-opt="' + pbEsc(g.key) + ':' + pbEsc(o.id) + '" class="stitch-opt-btn py-2 px-1.5 text-xs md:text-sm whitespace-nowrap overflow-hidden text-ellipsis' + (on ? ' is-on' : '') + '">' + pbEsc(o.label) + '</button>';
+        });
+        h += '</div></div>';
+      });
+    }
+    if (solo.list && solo.list.length) {
+      h += '<div class="mb-3">';
+      if (solo.listLabel) h += '<div class="text-xs font-black text-[#1e293b] mb-1.5 tracking-wide">' + pbEsc(solo.listLabel) + '</div>';
+      h += '<div class="flex flex-col gap-2">';
+      solo.list.forEach(function (o) {
+        var on = String(o.id) === String(solo.value);
+        h += '<button type="button" data-ph-opt="' + pbEsc(solo.listKey || 'size') + ':' + pbEsc(o.id) + '" class="stitch-opt-btn w-full py-2.5 px-3 text-xs md:text-sm flex items-center ' + (o.right != null ? 'justify-between' : 'justify-center') + (on ? ' is-on' : '') + '"><span>' + pbEsc(o.label) + '</span>' + (o.right != null ? '<span style="opacity:' + (on ? '0.9' : '0.7') + ';font-family:var(--plat-font-mono);font-size:12px">' + pbEsc(o.right) + '</span>' : '') + '</button>';
+      });
+      h += '</div></div>';
+    }
+    if (solo.custom && solo.custom.open) {
+      var cu = solo.custom;
+      h += '<div class="mb-3 bg-white border-[2.5px] border-[#1e293b] rounded-xl p-2.5 shadow-[2px_2px_0_#1e293b]">';
+      h += '<div style="display:grid;grid-template-columns:repeat(' + (cu.fields || []).length + ',minmax(0,1fr));gap:8px">';
+      (cu.fields || []).forEach(function (f) {
+        h += '<label class="flex flex-col gap-1 text-[11px] font-black text-slate-600"><span>' + pbEsc(f.label) + '</span><input data-ph-cust="' + pbEsc(f.key) + '" data-field="' + pbEsc(f.key) + '" data-pse-field="' + pbEsc(f.key) + '" name="' + pbEsc(f.key) + '" type="number"' + (f.min != null ? ' min="' + f.min + '"' : '') + (f.max != null ? ' max="' + f.max + '"' : '') + ' value="' + pbEsc(f.value != null ? f.value : '') + '" class="w-full px-2 py-1 border-2 border-[#1e293b] rounded-lg font-black text-sm text-center text-[#1e293b] bg-[#f8fafc] outline-none"></label>';
+      });
+      h += '</div>';
+      if (cu.note) h += '<div data-ph-cust-note="1" class="text-[11px] font-bold text-slate-500 mt-1.5 leading-snug">' + pbEsc(cu.note) + '</div>';
+      h += '</div>';
+    }
+    return h;
   }
   function phRender() {
     if (!PH.el || !PH.cfg) return;
     var cfg = PH.cfg, st = PH.state || {}, ac = cfg.accent || '#ffcc00';
-    var rots = ['-rotate-2', 'rotate-2', '-rotate-2', 'rotate-2']; // v1.78.0：僅 logo 字磚微傾（design_system：rotate-2/-rotate-2），卡片/按鈕一律水平
+    var rots = ['-rotate-2', 'rotate-2', '-rotate-1', 'rotate-2'];
     var bricks = (cfg.titleChars || []).map(function (ch, i) {
-      return '<span class="inline-block px-4 py-2 border-4 border-slate-800 rounded-xl transform ' + rots[i % rots.length] + ' shadow-[4px_4px_0px_rgba(30,41,59,1)]" style="background:' + ac + '">' + pbEsc(ch) + '</span>';
+      return '<span class="inline-block px-3 py-1.5 md:px-4 md:py-2 border-[3px] md:border-4 border-[#1e293b] rounded-xl font-black text-2xl md:text-4xl text-[#1e293b] transform ' + rots[i % rots.length] + ' shadow-[3px_3px_0_#1e293b]" style="background:' + ac + ';font-family:var(--plat-font-display)">' + pbEsc(ch) + '</span>';
     }).join('');
-    var h = '<div class="flex-1 flex flex-col justify-center w-full max-w-md items-center">';
-    h += '<div class="bg-[#fffaf0] border-4 border-slate-800 p-10 rounded-xl shadow-[8px_8px_0px_rgba(30,41,59,1)] w-full text-center relative z-10" data-phome-card="1">';
-    h += '<h1 class="text-6xl font-black text-slate-800 mb-6 tracking-widest flex justify-center gap-3">' + bricks + '</h1>';
-    h += '<div class="inline-block border-[3px] border-dashed border-slate-800 rounded-xl px-6 py-2 mb-8 bg-white shadow-[4px_4px_0px_rgba(30,41,59,1)]"><p class="text-slate-800 font-black text-xl tracking-widest uppercase italic">' + pbEsc(cfg.enName || '') + '</p></div>';
-    h += '<div class="flex flex-col gap-5">';
-    h += '<button data-ph="solo" class="plat-btn-hard w-full py-4 bg-white border-4 border-slate-800 rounded-xl font-black text-xl text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]">'+platIcon('user')+' 單機挑戰</button>';
-    h += '<button data-ph="daily" class="plat-btn-hard w-full py-4 border-4 border-slate-800 rounded-xl font-black text-xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)]" style="background:' + ac + '">'+platIcon('calendar')+' 每日一題' + (!st.dailyIsToday && st.dailyDate ? '（' + pbEsc(String(st.dailyDate).slice(5)) + '）' : '') + (st.dailyDone ? ' ✓' : '') + '</button>';
-    h += '<div class="flex items-center justify-center gap-2 flex-wrap">';
-    h += '<button data-ph="prev" ' + (st.canPrev ? '' : 'disabled ') + 'class="plat-btn-hard plat-btn-hard-2 w-9 h-9 bg-white border-[3px] border-slate-800 rounded-lg font-black shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-30">◀</button>';
-    h += '<button data-ph="cal" class="plat-btn-hard plat-btn-hard-2 border-[3px] border-slate-800 rounded-lg px-2 py-1.5 font-black bg-white text-sm text-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)]">'+platIcon('calendar')+' ' + pbEsc(st.dailyDate || '') + '</button>';
-    h += '<button data-ph="next" ' + (st.canNext ? '' : 'disabled ') + 'class="plat-btn-hard plat-btn-hard-2 w-9 h-9 bg-white border-[3px] border-slate-800 rounded-lg font-black shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-30">▶</button>';
-    h += '<span class="font-black text-sm text-orange-600">' + platIcon('flame') + ' 連續 ' + (st.streak || 0) + ' 天</span>';
-    if (st.bestText) h += '<span class="font-black text-sm text-emerald-600">最佳 ' + pbEsc(st.bestText) + '</span>';
+    var soloCta = (st.solo && st.solo.cta) ? st.solo.cta : '開始單機挑戰';
+    var soloBest = st.soloBest || st.bestText || '';
+    var dailyMeta = st.dailyMeta || (st.dailyDone && st.bestText ? ('完賽時間 ' + st.bestText) : (st.dailySub || ''));
+    var h = '<div class="stitch-stage" style="width:100%">';
+    h += '<div class="stitch-frame p-4 md:p-8" style="max-width:940px" data-phome-card="1">';
+    // Top Header Row (_23-_30)
+    h += '<div class="flex items-center justify-between gap-3 flex-wrap pb-4 md:pb-5 border-b-2 border-slate-200">';
+    h += '<div class="flex items-center gap-3 md:gap-4 min-w-0">';
+    h += '<div class="flex items-center gap-1.5 shrink-0">' + bricks + '</div>';
+    h += '<div class="min-w-0"><div class="font-black text-lg md:text-2xl text-[#1e293b] tracking-wider uppercase leading-tight truncate">' + pbEsc(cfg.enName || '') + '</div>';
+    if (cfg.subtitle) h += '<div class="text-xs md:text-sm font-bold text-slate-500 mt-0.5 truncate">' + pbEsc(cfg.subtitle) + '</div>';
+    h += '</div></div>';
+    h += '<div class="flex items-center gap-2 shrink-0">';
+    h += phDockHtml(ac);
+    h += '<button type="button" data-ph="tutorial" class="hidden md:inline-flex stitch-pill-btn px-4 py-2 text-sm bg-white whitespace-nowrap">' + platIcon('help') + ' 玩法教學</button>';
+    if (st.inPlatform !== false) h += '<button type="button" data-ph="lobby" class="stitch-pill-btn px-3.5 md:px-4 py-2 text-xs md:text-sm whitespace-nowrap" style="background:#1e293b;color:#fff">' + platIcon('home') + ' 回大廳</button>';
+    h += '</div></div>';
+    // 2-Column Body Grid (_23-_30)
+    h += '<div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mt-4 md:mt-6 items-stretch">';
+    // Left Card: Solo Challenge (accent fill)
+    h += '<div class="border-4 border-[#1e293b] rounded-2xl shadow-[4px_4px_0_#1e293b] p-4 md:p-5 flex flex-col justify-between" style="background:' + ac + '">';
+    h += '<div>';
+    h += '<div class="flex items-start justify-between gap-2 mb-4">';
+    h += '<div class="flex items-center gap-2.5 min-w-0"><span class="stitch-icon-box w-10 h-10 text-lg">' + platIcon('user') + '</span><div class="min-w-0"><h2 class="font-black text-xl md:text-2xl text-[#1e293b] leading-tight">單機挑戰</h2><div class="text-xs font-bold text-[#1e293b]/75 leading-tight mt-0.5">' + pbEsc(cfg.soloSub || '自訂盤面大小與難度自由練習') + '</div></div></div>';
+    h += '<span class="shrink-0 bg-white border-2 border-[#1e293b] rounded-lg px-2.5 py-1 font-black text-xs text-[#1e293b] shadow-[2px_2px_0_#1e293b]" style="font-family:var(--plat-font-mono);white-space:nowrap">' + pbEsc(soloBest ? ('最佳 ' + soloBest) : '尚無紀錄') + '</span>';
     h += '</div>';
-    h += '<button data-ph="tutorial" class="plat-btn-hard w-full py-4 bg-white border-4 border-slate-800 rounded-xl font-black text-xl text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]">'+platIcon('help')+' 玩法教學</button>';
-    if (st.inPlatform) h += '<div class="flex items-center gap-2"><button data-ph="lobby" class="plat-btn-hard flex-1 py-3 bg-sky-400 border-4 border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)]">'+platIcon('home')+' 回大廳</button>' + phDockHtml(ac) + '</div>';
-    h += '</div></div></div>';
-    h += '<div class="shrink-0 pb-4 text-slate-800 font-black text-sm opacity-60 tracking-wider z-10">Copyright © 2026 葉大帥. All rights reserved. (v' + pbEsc(window.PLAT_VERSION || '') + ')</div>';
+    h += phRenderSolo(st.solo);
+    h += '</div>';
+    h += '<button type="button" data-ph="solo"' + (st.solo && st.solo.custom && st.solo.custom.open ? ' data-pse="cust-start"' : '') + ' class="stitch-btn-lg w-full py-3 md:py-3.5 bg-white text-[#1e293b] text-base md:text-lg flex items-center justify-center gap-2 mt-2">' + platIcon('play') + ' ' + pbEsc(soloCta) + '</button>';
+    h += '</div>';
+    // Right Card: Daily Challenge (white fill)
+    h += '<div class="bg-white border-4 border-[#1e293b] rounded-2xl shadow-[4px_4px_0_#1e293b] p-4 md:p-5 flex flex-col justify-between">';
+    h += '<div>';
+    h += '<div class="flex items-start justify-between gap-2 mb-4">';
+    h += '<div class="flex items-center gap-2.5 min-w-0"><span class="stitch-icon-box w-10 h-10 text-lg" style="background:' + ac + '">' + platIcon('calendar') + '</span><div class="min-w-0"><h2 class="font-black text-xl md:text-2xl text-[#1e293b] leading-tight">每日一題</h2><div class="text-xs font-bold text-slate-500 leading-tight mt-0.5">全球同步種子・每日更新專屬題庫</div></div></div>';
+    h += '<span class="shrink-0 bg-white border-2 border-[#1e293b] rounded-full px-2.5 py-1 font-black text-xs text-[#1e293b] shadow-[2px_2px_0_#1e293b] inline-flex items-center gap-1 whitespace-nowrap">' + platIcon('flame') + ' 連續 ' + (st.streak || 0) + ' 天</span>';
+    h += '</div>';
+    h += '<div class="flex items-center justify-between gap-2 border-[3px] border-[#1e293b] rounded-xl p-1.5 bg-white mb-3">';
+    h += '<button type="button" data-ph="prev" ' + (st.canPrev ? '' : 'disabled ') + 'class="stitch-opt-btn w-9 h-9 flex items-center justify-center text-sm disabled:opacity-30">◀</button>';
+    h += '<button type="button" data-ph="cal" class="flex-1 py-1.5 px-2 font-black text-sm md:text-base text-[#1e293b] inline-flex items-center justify-center gap-2 bg-transparent border-none cursor-pointer" style="font-family:var(--plat-font-mono)">' + platIcon('calendar') + ' ' + pbEsc(st.dailyDate || '') + '</button>';
+    h += '<button type="button" data-ph="next" ' + (st.canNext ? '' : 'disabled ') + 'class="stitch-opt-btn w-9 h-9 flex items-center justify-center text-sm disabled:opacity-30">▶</button>';
+    h += '</div>';
+    h += '<div class="bg-[#f1f5f9] border-2 border-slate-300 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2 mb-4">';
+    h += '<span class="home-pill' + (st.dailyDone ? ' home-pill-done' : '') + '">' + (st.dailyDone ? '今日已完成 ✓' : '今日待挑戰') + '</span>';
+    if (dailyMeta) h += '<span class="text-xs font-black text-slate-600 text-right">' + pbEsc(dailyMeta) + '</span>';
+    h += '</div></div>';
+    h += '<button type="button" data-ph="daily" class="stitch-btn-lg w-full py-3 md:py-3.5 text-[#1e293b] text-base md:text-lg flex items-center justify-center gap-2" style="background:' + ac + '">' + platIcon('calendar') + ' ' + (st.dailyDone ? '重玩今日題目' : '挑戰每日一題') + (!st.dailyIsToday && st.dailyDate ? '（' + pbEsc(String(st.dailyDate).slice(5)) + '）' : '') + '</button>';
+    h += '</div></div>';
+    // Mobile-only bottom Tutorial button (_24/_26/_28/_30)
+    h += '<button type="button" data-ph="tutorial" class="md:hidden stitch-btn-lg w-full py-3 bg-white text-[#1e293b] text-base flex items-center justify-center gap-2 mt-4">' + platIcon('help') + ' 玩法教學</button>';
+    h += '</div>';
+    h += '<div class="stitch-footer">Copyright © 2026 葉大帥. All rights reserved. (三磚益智 v' + pbEsc(window.PLAT_VERSION || '') + ')</div>';
+    h += '</div>';
     PH.el.innerHTML = h;
   }
   function phClick(e) {
+    var opt = e.target && e.target.closest ? e.target.closest('[data-ph-opt]') : null;
+    if (opt && PH.el.contains(opt) && !opt.disabled) {
+      var parts = String(opt.getAttribute('data-ph-opt')).split(':');
+      phAct('solo-opt', { key: parts[0], id: parts.slice(1).join(':') });
+      return;
+    }
     var t = e.target && e.target.closest ? e.target.closest('[data-ph]') : null;
     if (!t || !PH.el.contains(t) || t.disabled) return;
     var k = t.getAttribute('data-ph');
@@ -3697,36 +3927,54 @@
     else if (k === 'dock-speaker' && window.PlatDock) window.PlatDock.toggleSpeaker();
     else phAct(k);
   }
-  var PHREG = {}; // 每款遊戲的 PlatHome 註冊表（el/cfg/state）：PlatHome 是單例、四款共用——後 boot 的遊戲 attach 會 detach 先前遊戲的家並清空；註冊表讓 PLAT_show 切回該款時以存下的 cfg/state 立即重掛，不必等該款自己 re-render（背景 boot 後閒置的主畫面不會自己 re-render；v1.72.0 F3 回歸抓到：先開他款再切地雷、地雷主畫面全空）
+  function phInput(e) {
+    var inp = e.target && e.target.closest ? e.target.closest('[data-ph-cust]') : null;
+    if (!inp || !PH.el || !PH.el.contains(inp)) return;
+    var key = inp.getAttribute('data-ph-cust');
+    var val = inp.value;
+    phAct('solo-cust', { key: key, value: val });
+  }
+  var PHREG = {}; // 每款遊戲的 PlatHome 註冊表（el/cfg/state）：PlatHome 是單例、四款共用——後 boot 的遊戲 attach 會 detach 先前遊戲的家並清空；註冊表讓 PLAT_show 切回該款時以存下的 cfg/state 立即重掛，不必等該款自己 re-render
   function phGameKey(el) { var r = el && el.closest ? el.closest('[id$="-root"]') : null; return r ? r.id.replace(/-root$/, '') : null; }
   window.PlatHome = {
     attach: function (el, cfg) {
       if (!el) return;
       var key = phGameKey(el);
       if (key) { var prev = PHREG[key]; PHREG[key] = { el: el, cfg: cfg || {}, state: prev && prev.state ? prev.state : null }; }
-      // 單例搶奪防護：body[data-view] 是殼同步設定的「目前顯示中的畫面」——持有者正是顯示中的遊戲、而新請求來自其他遊戲（背景預載 boot 的他款會 re-render 並重跑 attach effect）時，只登記不搶。使用者切過去時 PLAT_show._showGame 或該款自己的 render 會正式掛上。注意不可用 view 的 active class 判斷：切換 crossfade 的 90ms 內新舊 view 同時帶 active，先 boot 完的遊戲會在這窗內被舊遊戲的一次 re-render 搶回去（v1.72.0 F3 回歸實測：先開數橋再切地雷、地雷主畫面全空）
       var shown = document.body.getAttribute('data-view');
       var curGame = PH.el ? phGameKey(PH.el) : null;
       if (PH.el && PH.el !== el && shown && curGame === shown && key !== shown) return;
+      if (PH.el === el && PH.el.isConnected) return;
       if (PH.el && PH.el !== el) window.PlatHome.detach(PH.el);
       PH.el = el; PH.cfg = cfg || {}; PH.lastJson = null;
       PH.state = key ? PHREG[key].state : null;
       el.setAttribute('data-phome', '1');
       el.removeEventListener('click', phClick);
       el.addEventListener('click', phClick);
+      el.removeEventListener('input', phInput);
+      el.addEventListener('input', phInput);
       if (!PH.unsub && window.PlatDock) PH.unsub = window.PlatDock.subscribe(function () { phRender(); });
       phRender();
     },
     update: function (state) {
-      if (!state) return;
+      if (!state || !PH.el || !PH.el.isConnected) return;
       var j = null;
       try { j = JSON.stringify(state); } catch (e) {}
       var k2 = phGameKey(PH.el); if (k2 && PHREG[k2]) PHREG[k2].state = state;
       if (j && j === PH.lastJson && PH.state) { PH.state = state; return; }
+      var activeEl = document.activeElement;
+      if (PH.el && activeEl && PH.el.contains(activeEl) && activeEl.hasAttribute('data-ph-cust')) {
+        PH.lastJson = j; PH.state = state;
+        var noteEl = PH.el.querySelector('[data-ph-cust-note]');
+        if (noteEl && state.solo && state.solo.custom) noteEl.textContent = state.solo.custom.note || '';
+        var ctaEl = PH.el.querySelector('[data-ph="solo"]');
+        if (ctaEl && state.solo && state.solo.cta) ctaEl.innerHTML = platIcon('play') + ' ' + pbEsc(state.solo.cta);
+        return;
+      }
       PH.lastJson = j; PH.state = state;
       phRender();
     },
-    _showGame: function (game) { // PLAT_show 切到某款時呼叫：該款主畫面若曾被他款 attach 搶走單例，以註冊表重掛（el 須仍在文件裡；未 boot 或已卸載就跳過，該款自己的 attach effect 會在 render 時處理）
+    _showGame: function (game) {
       var r = PHREG[game]; if (!r || !r.el || !r.el.isConnected) return;
       if (PH.el === r.el) return;
       window.PlatHome.attach(r.el, r.cfg);
@@ -3734,6 +3982,7 @@
     detach: function (el) {
       if (!PH.el || (el && el !== PH.el)) return;
       PH.el.removeEventListener('click', phClick);
+      PH.el.removeEventListener('input', phInput);
       PH.el.innerHTML = '';
       PH.el = null; PH.cfg = null; PH.state = null; PH.lastJson = null;
       if (PH.unsub) { PH.unsub(); PH.unsub = null; }
@@ -3783,7 +4032,7 @@
     var row1 = PTC.el.querySelector('[data-ptc-region="row1"]');
     if (row1) {
       var hbtn = 'plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 bg-white border-2 border-slate-800 rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] flex items-center gap-1 text-slate-800 shrink-0';
-      var h = '<div class="flex items-center justify-between gap-2 w-full overflow-x-auto hide-scrollbar pb-0.5">';
+      var h = '<div class="flex items-center justify-between gap-1.5 flex-wrap w-full pb-0.5">';
       h += '<div class="flex items-center gap-1.5 flex-nowrap shrink-0">';
       h += '<button data-ptc="leave" class="' + hbtn + '" title="離開對局">' + platIconify(st.leaveIcon || '🔌') + '<span class="hidden sm:inline ml-1">' + pbEsc(st.leaveLabel || '退出') + '</span></button>';
       h += '<h1 class="font-black tracking-tight uppercase text-base md:text-2xl text-slate-900 flex items-center gap-1 shrink-0">' + platIconify(cfg.logo || '') + '<span class="hidden sm:inline">' + pbEsc(cfg.name || '') + '</span></h1>';
@@ -3941,48 +4190,82 @@
     if (ds.videoOn || ds.remoteCount > 0) h += '<button data-pr="dock-speaker" title="喇叭" style="' + dbtn + (ds.speakerOn ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon(ds.speakerOn ? 'speaker' : 'speakerOff') + '</button>';
     return h + '</div>';
   }
+  function syncRoomChatDock(inRoom) {
+    var cp = $('plat-chat-panel'), home = $('plat-chat');
+    if (!cp) return;
+    var rm = $('lob-step-room');
+    var inVisibleRoom = inRoom && document.body.getAttribute('data-view') === 'lobby' && rm && rm.style.display !== 'none' && !Net.chatClosedInRoom;
+    if (inVisibleRoom) {
+      var host = PR.el ? PR.el.querySelector('[data-pr-region="chat-host"]') : null;
+      if (host) {
+        if (cp.parentNode !== host) host.appendChild(cp);
+        cp.classList.add('stitch-inline-chat');
+        cp.style.display = 'block';
+        Net.chatOpen = true;
+        return;
+      }
+    }
+    var wasInline = cp.classList.contains('stitch-inline-chat');
+    cp.classList.remove('stitch-inline-chat');
+    if (home && cp.parentNode !== home) home.appendChild(cp);
+    if (wasInline) { Net.chatOpen = false; syncChatVis(); }
+    if (!Net.chatOpen) {
+      cp.style.display = 'none';
+      if (home) home.style.display = 'none';
+    }
+  }
+  function rescueRoomNodes() {
+    var step = $('lob-step-room');
+    var inv = $('hub-invite');
+    if (inv && step && inv.parentNode !== step) step.insertBefore(inv, step.firstChild);
+    syncRoomChatDock(false);
+  }
+  window.__PLAT_RESCUE_ROOM = rescueRoomNodes;
   function prRenderRegions() {
     if (!PR.el || !PR.state) return;
     var st = PR.state, ac = (PR.cfg && PR.cfg.accent) || '#ffcc00';
-    var t = prRegion('title'); if (t) t.innerHTML = platIconify(st.title || '🎮 遊戲大廳'); // v1.78.0：標題 emoji 前綴換 SVG（textContent 仍含遊戲大廳字樣）
     var cd = prRegion('code'); if (cd) cd.textContent = st.code || '';
     var rf = prRegion('refresh'); if (rf) rf.style.display = st.showRefresh ? '' : 'none';
+    var rc = prRegion('roster-count'); if (rc) rc.textContent = ((st.players || []).length) + ' 人在線';
+    // Move single #hub-invite into right-column host slot
+    var invHost = prRegion('invite-host'), invNode = $('hub-invite');
+    if (invHost && invNode && invNode.parentNode !== invHost) invHost.appendChild(invNode);
     var ro = prRegion('roster');
     if (ro) {
       var h = '';
       (st.players || []).forEach(function (pl) {
         var bg = pl.color === 'rainbow' ? 'linear-gradient(45deg, red, orange, yellow, green, blue, indigo, violet)' : platSafeColor(pl.color);
-        h += '<div class="pr-row px-3 py-2 font-black text-slate-800"' + (pl.pending ? ' style="opacity:.55"' : '') + '>'; // v1.79.0：名單列紙面卡（shell.css .pr-row）
+        h += '<div class="pr-row px-3 py-2 font-black text-slate-800"' + (pl.pending ? ' style="opacity:.55"' : '') + '>';
         h += '<div class="flex items-center gap-2"' + (pl.clickable ? ' data-pr="player-click" data-key="' + pbEsc(pl.key) + '" style="cursor:pointer"' : '') + '>';
-        h += '<span class="relative shrink-0"><span class="w-4 h-4 rounded-full inline-block border-2 border-slate-800 shadow-inner' + (pl.color === 'rainbow' ? ' plat-rainbow-anim' : '') + '" style="' + (pl.color === 'rainbow' ? '' : 'background:' + bg + ';') + (pl.pending ? 'filter:grayscale(1)' : '') + '"></span>';
-        if (pl.online !== undefined && pl.online !== null) h += '<span class="absolute -bottom-1 -right-1 w-2.5 h-2.5 rounded-full border border-white ' + (pl.online ? 'bg-green-500' : 'bg-slate-300') + '"></span>';
+        h += '<span class="relative shrink-0"><span class="w-4 h-4 rounded-full inline-block border-2 border-[#1e293b]' + (pl.color === 'rainbow' ? ' plat-rainbow-anim' : '') + '" style="' + (pl.color === 'rainbow' ? '' : 'background:' + bg + ';') + (pl.pending ? 'filter:grayscale(1)' : '') + '"></span>';
+        if (pl.online !== undefined && pl.online !== null) h += '<span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border border-[#1e293b] ' + (pl.online ? 'bg-emerald-500' : 'bg-slate-400') + '"></span>';
         h += '</span>';
         if (pl.editable && !pl.editing) {
-          h += '<button data-id-edit="' + pbEsc(pl.key) + '" class="truncate bg-transparent border-none cursor-pointer font-black text-slate-800 text-left p-0" title="點名字改暱稱/代表色">' + pbEsc(pl.name || '玩家') + (pl.isMe ? '（你）' : '') + (pl.isHost ? ' ' + platIcon('crown') : '') + ' <span class="text-slate-400" style="font-size:11px">' + platIcon('pen') + '</span></button>'; // v1.79.0：房主皇冠/編輯筆 SVG，暱稱跳脫不 iconify
+          h += '<button type="button" data-id-edit="' + pbEsc(pl.key) + '" class="truncate bg-transparent border-none cursor-pointer font-black text-[#1e293b] text-left p-0 text-sm" title="點名字改暱稱/代表色">' + pbEsc(pl.name || '玩家') + (pl.isMe ? '（你）' : '') + (pl.isHost ? ' · 房主' : '') + ' <span class="text-slate-500" style="font-size:11px">' + platIcon('pen') + '</span></button>';
         } else {
-          h += '<span class="truncate">' + pbEsc(pl.name || '玩家') + (pl.isMe ? '（你）' : '') + (pl.isHost ? ' ' + platIcon('crown') : '') + (pl.pending ? '<span class="text-slate-400">（未到）</span>' : '') + '</span>';
+          h += '<span class="truncate text-sm">' + pbEsc(pl.name || '玩家') + (pl.isMe ? '（你）' : '') + (pl.isHost ? ' · 房主' : '') + (pl.pending ? '<span class="text-slate-400">（未到）</span>' : '') + '</span>';
         }
         h += '<span class="ml-auto flex gap-1 shrink-0 items-center">';
         if (pl.toggle) {
           var tg = pl.toggle;
-          h += '<button data-pr="player-toggle" data-key="' + pbEsc(pl.key) + '" class="flex items-center gap-1 cursor-pointer select-none bg-transparent border-none">';
+          h += '<button type="button" data-pr="player-toggle" data-key="' + pbEsc(pl.key) + '" class="flex items-center gap-1 cursor-pointer select-none bg-transparent border-none">';
           h += '<span class="font-black text-[10px] ' + (tg.on ? 'text-slate-700' : 'text-slate-400') + '">' + pbEsc(tg.on ? tg.labelOn : tg.labelOff) + '</span>';
-          h += '<span class="w-10 h-5 rounded-full border-2 border-slate-800 relative shadow-inner inline-block ' + (tg.on ? 'bg-emerald-400' : 'bg-slate-300') + '"><span class="w-3.5 h-3.5 bg-white rounded-full border-2 border-slate-800 absolute top-[1px]" style="left:' + (tg.on ? '18px' : '1px') + '"></span></span>';
+          h += '<span class="w-10 h-5 rounded-full border-2 border-[#1e293b] relative inline-block ' + (tg.on ? 'bg-emerald-400' : 'bg-slate-300') + '"><span class="w-3.5 h-3.5 bg-white rounded-full border-2 border-[#1e293b] absolute top-[1px]" style="left:' + (tg.on ? '18px' : '1px') + '"></span></span>';
           h += '</button>';
         }
         if (pl.badge) {
-          var bk = pl.badge.kind === 'ready' ? 'bg-emerald-100 border-emerald-500 text-emerald-700' : pl.badge.kind === 'spec' ? 'bg-sky-100 border-sky-400 text-sky-700' : 'bg-slate-100 border-slate-300 text-slate-400';
-          h += '<span class="text-[10px] border-2 px-1.5 py-0.5 rounded-md font-black ' + bk + '">' + prLiteSpan('badge-' + pl.key, pl.badge.text, true) + '</span>'; // G3：名單狀態字換字才滾（key=玩家 uid；同字重渲染不重播、不閃爍）
+          var bk = pl.badge.kind === 'ready' ? 'bg-[#4ade80] border-[#1e293b] text-[#1e293b]' : pl.badge.kind === 'spec' ? 'bg-[#60a5fa] border-[#1e293b] text-[#1e293b]' : 'bg-slate-200 border-slate-400 text-slate-600';
+          h += '<span class="text-[11px] border-2 px-2 py-0.5 rounded-md font-black whitespace-nowrap ' + bk + '">' + prLiteSpan('badge-' + pl.key, pl.badge.text, true) + '</span>';
         }
         h += '</span></div>';
         if (pl.editing) {
           h += '<div class="mt-2 flex flex-col gap-2">';
-          h += '<input id="hub-id-name" type="text" maxlength="12" value="' + esc(pl.editName || '') + '" class="w-full border-2 border-slate-800 rounded-lg px-2 py-1.5 font-black text-slate-800 outline-none bg-white">';
+          h += '<input id="hub-id-name" type="text" maxlength="12" value="' + esc(pl.editName || '') + '" class="w-full border-2 border-[#1e293b] rounded-lg px-2 py-1 font-black text-sm text-[#1e293b] outline-none bg-white">';
           h += '<div class="flex items-center gap-2">';
-          h += '<span class="w-8 h-8 rounded-full border-2 border-slate-800 shrink-0' + (pl.editColor === 'rainbow' ? ' plat-rainbow-anim' : '') + '"' + (pl.editColor === 'rainbow' ? '' : ' style="background:' + (pl.editColor || '#ccc') + '"') + '></span>';
-          h += '<button data-id-wheel="1" class="plat-btn-hard plat-btn-hard-2 flex-1 py-1.5 bg-[#60a5fa] border-2 border-slate-800 rounded-lg font-black text-slate-900 shadow-[2px_2px_0px_rgba(30,41,59,1)]">' + platIconify('🎡 摩天輪決定代表色') + '</button>';
+          h += '<span class="w-7 h-7 rounded-full border-2 border-[#1e293b] shrink-0' + (pl.editColor === 'rainbow' ? ' plat-rainbow-anim' : '') + '"' + (pl.editColor === 'rainbow' ? '' : ' style="background:' + (pl.editColor || '#ccc') + '"') + '></span>';
+          h += '<button type="button" data-id-wheel="1" class="flex-1 py-1 bg-[#60a5fa] border-2 border-[#1e293b] rounded-lg font-black text-xs text-[#1e293b] shadow-[1px_1px_0_#1e293b] cursor-pointer">' + platIconify('🎡 摩天輪選色') + '</button>';
           h += '</div>';
-          h += '<div class="flex gap-2"><button data-id-save="' + pbEsc(pl.key) + '" class="flex-1 py-1.5 bg-emerald-400 border-2 border-slate-800 rounded-lg font-black text-slate-900">✓ 儲存</button><button data-id-cancel="1" class="flex-1 py-1.5 bg-white border-2 border-slate-800 rounded-lg font-black text-slate-500">取消</button></div>';
+          h += '<div class="flex gap-2"><button type="button" data-id-save="' + pbEsc(pl.key) + '" class="flex-1 py-1 bg-[#4ade80] border-2 border-[#1e293b] rounded-lg font-black text-xs text-[#1e293b] cursor-pointer">✓ 儲存</button><button type="button" data-id-cancel="1" class="flex-1 py-1 bg-white border-2 border-slate-300 rounded-lg font-black text-xs text-slate-600 cursor-pointer">取消</button></div>';
           h += '</div>';
         }
         h += '</div>';
@@ -3991,60 +4274,94 @@
     }
     var ct = prRegion('controls');
     if (ct) {
-      var c = '';
-      if (st.myReady !== null && st.myReady !== undefined || st.mySpectator !== null && st.mySpectator !== undefined) {
-        c += '<div class="flex gap-2 mb-4">';
-        if (st.myReady !== null && st.myReady !== undefined) {
-          c += '<button data-pr="ready"' + (st.myReady ? '' : ' data-pr-bob="1"') + ' class="plat-btn-hard plat-btn-hard-3 flex-1 py-3 rounded-xl border-[3px] border-slate-800 font-black text-base shadow-[3px_3px_0px_rgba(30,41,59,1)]" style="background:' + (st.myReady ? ac : '#ffffff') + ';color:' + (st.myReady ? '#0f172a' : '#64748b') + '">' + prLiteSpan('ready', st.myReady ? (st.readyOn || '✅ 已準備') : (st.readyOff || '✋ 準備好了'), true) + '</button>'; // v1.79.0：ready 經 prLiteSpan iconify 路徑放 SVG，lite 滾換邏輯不變
-        }
-        if (st.mySpectator !== null && st.mySpectator !== undefined) {
-          c += '<button data-pr="spectator" class="plat-btn-hard plat-btn-hard-3 px-4 py-3 rounded-xl border-[3px] border-slate-800 font-black text-base shadow-[3px_3px_0px_rgba(30,41,59,1)] ' + (st.mySpectator ? 'bg-sky-300 text-slate-900' : 'bg-white text-slate-500') + '">' + platIconify(st.mySpectator ? '👁️ 取消觀戰' : '👁️ 切換觀戰') + '</button>';
-        }
-        c += '</div>';
+      var leftBtns = '';
+      if (st.mySpectator !== null && st.mySpectator !== undefined) {
+        leftBtns += '<button type="button" data-pr="spectator" class="stitch-pill-btn px-4 py-2.5 text-sm whitespace-nowrap ' + (st.mySpectator ? 'text-[#1e293b]' : 'bg-white text-slate-700') + '"' + (st.mySpectator ? ' style="background:#60a5fa"' : '') + '>' + platIconify(st.mySpectator ? '👁️ 取消觀戰' : '👁️ 切換觀戰') + '</button>';
+      }
+      var statusNote = (st.start && st.start.note) ? st.start.note : (st.waitingText || '');
+      var rightBtn = '';
+      if (st.myReady !== null && st.myReady !== undefined) {
+        rightBtn += '<button type="button" data-pr="ready"' + (st.myReady ? '' : ' data-pr-bob="1"') + ' class="stitch-btn-lg px-6 py-2.5 text-sm md:text-base whitespace-nowrap" style="background:' + (st.myReady ? '#4ade80' : '#ffffff') + ';color:#1e293b">' + prLiteSpan('ready', st.myReady ? (st.readyOn || '✅ 已準備') : (st.readyOff || '✋ 準備好了'), true) + '</button>';
       }
       if (st.start) {
-        var sk = st.start.kind === 'danger' ? 'background:#f87171;color:#0f172a' : 'background:' + ac + ';color:#0f172a';
-        c += '<button data-pr="start"' + (st.start.disabled ? ' disabled' : '') + ' class="plat-btn-hard w-full py-3.5 border-4 border-slate-800 rounded-xl font-black text-lg shadow-[4px_4px_0px_rgba(30,41,59,1)] disabled:opacity-50 disabled:cursor-not-allowed" style="' + sk + '">' + prLiteSpan('start', st.start.label || '開始', true) + '</button>'; // v1.79.0：start 同 ready 走 iconify 路徑
-        if (st.start.note) c += '<p class="text-xs text-slate-500 font-bold text-center mt-2">' + pbEsc(st.start.note) + '</p>';
-      } else if (st.waitingText) {
-        c += '<p class="font-black text-slate-700 animate-pulse text-center">' + pbEsc(st.waitingText) + '</p>';
+        var sk = st.start.kind === 'danger' ? 'background:#f87171;color:#1e293b' : 'background:' + ac + ';color:#1e293b';
+        rightBtn += '<button type="button" data-pr="start"' + (st.start.disabled ? ' disabled' : '') + ' class="stitch-btn-lg px-7 py-2.5 text-sm md:text-base whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed" style="' + sk + '">' + prLiteSpan('start', st.start.label || '開始', true) + '</button>';
       }
-      ct.innerHTML = c ? '<div class="max-w-xl mx-auto w-full">' + c + '</div>' : '';
+      ct.innerHTML = '<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">'
+        + '<div class="flex items-center gap-2.5 flex-wrap">' + leftBtns + (statusNote ? '<span class="text-xs font-black text-slate-600">' + pbEsc(statusNote) + '</span>' : '') + '</div>'
+        + '<div class="flex items-center gap-2 flex-wrap justify-end">' + rightBtn + '</div></div>';
     }
     var dk = prRegion('dock'); if (dk) dk.innerHTML = prDockHtml(ac);
     if (Net.isHost && !Net.tourn && Net.armed.game && Net.inMatch && Net.armed.game !== Net.inMatch) {
       var sb2 = PR.el.querySelector('[data-pr="start"]');
-      if (sb2) { sb2.disabled = false; sb2.innerHTML = platIconify('🚀 帶大家去' + (Net.armed.game === 'hashi' ? '數橋' : (Net.armed.game === 'mines' ? '踩地雷' : (Net.armed.game === 'akari' ? '美術燈' : '數獨')))); var np2 = sb2.nextElementSibling; if (np2 && np2.tagName === 'P') np2.style.display = 'none'; }
+      if (sb2) { sb2.disabled = false; sb2.innerHTML = platIconify('🚀 帶大家去' + (Net.armed.game === 'hashi' ? '數橋' : (Net.armed.game === 'mines' ? '踩地雷' : (Net.armed.game === 'akari' ? '美術燈' : '數獨')))); }
     }
     renderRoomTabs();
+    syncRoomChatDock(hubVisible());
   }
   function prSkeleton() {
+    rescueTournNodes();
+    rescueRoomNodes();
     PR.el.innerHTML =
-      '<div data-pr-region="tabs" class="mb-3"></div>' +
-      '<div class="pr-card p-5 md:p-6 w-full animate-popUpCenter">' +
-      '<div class="flex items-center justify-between gap-2 mb-4">' +
-      '<h2 data-pr-region="title" class="text-2xl md:text-3xl font-black text-slate-800 tracking-widest">' + platIcon('play') + ' 遊戲大廳</h2>' +
-      '<div class="flex items-center gap-2 shrink-0">' +
-      '<span class="font-black text-sm text-slate-500">房間代碼 <span data-pr-region="code" class="pr-code"></span></span>' +
-      '<button data-pr="refresh" data-pr-region="refresh" class="plat-btn-hard plat-btn-hard-2 text-xs bg-white hover:bg-slate-100 text-slate-700 px-2 py-1 rounded-lg border-2 border-slate-800 font-black shadow-[2px_2px_0px_rgba(30,41,59,1)]" style="display:none">' + platIconify('🔄 重整名單') + '</button>' +
-      '</div></div>' +
-      '<div data-pr-region="tourn" style="display:none" class="mb-2"></div>' +
-      '<div data-pr-slot="settings"></div>' +
-      '<div class="font-black text-slate-700 text-sm mb-1.5 text-left">' + platIcon('users') + ' 玩家名單</div>' +
-      '<div data-pr-region="roster" class="mb-4 flex flex-col gap-2 max-h-[220px] overflow-y-auto pr-1"></div>' +
-      '<div data-pr-region="dock" class="flex justify-center mt-4"></div>' +
-      '<button data-pr="leave" class="w-full mt-4 text-slate-400 font-bold hover:text-slate-800 hover:underline bg-transparent border-none cursor-pointer">' + platIconify('🚪 離開房間') + '</button>' +
-      '</div>' +
-      '<div data-pr-region="controls" class="pr-actionbar"></div>';
-    PR.el.style.paddingBottom = '150px'; // 懸浮列的高度留白：捲到底時 dock/離開房間不被遮住
+      '<div class="stitch-frame p-4 md:p-6 w-full" style="max-width:1080px">' +
+        // Header (_5/_6)
+        '<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b-2 border-slate-200">' +
+          '<div class="flex items-center gap-2.5 flex-wrap">' +
+            '<span class="stitch-icon-box w-9 h-9 stitch-icon-box-dark"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>' +
+            '<h2 class="font-black text-xl md:text-2xl text-[#1e293b] leading-none">多人連線等待室</h2>' +
+            '<div class="stitch-seg" role="tablist" aria-label="賽制切換">' +
+              '<button type="button" data-rtab-single="1" class="stitch-seg-btn is-on">單局對戰</button>' +
+              '<button type="button" data-rtab="tourn" class="stitch-seg-btn">錦標賽</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex items-center gap-2 flex-wrap">' +
+            '<span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border-2 border-[#1e293b] rounded-xl shadow-[2px_2px_0_#1e293b] text-xs font-black text-slate-500">房號 <span data-pr-region="code" class="text-sm text-[#1e293b] tracking-widest" style="font-family:var(--plat-font-mono)"></span></span>' +
+            '<button type="button" data-pr="copy-invite" class="stitch-pill-btn px-3 py-1.5 text-xs bg-white whitespace-nowrap">複製邀請</button>' +
+            '<button type="button" data-pr="refresh" data-pr-region="refresh" class="stitch-pill-btn px-3 py-1.5 text-xs bg-white whitespace-nowrap" style="display:none">' + platIconify('🔄 重整') + '</button>' +
+            '<button type="button" data-pr="leave" class="stitch-pill-btn px-3 py-1.5 text-xs bg-white text-red-600 whitespace-nowrap">離開</button>' +
+          '</div>' +
+        '</div>' +
+        // 2-Column Body Grid (_5)
+        '<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-4 items-start">' +
+          // Left Column: Game Tiles + Settings OR Tournament
+          '<div class="lg:col-span-7 flex flex-col gap-3">' +
+            '<div data-pr-region="game-card" class="bg-white border-[3px] border-[#1e293b] rounded-2xl p-3 shadow-[3px_3px_0_#1e293b]">' +
+              '<div data-pr-region="tabs"></div>' +
+            '</div>' +
+            '<div data-pr-slot="settings"></div>' +
+            '<div data-pr-region="tourn" style="display:none"></div>' +
+          '</div>' +
+          // Right Column: Host Invite + Roster + Voice/Chat
+          '<div class="lg:col-span-5 flex flex-col gap-3">' +
+            '<div data-pr-region="invite-host"></div>' +
+            '<div class="bg-white border-[3px] border-[#1e293b] rounded-2xl p-3 shadow-[3px_3px_0_#1e293b] flex flex-col gap-2.5">' +
+              '<div class="flex items-center justify-between gap-2"><h3 class="font-black text-base text-[#1e293b]">玩家名單</h3><span data-pr-region="roster-count" class="text-xs font-black text-slate-500"></span></div>' +
+              '<div data-pr-region="roster" class="flex flex-col gap-2 max-h-[240px] overflow-y-auto pr-0.5"></div>' +
+              '<div class="pt-2 border-t-2 border-slate-200 flex flex-col gap-2">' +
+                '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+                  '<span class="text-xs font-black text-slate-600">語音與聊天</span>' +
+                  '<div data-pr-region="dock"></div>' +
+                '</div>' +
+                '<div data-pr-region="chat-host"></div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        // Bottom Action Bar
+        '<div data-pr-region="controls" class="mt-4 pt-3 border-t-2 border-slate-200"></div>' +
+      '</div>';
+    PR.el.style.paddingBottom = '16px';
     PR.slot = PR.el.querySelector('[data-pr-slot="settings"]');
   }
   function prClick(e) {
+    var singleBtn = e.target && e.target.closest ? e.target.closest('[data-rtab-single]') : null;
+    if (singleBtn && PR.el.contains(singleBtn)) { if (window.__PLAT_ROOMTAB) window.__PLAT_ROOMTAB('tab', Net.armed.game || 'sudoku'); return; }
     var tb = e.target && e.target.closest ? e.target.closest('[data-rtab]') : null;
     if (tb && PR.el.contains(tb)) { if (window.__PLAT_ROOMTAB) window.__PLAT_ROOMTAB('tab', tb.getAttribute('data-rtab')); return; }
     var t = e.target && e.target.closest ? e.target.closest('[data-pr]') : null;
     if (!t || !PR.el.contains(t)) return;
     var k = t.getAttribute('data-pr');
+    if (k === 'copy-invite') { var ic = $('hub-invite-copy'); if (ic) ic.click(); else if (navigator.clipboard && inviteUrl) { try { navigator.clipboard.writeText(inviteUrl()); platToast('已複製邀請連結！'); } catch (err) {} } return; }
     if (k === 'dock-chat' && window.PlatDock) window.PlatDock.toggleChat();
     else if (k === 'dock-video' && window.PlatDock) window.PlatDock.toggleVideo();
     else if (k === 'dock-mic' && window.PlatDock) window.PlatDock.toggleMic();
@@ -4269,53 +4586,67 @@
     if (!s) { el.style.display = 'none'; el.innerHTML = ''; return; }
     platFadeInReset(el);
     var ac = s.accent || '#ffcc00';
-    var medals = ['medalGold', 'medalSilver', 'medalBronze']; // v1.81.0：獎牌 SVG 金銀銅變體（_17/_18 結算）
-    var h = '<div class="bg-[#fffaf0] rounded-[20px] p-6 md:p-8 border-4 border-slate-800 shadow-[8px_8px_0px_#1e293b] text-center animate-popUpCenter" style="min-width:300px;max-width:28rem;width:100%;max-height:92vh;overflow-y:auto">';
-    h += '<div style="font-size:2.6rem;line-height:1.1">' + platIcon('trophyGold') + '</div>';
-    h += '<h2 class="text-2xl md:text-3xl font-black text-slate-800 mb-4">' + platIconify(s.title || '大亂鬥結果') + '</h2>';
-    (s.entries || []).forEach(function (e, i) {
-      var medal = medals[i] ? platIcon(medals[i]) : ((i + 1) + '.');
-      var rowStyle = (i === 0 ? 'background:' + ac + '2e' : 'background:#ffffff') + ';border-color:#1e293b;box-shadow:2px 2px 0 #1e293b'; // v1.81.0：名次列硬邊框＋硬陰影 token
-      var stripe = e.color === 'rainbow' ? '' : 'background:' + platSafeColor(e.color);
-      h += '<div class="flex items-center gap-3 px-3 py-2 mb-2 rounded-xl text-left" style="border-width:3px;border-style:solid;' + rowStyle + '">'
-        + '<span class="shrink-0 text-center" style="font-size:1.4rem;width:2rem">' + medal + '</span>'
-        + '<span class="shrink-0 rounded-full' + (e.color === 'rainbow' ? ' plat-rainbow-anim' : '') + '" style="width:4px;align-self:stretch;' + stripe + '"></span>'
-        + '<span class="font-black text-slate-800 flex-1 truncate">' + pbEsc(e.name || '玩家') + (e.isMe ? '(你)' : '') + (e.isHost ? ' ' + platIcon('crown') : '') + '</span>' // v1.81.0：暱稱只跳脫不 iconify、房主冠 SVG
-        + '<span class="font-mono font-black text-slate-700 shrink-0" style="font-size:.85rem">' + pbEsc(e.right || '') + '</span></div>';
-    });
-    if (s.waitingText) h += '<p class="font-black text-slate-500 animate-pulse my-2">' + platIcon('clock') + ' ' + pbEsc(s.waitingText) + '</p>';
-    if (s.verdict) { var vLead = platLeadIcon(s.verdict); h += '<p class="text-emerald-600 font-black text-lg my-2">' + (vLead ? platIcon(vLead.icon) + ' ' + pbEsc(vLead.rest) : pbEsc(s.verdict)) + '</p>'; } // v1.81.0：只換開頭框架 emoji（verdict 可能含暱稱、其餘跳脫）
-    if (s.stars != null) {
-      h += '<div class="flex justify-center gap-2 my-3">';
-      for (var si = 0; si < 3; si++) h += '<span style="font-size:2.2rem;line-height:1' + (si < s.stars ? ';animation:platStarPop .35s cubic-bezier(.22,1,.36,1) both;animation-delay:' + (200 + si * 320) + 'ms' : ';opacity:.2;filter:grayscale(1)') + '">' + platIcon('starGold') + '</span>'; // 獲星逐顆 pop-in（v1.65.5）；v1.81.0 星 SVG
-      h += '</div>';
-    }
-    if (s.myStats) {
-      h += '<div class="grid grid-cols-2 gap-2 my-3">';
-      if (s.myStats.timeText) h += '<div class="col-span-2 rounded-xl border-2 border-slate-800 bg-amber-50 px-3 py-1.5 text-center"><span class="text-xs font-bold text-slate-500">完賽用時 </span><span class="font-mono font-black text-slate-900">' + pbEsc(s.myStats.timeText) + '</span></div>';
-      h += '<div class="rounded-xl border-2 border-slate-800 bg-rose-50 px-3 py-1.5 text-center"><div class="text-[11px] font-bold text-slate-500">錯誤次數</div><div class="font-mono font-black text-base text-slate-900">' + (Number(s.myStats.errors) || 0) + ' 次</div></div>';
-      h += '<div class="rounded-xl border-2 border-slate-800 bg-sky-50 px-3 py-1.5 text-center"><div class="text-[11px] font-bold text-slate-500">道具命中</div><div class="font-mono font-black text-base text-slate-900">' + (Number(s.myStats.itemHits) || 0) + ' 次</div></div>';
-      h += '</div>';
-    }
+    var medals = ['medalGold', 'medalSilver', 'medalBronze'];
+    var h = '<div class="bg-[#fffaf0] rounded-2xl border-4 border-[#1e293b] shadow-[8px_8px_0px_#1e293b] overflow-hidden animate-popUpCenter" style="min-width:300px;max-width:720px;width:100%;max-height:92vh;display:flex;flex-direction:column">';
+    // Header band (_17/_18)
+    h += '<div class="px-4 md:px-6 py-3 border-b-4 border-[#1e293b] flex items-center justify-between gap-2 flex-wrap" style="background:' + ac + '">';
+    h += '<div class="flex items-center gap-2.5"><span class="w-9 h-9 rounded-lg bg-[#1e293b] text-[#ffcc00] border-2 border-[#1e293b] inline-flex items-center justify-center text-lg">' + platIcon('trophyGold') + '</span><h2 class="text-xl md:text-2xl font-black text-[#1e293b] leading-none">' + platIconify(s.title || '本局結算') + '</h2></div>';
     if (s.countdown && s.countdown.nextAt > 0) {
-      var cdSec = Math.max(0, Math.ceil((s.countdown.nextAt - Date.now()) / 1000));
-      h += '<div class="my-3 rounded-xl border-2 border-slate-800 bg-amber-100 p-2.5 text-center">';
-      h += '<div class="font-black text-sm text-slate-900">⏱️ 即將進入下一局 (<span id="pres-cd-sec" class="font-mono">' + cdSec + '</span>s)</div>';
-      if (s.countdown.canControl) {
-        h += '<div class="flex gap-2 mt-2"><button type="button" data-pres-cd="now" class="plat-btn-hard plat-btn-hard-2 flex-1 py-1.5 rounded-lg border-2 border-slate-800 bg-amber-300 font-black text-xs text-slate-900">▶ 立即進入下一局</button>';
-        h += '<button type="button" data-pres-cd="cancel" class="plat-btn-hard plat-btn-hard-2 flex-1 py-1.5 rounded-lg border-2 border-slate-800 bg-white font-black text-xs text-slate-700">取消倒數</button></div>';
+      var cdSec0 = Math.max(0, Math.ceil((s.countdown.nextAt - Date.now()) / 1000));
+      h += '<span class="px-3 py-1 bg-white text-[#1e293b] border-2 border-[#1e293b] rounded-lg font-black text-xs shadow-[2px_2px_0_#1e293b]" style="font-family:var(--plat-font-mono)">下一局倒數 <span id="pres-cd-sec">' + cdSec0 + '</span>s</span>';
+    }
+    h += '</div>';
+    // Body
+    h += '<div class="p-4 md:p-6 overflow-y-auto flex-1">';
+    var hasRight = !!(s.myStats || s.stars != null);
+    h += '<div class="' + (hasRight ? 'grid grid-cols-1 md:grid-cols-12 gap-4 items-start' : '') + '">';
+    h += '<div class="' + (hasRight ? 'md:col-span-7' : '') + ' flex flex-col gap-2">';
+    (s.entries || []).forEach(function (e, i) {
+      var medal = medals[i] ? platIcon(medals[i]) : ('#' + (i + 1));
+      var rowBg = i === 0 ? ac : '#ffffff';
+      var stripe = e.color === 'rainbow' ? '' : 'background:' + platSafeColor(e.color);
+      h += '<div class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left border-[#1e293b]" style="border-width:' + (i === 0 ? '3px' : '2px') + ';border-style:solid;background:' + rowBg + ';box-shadow:2px 2px 0 #1e293b">'
+        + '<span class="shrink-0 text-center font-black text-sm w-8 h-8 rounded-lg inline-flex items-center justify-center ' + (i === 0 ? 'bg-[#1e293b] text-[#ffcc00]' : 'bg-[#f1f5f9] text-[#1e293b] border border-[#1e293b]') + '">' + medal + '</span>'
+        + '<span class="shrink-0 w-3.5 h-3.5 rounded-full border-2 border-[#1e293b]' + (e.color === 'rainbow' ? ' plat-rainbow-anim' : '') + '" style="' + stripe + '"></span>'
+        + '<span class="font-black text-sm md:text-base text-[#1e293b] flex-1 truncate">' + pbEsc(e.name || '玩家') + (e.isMe ? '（你）' : '') + (e.isHost ? ' ' + platIcon('crown') : '') + '</span>'
+        + '<span class="px-2 py-0.5 bg-white border-2 border-[#1e293b] rounded-md font-black text-[#1e293b] shrink-0 text-xs" style="font-family:var(--plat-font-mono)">' + pbEsc(e.right || '') + '</span></div>';
+    });
+    if (s.waitingText) h += '<p class="font-black text-slate-500 animate-pulse my-2 text-center text-sm">' + platIcon('clock') + ' ' + pbEsc(s.waitingText) + '</p>';
+    if (s.verdict) { var vLead = platLeadIcon(s.verdict); h += '<p class="text-emerald-700 font-black text-base my-1 text-center">' + (vLead ? platIcon(vLead.icon) + ' ' + pbEsc(vLead.rest) : pbEsc(s.verdict)) + '</p>'; }
+    h += '</div>';
+    if (hasRight) {
+      h += '<div class="md:col-span-5 flex flex-col gap-3">';
+      if (s.stars != null) {
+        h += '<div class="bg-white border-[3px] border-[#1e293b] rounded-xl p-3 shadow-[3px_3px_0_#1e293b] flex justify-center gap-2">';
+        for (var si = 0; si < 3; si++) h += '<span style="font-size:2rem;line-height:1' + (si < s.stars ? ';animation:platStarPop .35s cubic-bezier(.22,1,.36,1) both;animation-delay:' + (200 + si * 320) + 'ms' : ';opacity:.2;filter:grayscale(1)') + '">' + platIcon('starGold') + '</span>';
+        h += '</div>';
+      }
+      if (s.myStats) {
+        h += '<div class="bg-white border-[3px] border-[#1e293b] rounded-xl p-3.5 shadow-[3px_3px_0_#1e293b] flex flex-col gap-2 text-left">';
+        h += '<div class="font-black text-sm text-[#1e293b]">你的本局表現</div>';
+        if (s.myStats.timeText) h += '<div class="rounded-lg border-2 border-[#1e293b] bg-[#f1f5f9] px-3 py-1.5 flex items-center justify-between"><span class="text-xs font-bold text-slate-600">完賽用時</span><span class="font-black text-sm text-[#1e293b]" style="font-family:var(--plat-font-mono)">' + pbEsc(s.myStats.timeText) + '</span></div>';
+        h += '<div class="grid grid-cols-2 gap-2">';
+        h += '<div class="rounded-lg border-2 border-[#1e293b] bg-[#f1f5f9] p-2.5"><div class="text-[11px] font-bold text-slate-500">錯誤次數</div><div class="font-black text-lg text-[#1e293b]" style="font-family:var(--plat-font-mono)">' + (Number(s.myStats.errors) || 0) + ' 次</div></div>';
+        h += '<div class="rounded-lg border-2 border-[#1e293b] bg-[#f1f5f9] p-2.5"><div class="text-[11px] font-bold text-slate-500">道具命中</div><div class="font-black text-lg text-[#1e293b]" style="font-family:var(--plat-font-mono)">' + (Number(s.myStats.itemHits) || 0) + ' 次</div></div>';
+        h += '</div></div>';
       }
       h += '</div>';
     }
+    h += '</div>';
+    if (s.countdown && s.countdown.nextAt > 0 && s.countdown.canControl) {
+      h += '<div class="mt-3 flex gap-2 justify-end flex-wrap"><button type="button" data-pres-cd="now" class="stitch-pill-btn px-4 py-2 text-xs text-[#1e293b]" style="background:#4ade80">▶ 立即進入下一局</button><button type="button" data-pres-cd="cancel" class="stitch-pill-btn px-4 py-2 text-xs bg-white text-slate-700">取消倒數</button></div>';
+    }
+    if (s.note) { var nLead = platLeadIcon(s.note); h += '<p class="text-xs font-bold text-slate-500 mt-3 text-center">' + (nLead ? platIcon(nLead.icon) + ' ' + pbEsc(nLead.rest) : pbEsc(s.note)) + '</p>'; }
+    h += '</div>';
+    // Footer actions
     if (s.buttons && s.buttons.length) {
-      h += '<div class="flex justify-center gap-2 mt-4 flex-wrap">';
+      h += '<div class="px-4 md:px-6 py-3 bg-white border-t-4 border-[#1e293b] flex justify-end gap-2 flex-wrap">';
       s.buttons.forEach(function (b) {
-        var st = b.kind === 'primary' ? 'background:' + ac + ';color:#0f172a' : (b.kind === 'danger' ? 'background:#f87171;color:#0f172a' : 'background:#ffffff;color:#1e293b');
-        h += '<button data-pres="' + pbEsc(b.id) + '"' + (b.disabled ? ' disabled' : '') + ' class="plat-btn-hard px-4 py-3 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b] disabled:opacity-40" style="' + st + '">' + platIconify(b.label) + '</button>'; // v1.81.0：按壓 120ms（plat-btn-hard）
+        var st = b.kind === 'primary' ? 'background:' + ac + ';color:#1e293b' : (b.kind === 'danger' ? 'background:#f87171;color:#1e293b' : 'background:#ffffff;color:#1e293b');
+        h += '<button type="button" data-pres="' + pbEsc(b.id) + '"' + (b.disabled ? ' disabled' : '') + ' class="stitch-btn-lg px-5 py-2.5 text-sm disabled:opacity-40" style="' + st + '">' + platIconify(b.label) + '</button>';
       });
       h += '</div>';
     }
-    if (s.note) { var nLead = platLeadIcon(s.note); h += '<p class="text-xs font-bold text-slate-400 mt-3">' + (nLead ? platIcon(nLead.icon) + ' ' + pbEsc(nLead.rest) : pbEsc(s.note)) + '</p>'; } // v1.81.0：note 開頭框架 emoji→SVG、其餘跳脫
     h += '</div>';
     el.innerHTML = h;
     el.style.display = 'flex';
@@ -4327,7 +4658,7 @@
         cdEl.textContent = String(Math.max(0, Math.ceil((PR2.spec.countdown.nextAt - Date.now()) / 1000)));
       }, 300);
     }
-    if (s.stars) { for (var sj = 0; sj < s.stars && sj < 3; sj++) (function (d) { setTimeout(function () { try { if (window.PlatAudio) window.PlatAudio.play('star'); } catch (e) {} }, d); })(200 + sj * 320); } // 星星逐顆輕響（v1.65.5 孤兒裁示復原）
+    if (s.stars) { for (var sj = 0; sj < s.stars && sj < 3; sj++) (function (d) { setTimeout(function () { try { if (window.PlatAudio) window.PlatAudio.play('star'); } catch (e) {} }, d); })(200 + sj * 320); }
   }
   window.PlatResults = {
     show: function (spec) {
@@ -4420,30 +4751,31 @@
       var ds = ym + '-' + pcalPad(day);
       var future = ds > today, done = !!rec[ds], isToday = ds === today, picked = ds === cfg.selected;
       var cls = 'relative h-11 rounded-lg font-black text-sm flex items-center justify-center border-2 ';
-      if (future) cls += 'bg-slate-100 text-slate-300 border-transparent cursor-not-allowed';
-      else if (done) cls += 'plat-btn-hard plat-btn-hard-2 bg-[' + cfg.accent + '] text-slate-900 border-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)] active:translate-y-0.5 active:shadow-none';
-      else if (isToday) cls += 'bg-white text-slate-800 border-slate-800 ring-2 ring-inset ring-slate-800 active:translate-y-0.5';
-      else if (picked) cls += 'bg-sky-100 text-slate-800 border-sky-500 active:translate-y-0.5';
-      else cls += 'bg-white text-slate-600 border-slate-200 active:translate-y-0.5';
-      cells += '<button data-pcal="day" data-ds="' + ds + '"' + (future ? ' disabled' : '') + ' class="' + cls + '">' + day +
+      var cellStyle = '';
+      if (future) cls += 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed';
+      else if (done) { cls += 'plat-btn-hard plat-btn-hard-2 text-[#1e293b] border-[#1e293b] shadow-[2px_2px_0px_#1e293b]'; cellStyle = ' style="background:' + pbEsc(cfg.accent || '#ffcc00') + '"'; }
+      else if (isToday) cls += 'bg-white text-[#1e293b] border-[#1e293b] ring-2 ring-inset ring-[#1e293b]';
+      else if (picked) cls += 'bg-sky-100 text-[#1e293b] border-[#1e293b]';
+      else cls += 'bg-white text-slate-700 border-slate-300';
+      cells += '<button type="button" data-pcal="day" data-ds="' + ds + '"' + (future ? ' disabled' : '') + ' class="' + cls + '"' + cellStyle + '>' + day +
         (done ? '<span class="absolute top-0 right-1 text-[9px]">✓</span>' : '') +
-        (isToday && !done ? '<span class="absolute bottom-0 right-1 text-[8px] text-slate-400">今天</span>' : '') + '</button>';
+        (isToday && !done ? '<span class="absolute bottom-0 right-1 text-[8px] text-slate-500">今天</span>' : '') + '</button>';
     }
     var total = firstDow + daysInMonth;
     for (i = total; i < 42; i++) cells += '<div class="h-11"></div>';
-    var navBtn = 'plat-btn-hard plat-btn-hard-2 w-9 h-9 bg-white border-2 border-slate-800 rounded-lg font-black text-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-30 active:translate-y-0.5 active:shadow-none';
+    var navBtn = 'plat-btn-hard plat-btn-hard-2 w-9 h-9 bg-white border-2 border-[#1e293b] rounded-lg font-black text-[#1e293b] shadow-[2px_2px_0px_#1e293b] disabled:opacity-30';
     el.innerHTML =
-      '<div class="bg-white border-4 border-slate-800 rounded-2xl shadow-[8px_8px_0px_rgba(30,41,59,1)] w-full max-w-sm p-5">' +
+      '<div class="bg-[#fffaf0] border-4 border-[#1e293b] rounded-2xl shadow-[8px_8px_0px_#1e293b] w-full max-w-sm p-5">' +
         '<div class="flex items-center justify-between mb-3">' +
-          '<button data-pcal="prev" ' + (ym <= '2026-01' ? 'disabled' : '') + ' class="' + navBtn + '">◀</button>' +
-          '<div class="pcal-title font-black text-xl text-slate-800">' + platIcon('calendar') + ' ' + prLiteSpan('pcal-title', cy + ' 年 ' + (cm + 1) + ' 月') + '</div>' +
-          '<button data-pcal="next" ' + (ym >= todayYM ? 'disabled' : '') + ' class="' + navBtn + '">▶</button>' +
+          '<button type="button" data-pcal="prev" ' + (ym <= '2026-01' ? 'disabled' : '') + ' class="' + navBtn + '">◀</button>' +
+          '<div class="pcal-title font-black text-xl text-[#1e293b]">' + platIcon('calendar') + ' ' + prLiteSpan('pcal-title', cy + ' 年 ' + (cm + 1) + ' 月') + '</div>' +
+          '<button type="button" data-pcal="next" ' + (ym >= todayYM ? 'disabled' : '') + ' class="' + navBtn + '">▶</button>' +
         '</div>' +
-        '<div class="grid grid-cols-7 gap-1 mb-1">' + ['日', '一', '二', '三', '四', '五', '六'].map(function (w) { return '<div class="text-center font-black text-xs text-slate-400 py-1">' + w + '</div>'; }).join('') + '</div>' +
+        '<div class="grid grid-cols-7 gap-1 mb-1">' + ['日', '一', '二', '三', '四', '五', '六'].map(function (w) { return '<div class="text-center font-black text-xs text-slate-500 py-1">' + w + '</div>'; }).join('') + '</div>' +
         '<div class="pcal-cells grid grid-cols-7 gap-1">' + cells + '</div>' +
-        '<div class="flex items-center justify-between mt-4">' +
-          '<span class="text-xs font-bold text-slate-500"><span class="inline-block w-3 h-3 rounded-sm bg-[' + cfg.accent + '] border border-slate-800 align-middle mr-1"></span>亮燈＝已完成・灰色＝還沒到</span>' +
-          '<button data-pcal="close" class="plat-btn-hard plat-btn-hard-2 px-4 py-2 bg-white border-2 border-slate-800 rounded-lg font-black text-sm text-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)] active:translate-y-0.5 active:shadow-none">關閉</button>' +
+        '<div class="flex items-center justify-between mt-4 pt-3 border-t-2 border-slate-200">' +
+          '<span class="text-xs font-bold text-slate-500"><span class="inline-block w-3 h-3 rounded-sm border border-[#1e293b] align-middle mr-1" style="background:' + pbEsc(cfg.accent || '#ffcc00') + '"></span>亮燈＝已完成・灰色＝還沒到</span>' +
+          '<button type="button" data-pcal="close" class="plat-btn-hard plat-btn-hard-2 px-4 py-1.5 bg-white border-2 border-[#1e293b] rounded-lg font-black text-sm text-[#1e293b] shadow-[2px_2px_0px_#1e293b]">關閉</button>' +
         '</div>' +
       '</div>';
   }
@@ -4509,9 +4841,18 @@
     if (byRank[2]) stageOrder.push(byRank[2]);
     if (byRank[1]) stageOrder.push(byRank[1]);
     if (byRank[3]) stageOrder.push(byRank[3]);
-    var h = '<div style="background:#fffaf0;border:4px solid #1e293b;border-radius:20px;box-shadow:8px 8px 0 #1e293b;padding:20px 18px 14px;width:100%;max-width:430px;text-align:center;animation:podIn .3s ease-out both;max-height:92vh;overflow-y:auto">'; // v1.81.0：紙面＋硬陰影 token（_19/_20）
-    h += '<div style="font-weight:900;font-size:22px;color:#1e293b">' + platIcon('trophyGold') + ' 第 ' + entry.round + ' 局結果</div>';
-    h += '<div style="font-weight:900;font-size:13px;color:#64748b;margin-bottom:6px">' + platIconify(tournGameLabel(entry.game)) + '</div>';
+    var leader = byTotal[0];
+    var h = '<div style="background:#fffaf0;border:4px solid #1e293b;border-radius:16px;box-shadow:8px 8px 0 #1e293b;padding:0;width:100%;max-width:460px;text-align:center;animation:podIn .3s ease-out both;max-height:92vh;display:flex;flex-direction:column;overflow:hidden">';
+    h += '<div style="background:#1e293b;color:#ffffff;border-bottom:4px solid #1e293b;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;flex-shrink:0">';
+    h += '<div style="display:flex;align-items:center;gap:10px;min-width:0">';
+    h += '<span style="width:38px;height:38px;border-radius:8px;background:#ffcc00;color:#1e293b;border:2px solid #0f172a;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px">' + platIcon('trophyGold') + '</span>';
+    h += '<div style="min-width:0"><div style="font-weight:900;font-size:19px;line-height:1.15;color:#ffffff">第 ' + entry.round + ' 局結果</div>';
+    h += '<div style="font-weight:800;font-size:12px;color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + platIconify(tournGameLabel(entry.game)) + '</div></div></div>';
+    if (leader) {
+      h += '<span style="background:#ffcc00;color:#1e293b;border:2px solid #0f172a;border-radius:8px;padding:3px 9px;font-weight:900;font-size:12px;white-space:nowrap;flex-shrink:0;max-width:130px;overflow:hidden;text-overflow:ellipsis">領先：' + pbEsc(leader.name) + '</span>';
+    }
+    h += '</div>';
+    h += '<div style="padding:16px 16px 14px;overflow-y:auto;flex:1">';
     h += '<div style="display:flex;align-items:flex-end;justify-content:center;gap:6px;border-bottom:4px solid #1e293b;padding:0 4px">' + stageOrder.map(colHtml).join('') + '</div>';
     if (rest.length) {
       h += '<div style="display:flex;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap">' + rest.map(function (r, i) {
@@ -4519,18 +4860,19 @@
       }).join('') + '</div>';
       h += '<div style="font-size:11px;font-weight:900;color:#94a3b8;margin-top:2px">未進前三 · 滾下台啦</div>';
     }
-    h += '<div style="margin-top:14px;display:flex;flex-direction:column;gap:5px;text-align:left">';
-    byTotal.forEach(function (r) {
+    h += '<div style="margin-top:14px;display:flex;flex-direction:column;gap:6px;text-align:left">';
+    byTotal.forEach(function (r, idx) {
       var bg2 = r.color === 'rainbow' ? '' : r.color;
-      h += '<div style="display:flex;align-items:center;gap:8px;background:#ffffff;border:2px solid #1e293b;border-radius:12px;box-shadow:2px 2px 0 #1e293b;padding:5px 10px;font-weight:900;color:#1e293b;font-size:14px">' +
+      var rowBg = idx === 0 ? '#fef9c3' : '#ffffff';
+      h += '<div style="display:flex;align-items:center;gap:8px;background:' + rowBg + ';border:2px solid #1e293b;border-radius:10px;box-shadow:2px 2px 0 #1e293b;padding:6px 10px;font-weight:900;color:#1e293b;font-size:14px">' +
         '<span' + (r.color === 'rainbow' ? ' class="plat-rainbow-anim"' : '') + ' style="width:14px;height:14px;border-radius:9999px;display:inline-block;border:2px solid #1e293b;background:' + bg2 + ';flex-shrink:0"></span>' +
-        '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + pbEsc(r.name) + (r.wins ? ' <span style="color:#d97706;font-size:12px">' + platIcon('crown') + '×' + r.wins + '</span>' : '') + '</span>' + // v1.81.0：暱稱跳脫、冠 SVG
-        '<span style="margin-left:auto;font-size:12px;color:#94a3b8">第 ' + r.rank + ' 名</span>' +
+        '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + pbEsc(r.name) + (r.wins ? ' <span style="color:#d97706;font-size:12px">' + platIcon('crown') + '×' + r.wins + '</span>' : '') + '</span>' +
+        '<span style="margin-left:auto;font-size:12px;color:#64748b">第 ' + r.rank + ' 名</span>' +
         '<span class="pod-plus" style="color:#059669;font-size:13px;opacity:0">+' + r.pts + '</span>' +
         '<span class="pod-score" data-from="' + r.before + '" data-to="' + r.after + '" style="font-family:monospace;font-variant-numeric:tabular-nums;font-size:17px;min-width:34px;text-align:right">' + r.before + '</span></div>';
     });
-    h += '</div>';
-    h += '<div style="margin-top:10px;font-size:11px;font-weight:900;color:#94a3b8">點任意處跳過</div>';
+    h += '</div></div>';
+    h += '<div style="background:#f1f5f9;border-top:3px solid #1e293b;padding:9px 16px;font-size:12px;font-weight:900;color:#475569;text-align:center;flex-shrink:0">點任意處跳過</div>';
     h += '</div>';
     el.innerHTML = h;
     el.style.display = 'flex';
@@ -4576,6 +4918,7 @@
     detach: function (el) {
       if (!PR.el || (el && el !== PR.el)) return;
       rescueTournNodes();
+      rescueRoomNodes();
       PR.el.removeEventListener('click', prClick);
       PR.el.innerHTML = '';
       PR.el = null; PR.cfg = null; PR.state = null; PR.lastJson = null; PR.slot = null;
@@ -4895,9 +5238,11 @@
         if (stEl) { stEl.textContent = todaySec !== null ? '今日已完成 ✓' : '今日待挑戰'; stEl.classList.toggle('home-pill-done', todaySec !== null); }
         var bestEl = $('home-daily-' + d.g + '-best');
         if (bestEl) { if (best !== null) { bestEl.textContent = '最佳 ' + homeFmtSecs(best); bestEl.style.display = ''; } else bestEl.style.display = 'none'; }
+        var bestMob = $('home-daily-' + d.g + '-best-mob');
+        if (bestMob) { if (best !== null) { bestMob.textContent = '最佳 ' + homeFmtSecs(best); bestMob.style.display = ''; } else bestMob.style.display = 'none'; }
       });
-      var progEl = $('home-daily-progress'); if (progEl) progEl.textContent = '今日進度 ' + doneCount + '/4';
-      var streakEl = $('home-daily-streak'); if (streakEl) streakEl.textContent = '連續 ' + bestStreak + ' 天';
+      var progEl = $('home-daily-progress'); if (progEl) progEl.innerHTML = platIcon('calendar') + ' 今日進度 ' + doneCount + '/4';
+      var streakEl = $('home-daily-streak'); if (streakEl) streakEl.innerHTML = platIcon('flame') + ' 連續 ' + bestStreak + ' 天';
       renderHomeActiveRoom();
     } catch (e) {}
   }
@@ -4918,7 +5263,7 @@
   function init() {
     var nameInp = $('lob-name');
     if (nameInp) nameInp.value = '';
-    slotName = ''; var sd0 = $('slot-display'); if (sd0) sd0.innerHTML = platIcon('slot'); // v1.78.0：拉霸佔位改 SVG（混版防空：元素不存在不丟錯）
+    slotName = ''; var sd0 = $('slot-display'); if (sd0) sd0.textContent = '尚未抽選';
     var savedColor = storeGet('plat_color');
     if (savedColor) Net.me.color = savedColor;
     var codeInp = $('lob-code');
@@ -4926,8 +5271,8 @@
     renderColors();
     var pvEl = $('plat-ver'); if (pvEl) pvEl.textContent = 'v' + PLAT_VERSION;
     renderHomeDaily();
-    $('lob-go-create').onclick = function () { Net.lobMode = 'create'; $('lob-joinrow').style.display = 'none'; lobbyMsg(''); showStep('nick'); };
-    $('lob-go-join').onclick = function () { Net.lobMode = 'join'; $('lob-joinrow').style.display = 'block'; lobbyMsg(''); showStep('nick'); };
+    if ($('lob-go-create')) $('lob-go-create').onclick = function () { setLobMode('create'); lobbyMsg(''); };
+    if ($('lob-go-join')) $('lob-go-join').onclick = function () { setLobMode('join'); lobbyMsg(''); };
     var qrBtn = $('lob-qr-scan'); if (qrBtn) qrBtn.onclick = function () { startQrScan(); };
     var qrBtn2 = $('lob-qr-scan2'); if (qrBtn2) qrBtn2.onclick = function () { startQrScan(); };
     var qrCancel = $('plat-qr-cancel'); if (qrCancel) qrCancel.onclick = function () { stopQrScan(); };
@@ -4941,8 +5286,7 @@
     }
     if (homeJoinBtn) homeJoinBtn.onclick = function () {
       var code = homeJoinCode ? (homeJoinCode.value || '').replace(/\D/g, '').slice(0, 4) : '';
-      Net.lobMode = 'join';
-      var jr = $('lob-joinrow'); if (jr) jr.style.display = 'block';
+      setLobMode('join');
       lobbyMsg('');
       window.PLAT_show('lobby');
       showStep('nick');
@@ -4950,18 +5294,21 @@
     };
     if (homeQrBtn) homeQrBtn.onclick = function () { startQrScan(); };
     if (homeCreateBtn) homeCreateBtn.onclick = function () {
-      Net.lobMode = 'create';
-      var jr = $('lob-joinrow'); if (jr) jr.style.display = 'none';
+      setLobMode('create');
       lobbyMsg('');
       window.PLAT_show('lobby');
       showStep('nick');
     };
     var rjBtn = $('lob-rejoin');
     if (rjBtn) { refreshRejoin(); rjBtn.onclick = doRejoin; }
-    $('lob-back').onclick = function () { lobbyMsg(''); showStep('entry'); };
-    $('slot-spin').onclick = function () { spinSlot(); };
+    var lobBack = $('lob-back'); if (lobBack) lobBack.onclick = function () { lobbyMsg(''); showStep('entry'); };
+    var slotSpinBtn = $('slot-spin'); if (slotSpinBtn) slotSpinBtn.onclick = function () { spinSlot(); };
+    var slotLeverBtn = $('slot-lever'); if (slotLeverBtn) slotLeverBtn.onclick = function () { spinSlot(); };
+    var nameClearBtn = $('lob-name-clear'); if (nameClearBtn && nameInp) nameClearBtn.onclick = function () { nameInp.value = ''; slotName = ''; var sdC = $('slot-display'); if (sdC) sdC.textContent = '尚未抽選'; nameInp.focus(); updateLobPreviewName(); };
     var csb = $('lob-color-spin'); if (csb) csb.onclick = function () { onColorButton(); };
-    nameInp.addEventListener('input', function () { slotName = nameInp.value; var sd = $('slot-display'); if (sd) { if (nameInp.value) sd.textContent = nameInp.value; else sd.innerHTML = platIcon('slot'); } });
+    if (nameInp) nameInp.addEventListener('input', function () { slotName = nameInp.value; var sd = $('slot-display'); if (sd) { if (nameInp.value) sd.textContent = nameInp.value; else sd.textContent = '尚未抽選'; } updateLobPreviewName(); });
+    updateLobPreviewName();
+    setLobMode(Net.lobMode || 'create');
     $('lob-confirm').onclick = function () {
       if (colorSpinning) return; // 拉霸進行中擋手動連點：否則會先建一次房、拉霸結束的回呼再補點一次，產生兩個 peer（完成回呼是在 colorSpinning 清除後才觸發，不受此守衛影響）
       var name = (nameInp.value || '').replace(/[<>&"']/g, '').trim().slice(0, 12);
@@ -5055,7 +5402,7 @@
       window.PLAT_show('lobby');
       var savedName = storeGet('plat_name');
       if (!savedName) {
-        Net.lobMode = 'join'; $('lob-joinrow').style.display = 'block'; lobbyMsg(''); showStep('nick');
+        setLobMode('join'); lobbyMsg(''); showStep('nick');
         $('lob-code').value = code;
         return;
       }

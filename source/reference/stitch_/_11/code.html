@@ -147,6 +147,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="hard-shadow-sm inline-flex items-center px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm font-label text-label-sm">
               <span data-design-text-token="label-sm" class="font-label text-label-sm">大亂鬥 · 剩餘 6 雷</span>
             </span>
+
+            <span class="hard-shadow-sm inline-flex items-center px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm font-mono text-label-sm tabular-nums" title="依地雷數 10% 計算容錯愛心">❤️×4</span>
           </div>
 
           <div class="flex items-center gap-sm">
@@ -158,7 +160,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <span data-design-text-token="mono-md" class="font-mono text-mono-md">01:24</span>
             </div>
 
-            <button type="button" aria-label="切換音效" class="hard-interactive hard-shadow-sm inline-flex items-center justify-center p-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md cursor-pointer">
+            <button type="button" onclick="toggleMuteBtn(this)" aria-label="靜音切換" title="靜音切換" class="hard-interactive hard-shadow-sm inline-flex items-center justify-center p-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md cursor-pointer">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                 <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
@@ -186,13 +188,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span class="font-label text-label-lg">對局規則設定（單人／合作預設開提示關道具；對戰預設開道具關提示）</span>
           <div class="flex items-center gap-sm">
             <span class="px-sm py-xs bg-secondary text-on-secondary border border-outline rounded-sm font-label text-label-sm">道具：開啟</span>
-            <span class="px-sm py-xs bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm font-label text-label-sm">提示：關閉（反灰）</span>
+            <span class="px-sm py-xs bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm font-label text-label-sm">提示：開啟 ×5</span>
           </div>
         </div>
 
         <div id="mines-rules-d" hidden class="bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md p-md">
           <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-elevated">
-            數字代表周圍八格中的地雷數量。大亂鬥依 3BV 難度加權計算進度，踩中地雷會短暫凍結並扣減進度！
+            數字代表周圍八格中的地雷數量。踩到地雷時該格會標記紅色 ✗ 並扣除 1 顆愛心；愛心歸零才出局，依當時 3BV 進度排名。
           </p>
         </div>
 
@@ -212,14 +214,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </header>
 
-      <div class="p-lg grid grid-cols-1 lg:grid-cols-12 gap-lg items-center">
+      <div class="p-md grid grid-cols-1 lg:grid-cols-12 gap-md items-center">
         <!-- 8x8 Minesweeper Grid -->
         <div class="lg:col-span-7 flex justify-center">
-          <div class="hard-shadow-md bg-surface-elevated border-4 border-outline rounded-lg p-sm w-full max-w-md aspect-square grid grid-cols-8 grid-rows-8 gap-xs">
+          <div class="relative hard-shadow-md bg-surface-elevated border-4 border-outline rounded-lg p-sm w-full max-w-md aspect-square grid grid-cols-8 grid-rows-8 gap-xs">
             <!-- Row 1 -->
             <div class="bg-surface border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md"></div>
             <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md mine-n1">1</div>
-            <div class="bg-surface-muted border-2 border-outline rounded-sm flex items-center justify-center">
+            <!-- Normal Red Flag -->
+            <div class="bg-surface-muted border-2 border-outline rounded-sm flex items-center justify-center" title="一般紅旗">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="#DC2626" stroke="#1E293B" stroke-width="2" aria-hidden="true"><path d="M4 21V4m0 0l11 4-11 4"></path></svg>
             </div>
             <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md mine-n1">1</div>
@@ -230,7 +233,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <!-- Row 2 -->
             <div class="bg-surface border border-outline-subtle rounded-sm"></div>
             <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md mine-n1">1</div>
-            <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md mine-n2">2</div>
+            <!-- Purple ? Interference Cell -->
+            <div class="bg-purple-100 border-2 border-purple-700 rounded-sm flex items-center justify-center font-mono text-title-md text-purple-700" title="問號干擾（10s）">?</div>
             <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md mine-n1">1</div>
             <div class="bg-surface border border-outline-subtle rounded-sm"></div>
             <div class="bg-surface border border-outline-subtle rounded-sm"></div>
@@ -240,11 +244,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="bg-surface border border-outline-subtle rounded-sm"></div>
             <div class="bg-surface border border-outline-subtle rounded-sm"></div>
             <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md mine-n1">1</div>
-            <div class="bg-surface-muted border-2 border-outline rounded-sm flex items-center justify-center">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="#DC2626" stroke="#1E293B" stroke-width="2" aria-hidden="true"><path d="M4 21V4m0 0l11 4-11 4"></path></svg>
+            <!-- Green-Ring Locked Flag (Unremovable) -->
+            <div class="bg-secondary/30 border-2 border-secondary ring-2 ring-secondary rounded-sm flex items-center justify-center" title="綠環鎖定旗（不可拔）">
+              <span class="w-6 h-6 rounded-full border-2 border-emerald-600 bg-surface-elevated flex items-center justify-center">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="#DC2626" stroke="#1E293B" stroke-width="2" aria-hidden="true"><path d="M4 21V4m0 0l11 4-11 4"></path></svg>
+              </span>
             </div>
             <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md mine-n2">2</div>
-            <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md mine-n1">1</div>
+            <div class="bg-purple-100 border-2 border-purple-700 rounded-sm flex items-center justify-center font-mono text-title-md text-purple-700" title="問號干擾（10s）">?</div>
             <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md mine-n1">1</div>
             <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
             <!-- Row 4 -->
@@ -252,9 +259,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md mine-n1">1</div>
             <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md mine-n2">2</div>
             <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md mine-n3">3</div>
-            <div class="bg-surface-muted border-2 border-outline rounded-sm flex items-center justify-center">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="#DC2626" stroke="#1E293B" stroke-width="2" aria-hidden="true"><path d="M4 21V4m0 0l11 4-11 4"></path></svg>
-            </div>
+            <!-- Red X Mine Hit Tolerance Cell -->
+            <div class="bg-red-100 border-2 border-red-600 rounded-sm flex items-center justify-center font-mono text-title-md text-red-700" title="踩中地雷扣除 1 顆愛心">✗</div>
             <div class="bg-surface-elevated border border-outline-subtle rounded-sm flex items-center justify-center font-mono text-title-md mine-n1">1</div>
             <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
             <div class="bg-surface-muted border-2 border-outline rounded-sm"></div>
@@ -296,133 +302,240 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="bg-surface border border-outline-subtle rounded-sm"></div>
             <div class="bg-surface border border-outline-subtle rounded-sm"></div>
             <div class="bg-surface border border-outline-subtle rounded-sm"></div>
+
+            <!-- Draggable Circular Video Avatar Bubbles (Corner Overlay) -->
+            <div class="pointer-events-auto absolute bottom-2 left-2 z-20 flex items-end gap-xs" aria-label="可自由拖曳視訊頭像氣泡">
+              <div class="cursor-grab flex flex-col items-center gap-0.5" title="可自由拖曳視訊頭像">
+                <div class="relative w-11 h-11 rounded-full bg-secondary border-2 border-outline hard-shadow-sm flex items-center justify-center font-title text-title-sm text-on-secondary">
+                  小美
+                  <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-surface-elevated border-2 border-outline flex items-center justify-center text-[10px]" title="麥克風開啟">🎤</span>
+                </div>
+                <span class="px-1.5 py-0.5 bg-ink text-on-ink border border-outline rounded-full font-label text-[10px] leading-none">小美</span>
+              </div>
+              <div class="cursor-grab flex flex-col items-center gap-0.5" title="可自由拖曳視訊頭像">
+                <div class="relative w-11 h-11 rounded-full bg-mines border-2 border-outline hard-shadow-sm flex items-center justify-center font-title text-title-sm text-on-mines">
+                  大雄
+                  <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-surface-muted border-2 border-outline flex items-center justify-center text-[10px]" title="麥克風靜音">🔇</span>
+                </div>
+                <span class="px-1.5 py-0.5 bg-ink text-on-ink border border-outline rounded-full font-label text-[10px] leading-none">大雄</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <aside class="lg:col-span-5 flex flex-col gap-md">
-          <!-- Brawl Items -->
+        <aside class="lg:col-span-5 flex flex-col gap-sm">
+          <!-- Brawl Items: 🎁 鎖定旗禮物 / ❓ 問號干擾 / ⏪ 回填 -->
           <div class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-sm">
             <div class="flex items-center justify-between">
               <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">大亂鬥道具</span>
               <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">滿 3 個自動發動</span>
             </div>
 
-            <div class="grid grid-cols-3 gap-sm">
-              <button type="button" class="hard-interactive hard-shadow-sm flex flex-col items-center justify-center gap-xs p-sm bg-secondary text-on-secondary border-2 border-outline rounded-md cursor-pointer">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg">禮物</span>
+            <div class="grid grid-cols-3 gap-xs">
+              <button type="button" title="自動標記正確地雷並以綠環鎖定" class="hard-interactive hard-shadow-sm flex flex-col items-center justify-center gap-xs p-sm bg-secondary text-on-secondary border-2 border-outline rounded-md cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">🎁 鎖定旗禮物</span>
                 <span data-design-text-token="label-sm" class="font-mono text-label-sm px-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm tabular-nums">1/3</span>
               </button>
 
-              <button type="button" class="hard-interactive hard-shadow-sm flex flex-col items-center justify-center gap-xs p-sm bg-tertiary text-on-tertiary border-2 border-outline rounded-md cursor-pointer">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg">迷霧</span>
+              <button type="button" title="把對手部分數字暫時變成紫色 ? 持續 10 秒" class="hard-interactive hard-shadow-sm flex flex-col items-center justify-center gap-xs p-sm bg-purple-200 text-purple-950 border-2 border-outline rounded-md cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">❓ 問號干擾</span>
                 <span data-design-text-token="label-sm" class="font-mono text-label-sm px-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm tabular-nums">2/3</span>
               </button>
 
-              <button type="button" class="hard-interactive hard-shadow-sm flex flex-col items-center justify-center gap-xs p-sm bg-mines text-on-mines border-2 border-outline rounded-md cursor-pointer">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg">震盪</span>
+              <button type="button" title="隨機把對手已挖開的 3×3 或連鎖區重新蓋回" class="hard-interactive hard-shadow-sm flex flex-col items-center justify-center gap-xs p-sm bg-mines text-on-mines border-2 border-outline rounded-md cursor-pointer">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">⏪ 回填</span>
                 <span data-design-text-token="label-sm" class="font-mono text-label-sm px-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm tabular-nums">1/3</span>
               </button>
             </div>
           </div>
 
           <!-- Minesweeper Controls -->
-          <div class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-md">
+          <div class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-sm">
             <div class="flex items-center justify-between">
               <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">操作模式</span>
               <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">已插旗 4 / 10</span>
             </div>
 
             <div class="grid grid-cols-2 gap-sm">
-              <button type="button" class="hard-shadow-sm py-md bg-mines text-on-mines border-2 border-outline rounded-md cursor-pointer">
+              <button type="button" class="hard-shadow-sm py-sm bg-mines text-on-mines border-2 border-outline rounded-md cursor-pointer">
                 <span data-design-text-token="label-lg" class="font-label text-label-lg">挖開模式</span>
               </button>
-              <button type="button" class="hard-interactive hard-shadow-sm py-md bg-surface text-on-surface border-2 border-outline rounded-md cursor-pointer">
+              <button type="button" class="hard-interactive hard-shadow-sm py-sm bg-surface text-on-surface border-2 border-outline rounded-md cursor-pointer">
                 <span data-design-text-token="label-lg" class="font-label text-label-lg">插旗模式</span>
               </button>
             </div>
 
             <div class="grid grid-cols-2 gap-sm">
-              <button type="button" disabled title="對戰模式預設停用（可在設定開啟）" class="py-sm bg-surface-muted text-on-surface-muted border-2 border-outline-subtle rounded-md cursor-not-allowed opacity-60">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg">安全提示</span>
-              </button>
               <button type="button" class="hard-interactive hard-shadow-sm py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md cursor-pointer">
                 <span data-design-text-token="label-lg" class="font-label text-label-lg">雙擊快開</span>
               </button>
-            </div>
-          </div>
-
-          <!-- Voice, Video & Chat Card -->
-          <div class="bg-surface-elevated border-4 border-outline rounded-lg p-sm hard-shadow-md flex flex-col gap-xs">
-            <div class="flex items-center justify-between gap-xs flex-wrap">
-              <div class="flex items-center gap-xs">
-                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">語音與聊天</span>
-                <span class="px-xs bg-secondary text-on-secondary border border-outline rounded-sm font-label text-label-sm">通話中</span>
-              </div>
-              <div class="inline-flex items-center gap-xs bg-ink border-2 border-outline rounded-md p-xs">
-                <button type="button" onclick="toggleGfChat(&#39;mines-chat-body&#39;)" class="px-xs py-0.5 bg-surface-elevated text-on-surface-elevated border border-outline rounded-sm font-label text-label-sm cursor-pointer">
-                  聊天 <span id="mines-chat-count" class="font-mono">2</span>
-                </button>
-                <button type="button" onclick="toggleMediaBtn(this, &#39;cam&#39;)" aria-label="切換視訊鏡頭" title="視訊鏡頭" class="p-1 bg-secondary text-on-secondary border border-outline rounded-sm cursor-pointer">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2"></rect></svg>
-                </button>
-                <button type="button" onclick="toggleMediaBtn(this, &#39;mic&#39;)" aria-label="切換麥克風" title="麥克風" class="p-1 bg-secondary text-on-secondary border border-outline rounded-sm cursor-pointer">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>
-                </button>
-                <button type="button" onclick="toggleMediaBtn(this, &#39;spk&#39;)" aria-label="切換喇叭" title="喇叭" class="p-1 bg-tertiary text-on-tertiary border border-outline rounded-sm cursor-pointer">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
-                </button>
-              </div>
+              <button type="button" class="hard-interactive hard-shadow-sm py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md cursor-pointer">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">安全提示</span>
+              </button>
             </div>
 
-            <div class="grid grid-cols-3 gap-xs">
-              <div class="flex items-center justify-between px-xs py-1 bg-ink text-on-ink border-2 border-outline rounded-sm">
-                <span class="font-label text-label-sm truncate">你</span>
-                <span class="inline-flex items-center gap-1 font-label text-[11px] text-secondary">
-                  <span class="w-2 h-2 rounded-full bg-secondary inline-block"></span>視訊
-                </span>
-              </div>
-              <div class="flex items-center justify-between px-xs py-1 bg-surface text-on-surface border-2 border-outline rounded-sm">
-                <span class="font-label text-label-sm truncate">小美</span>
-                <span class="inline-flex items-center gap-1 font-label text-[11px] text-on-surface">
-                  <span class="w-2 h-2 rounded-full bg-secondary inline-block"></span>語音
-                </span>
-              </div>
-              <div class="flex items-center justify-between px-xs py-1 bg-surface-muted text-on-surface-muted border-2 border-outline-subtle rounded-sm">
-                <span class="font-label text-label-sm truncate">大雄</span>
-                <span class="font-label text-[11px]">靜音</span>
-              </div>
-            </div>
-
-            <div id="mines-chat-body" class="flex flex-col gap-xs pt-xs border-t-2 border-outline-subtle">
-              <div id="mines-chat-list" class="flex flex-col gap-1 max-h-20 overflow-y-auto pr-xs">
-                <div class="text-label-sm font-body text-on-surface bg-surface px-xs py-0.5 rounded-sm border border-outline-subtle"><span class="font-label">小美：</span>左下角那排超多雷！</div>
-                <div class="text-label-sm font-body text-on-surface bg-surface px-xs py-0.5 rounded-sm border border-outline-subtle"><span class="font-label">大雄：</span>我剛剛差點踩爆</div>
-              </div>
-              <form onsubmit="sendGfChat(event, &#39;mines-chat-input&#39;, &#39;mines-chat-list&#39;, &#39;mines-chat-count&#39;)" class="flex items-center gap-xs">
-                <input id="mines-chat-input" type="text" placeholder="輸入訊息..." class="flex-1 min-w-0 px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-sm font-body text-label-sm">
-                <button type="submit" class="hard-interactive hard-shadow-sm px-sm py-xs bg-mines text-on-mines border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer shrink-0">送出</button>
-              </form>
+            <!-- 5-Button Board Action Bar -->
+            <div class="grid grid-cols-5 gap-xs pt-xs border-t-2 border-outline-subtle">
+              <button type="button" class="hard-interactive hard-shadow-sm py-xs px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">↩ 復原</button>
+              <button type="button" class="hard-interactive hard-shadow-sm py-xs px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">↪ 重做</button>
+              <button type="button" class="hard-interactive hard-shadow-sm py-xs px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">🔄 重置</button>
+              <button type="button" title="單機／房主" class="hard-interactive hard-shadow-sm py-xs px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">🎲 新題</button>
+              <button type="button" onclick="document.getElementById(&#39;mines-save-modal&#39;).toggleAttribute(&#39;hidden&#39;)" class="hard-interactive hard-shadow-sm py-xs px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">💾 存檔</button>
             </div>
           </div>
         </aside>
       </div>
+
+      <!-- Unified Bottom Fixed Toolbar -->
+      <footer class="bg-surface-elevated border-t-4 border-outline px-md py-sm flex items-center justify-between gap-sm flex-wrap">
+        <div class="flex items-center gap-xs">
+          <div class="relative">
+            <div id="mines-zoom-menu" hidden class="absolute bottom-full left-0 mb-xs bg-surface-elevated border-2 border-outline rounded-md p-xs hard-shadow-md flex items-center gap-xs z-30 whitespace-nowrap">
+              <button type="button" class="px-sm py-xs bg-surface text-on-surface border border-outline rounded-sm font-mono text-label-sm cursor-pointer">＋</button>
+              <button type="button" class="px-sm py-xs bg-surface text-on-surface border border-outline rounded-sm font-mono text-label-sm cursor-pointer">－</button>
+              <button type="button" class="px-sm py-xs bg-secondary text-on-secondary border border-outline rounded-sm font-label text-label-sm cursor-pointer">🔲 自動適應</button>
+            </div>
+            <button type="button" onclick="document.getElementById(&#39;mines-zoom-menu&#39;).toggleAttribute(&#39;hidden&#39;)" class="hard-interactive hard-shadow-sm inline-flex items-center gap-xs px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">
+              🔍 縮放
+            </button>
+          </div>
+
+          <div class="relative">
+            <div id="mines-doodle-menu" hidden class="absolute bottom-full left-0 mb-xs bg-surface-elevated border-2 border-outline rounded-md p-xs hard-shadow-md flex items-center gap-xs z-30 whitespace-nowrap">
+              <button type="button" class="px-sm py-xs bg-mines text-on-mines border border-outline rounded-sm font-label text-label-sm cursor-pointer">🖌️ 畫筆</button>
+              <button type="button" class="px-sm py-xs bg-surface text-on-surface border border-outline rounded-sm font-label text-label-sm cursor-pointer">橡皮擦（雙擊清自己）</button>
+              <button type="button" class="px-sm py-xs bg-secondary text-on-secondary border border-outline rounded-sm font-label text-label-sm cursor-pointer">🗑️ 房主清全場</button>
+            </div>
+            <button type="button" onclick="document.getElementById(&#39;mines-doodle-menu&#39;).toggleAttribute(&#39;hidden&#39;)" class="hard-interactive hard-shadow-sm inline-flex items-center gap-xs px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">
+              🖌️ 塗鴉模式
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center">
+          <div class="mb-1 px-sm py-0.5 bg-ink text-on-ink border-2 border-outline rounded-full font-label text-[11px] hard-shadow-sm whitespace-nowrap">
+            安全格：左下角第 2 格無地雷
+          </div>
+          <div class="flex items-center gap-xs">
+            <button type="button" class="hard-interactive hard-shadow-sm inline-flex items-center gap-xs px-md py-xs bg-mines text-on-mines border-2 border-outline rounded-md font-label text-label-sm cursor-pointer tabular-nums">
+              💡 提示 ×5
+            </button>
+            <button type="button" disabled class="inline-flex items-center gap-xs px-sm py-xs bg-surface-muted text-on-surface-muted border-2 border-outline-subtle rounded-md font-mono text-label-sm cursor-not-allowed opacity-70 tabular-nums">
+              💡 18s
+            </button>
+          </div>
+        </div>
+
+        <div class="inline-flex items-center gap-xs bg-ink text-on-ink border-2 border-outline rounded-full px-sm py-xs hard-shadow-sm">
+          <button type="button" onclick="toggleGfChat(&#39;mines-chat-modal&#39;)" class="relative inline-flex items-center gap-xs px-sm py-xs bg-surface-elevated text-on-surface-elevated border border-outline rounded-full font-label text-label-sm cursor-pointer">
+            💬 聊天
+            <span id="mines-chat-count" class="px-1.5 py-0.5 bg-red-600 text-white rounded-full font-mono text-[10px] leading-none">2</span>
+          </button>
+          <div class="relative">
+            <div id="mines-video-menu" hidden class="absolute bottom-full right-0 mb-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md p-xs hard-shadow-md flex flex-col gap-1 z-30 whitespace-nowrap">
+              <div class="flex items-center gap-xs">
+                <button type="button" data-off="1" onclick="toggleMediaBtn(this, &#39;cam&#39;)" class="px-sm py-xs bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm font-label text-label-sm cursor-pointer opacity-75">🎥 視訊</button>
+                <button type="button" onclick="toggleMediaBtn(this, &#39;mic&#39;)" class="px-sm py-xs bg-secondary text-on-secondary border border-outline rounded-sm font-label text-label-sm cursor-pointer">🎤 麥克風</button>
+                <button type="button" data-off="1" onclick="toggleMediaBtn(this, &#39;spk&#39;)" class="px-sm py-xs bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm font-label text-label-sm cursor-pointer opacity-75">🔊 喇叭</button>
+              </div>
+              <span class="font-label text-[10px] text-on-surface-muted px-xs">開視訊時麥克風預設靜音；喇叭預設靜音</span>
+            </div>
+            <button type="button" onclick="document.getElementById(&#39;mines-video-menu&#39;).toggleAttribute(&#39;hidden&#39;)" class="inline-flex items-center gap-xs px-sm py-xs bg-secondary text-on-secondary border border-outline rounded-full font-label text-label-sm cursor-pointer">
+              🎥 視訊▴
+            </button>
+          </div>
+        </div>
+      </footer>
     </section>
   </main>
 
+  <!-- Save Code Modal -->
+  <div id="mines-save-modal" hidden class="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-md">
+    <div role="dialog" aria-modal="true" aria-label="存檔代碼" class="hard-shadow-lg bg-surface-elevated border-4 border-outline rounded-xl p-md w-full max-w-sm flex flex-col gap-sm">
+      <div class="flex items-center justify-between">
+        <span class="font-title text-title-md text-on-surface-elevated">💾 遊戲存檔代碼</span>
+        <button type="button" onclick="document.getElementById(&#39;mines-save-modal&#39;).setAttribute(&#39;hidden&#39;,&#39;&#39;)" class="px-sm py-0.5 bg-surface text-on-surface border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">✕</button>
+      </div>
+      <div class="p-sm bg-surface border-2 border-outline rounded-md font-mono text-title-md text-center tracking-wider">MINES-9031-KM</div>
+      <button type="button" onclick="document.getElementById(&#39;mines-save-modal&#39;).setAttribute(&#39;hidden&#39;,&#39;&#39;)" class="hard-interactive hard-shadow-sm py-xs bg-mines text-on-mines border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">複製並關閉</button>
+    </div>
+  </div>
+
+  <!-- Chat Modal -->
+  <div id="mines-chat-modal" hidden class="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-md">
+    <div role="dialog" aria-modal="true" aria-label="對局聊天室" class="hard-shadow-lg bg-surface-elevated border-4 border-outline rounded-xl p-md w-full max-w-md flex flex-col gap-sm">
+      <div class="flex items-center justify-between gap-xs">
+        <div class="flex items-center gap-xs">
+          <span class="font-title text-title-md text-on-surface-elevated">💬 對局聊天室</span>
+          <span class="w-5 h-5 rounded-full bg-red-600 text-white border border-outline font-mono text-[10px] inline-flex items-center justify-center font-bold">3</span>
+        </div>
+        <div class="flex items-center gap-xs">
+          <button type="button" title="收合最小化" onclick="document.getElementById(&#39;mines-chat-body&#39;).toggleAttribute(&#39;hidden&#39;)" class="px-sm py-0.5 bg-surface text-on-surface border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">🔽</button>
+          <button type="button" title="關閉" onclick="toggleGfChat(&#39;mines-chat-modal&#39;)" class="px-sm py-0.5 bg-surface text-on-surface border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">✕</button>
+        </div>
+      </div>
+      <div id="mines-chat-body" class="flex flex-col gap-sm">
+        <div id="mines-chat-list" class="flex flex-col gap-1 max-h-44 overflow-y-auto pr-xs">
+          <div class="self-center px-sm py-0.5 bg-surface-muted text-on-surface-muted border-2 border-outline rounded-full font-label text-[11px]">👋 小美加入了房間</div>
+          <div class="text-label-sm font-body text-on-surface bg-surface px-xs py-1 rounded-sm border border-outline-subtle"><span class="font-label">小美：</span>左下角那排超多雷！</div>
+          <div class="self-center px-sm py-0.5 bg-surface-muted text-on-surface-muted border-2 border-outline rounded-full font-label text-[11px]">🪪 阿哲改名為黑熊</div>
+          <div class="text-label-sm font-body text-on-surface bg-surface px-xs py-1 rounded-sm border border-outline-subtle"><span class="font-label">大雄：</span>我剛剛差點踩爆</div>
+          <div class="self-center px-sm py-0.5 bg-surface-muted text-on-surface-muted border-2 border-outline rounded-full font-label text-[11px]">📡 房主連線中斷，正在自動接管</div>
+        </div>
+        <div class="relative">
+          <div id="mines-emoji-picker" hidden class="absolute bottom-full left-0 mb-xs p-xs bg-surface-elevated border-2 border-outline rounded-md hard-shadow-md grid grid-cols-6 gap-1 z-30">
+            <button type="button" onclick="insertEmoji(&#39;mines-chat-input&#39;,&#39;😀&#39;,&#39;mines-emoji-picker&#39;)" class="p-1 hover:bg-surface rounded cursor-pointer text-base">😀</button>
+            <button type="button" onclick="insertEmoji(&#39;mines-chat-input&#39;,&#39;😂&#39;,&#39;mines-emoji-picker&#39;)" class="p-1 hover:bg-surface rounded cursor-pointer text-base">😂</button>
+            <button type="button" onclick="insertEmoji(&#39;mines-chat-input&#39;,&#39;🔥&#39;,&#39;mines-emoji-picker&#39;)" class="p-1 hover:bg-surface rounded cursor-pointer text-base">🔥</button>
+            <button type="button" onclick="insertEmoji(&#39;mines-chat-input&#39;,&#39;👏&#39;,&#39;mines-emoji-picker&#39;)" class="p-1 hover:bg-surface rounded cursor-pointer text-base">👏</button>
+            <button type="button" onclick="insertEmoji(&#39;mines-chat-input&#39;,&#39;💣&#39;,&#39;mines-emoji-picker&#39;)" class="p-1 hover:bg-surface rounded cursor-pointer text-base">💣</button>
+            <button type="button" onclick="insertEmoji(&#39;mines-chat-input&#39;,&#39;🎉&#39;,&#39;mines-emoji-picker&#39;)" class="p-1 hover:bg-surface rounded cursor-pointer text-base">🎉</button>
+          </div>
+          <form onsubmit="sendGfChat(event, &#39;mines-chat-input&#39;, &#39;mines-chat-list&#39;, &#39;mines-chat-count&#39;)" class="flex items-center gap-xs">
+            <button type="button" title="表情符號" onclick="document.getElementById(&#39;mines-emoji-picker&#39;).toggleAttribute(&#39;hidden&#39;)" class="px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer shrink-0">😊</button>
+            <input id="mines-chat-input" type="text" placeholder="輸入訊息..." class="flex-1 min-w-0 px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-sm font-body text-label-sm">
+            <button type="submit" class="hard-interactive hard-shadow-sm px-md py-xs bg-mines text-on-mines border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer shrink-0">送出</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
+    function toggleMuteBtn(btn) {
+      var muted = btn.getAttribute('data-muted') === '1';
+      if (muted) {
+        btn.removeAttribute('data-muted');
+        btn.className = 'hard-interactive hard-shadow-sm inline-flex items-center justify-center p-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md cursor-pointer';
+      } else {
+        btn.setAttribute('data-muted', '1');
+        btn.className = 'hard-interactive hard-shadow-sm inline-flex items-center justify-center p-sm bg-surface-muted text-on-surface-muted border-2 border-outline rounded-md cursor-pointer opacity-75';
+      }
+    }
     function toggleGfChat(id) {
       document.getElementById(id).toggleAttribute('hidden');
+    }
+    function insertEmoji(inputId, emoji, pickerId) {
+      var inp = document.getElementById(inputId);
+      if (inp) {
+        inp.value = (inp.value || '') + emoji;
+        inp.focus();
+      }
+      if (pickerId) {
+        var p = document.getElementById(pickerId);
+        if (p) p.setAttribute('hidden', '');
+      }
     }
     function toggleMediaBtn(btn, kind) {
       var active = btn.getAttribute('data-off') !== '1';
       if (active) {
         btn.setAttribute('data-off', '1');
-        btn.className = 'p-1 bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm cursor-pointer opacity-75';
+        btn.className = 'px-sm py-xs bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm font-label text-label-sm cursor-pointer opacity-75';
       } else {
         btn.removeAttribute('data-off');
         btn.className = kind === 'spk'
-          ? 'p-1 bg-tertiary text-on-tertiary border border-outline rounded-sm cursor-pointer'
-          : 'p-1 bg-secondary text-on-secondary border border-outline rounded-sm cursor-pointer';
+          ? 'px-sm py-xs bg-tertiary text-on-tertiary border border-outline rounded-sm font-label text-label-sm cursor-pointer'
+          : 'px-sm py-xs bg-secondary text-on-secondary border border-outline rounded-sm font-label text-label-sm cursor-pointer';
       }
     }
     function sendGfChat(e, inputId, listId, countId) {
@@ -432,7 +545,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       if (!txt) return;
       var list = document.getElementById(listId);
       var row = document.createElement('div');
-      row.className = 'text-label-sm font-body text-on-surface bg-surface px-xs py-0.5 rounded-sm border border-outline-subtle';
+      row.className = 'text-label-sm font-body text-on-surface bg-surface px-xs py-1 rounded-sm border border-outline-subtle';
       var who = document.createElement('span');
       who.className = 'font-label';
       who.textContent = '你：';

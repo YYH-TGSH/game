@@ -832,11 +832,9 @@ function platAudio() {
       useEffect(() => { zoomLevelRef.current = zoomLevel; pz().setRaw(zoomLevel); }, [zoomLevel]);
       useEffect(() => { zoomModeIdxRef.current = zoomModeIdx; }, [zoomModeIdx]);
 
-      // 首次進入遊戲時顯示教學導覽（localStorage 記錄；F3 改開殼 PlatTutorial，關閉時由 openHashiTutorial 的 onClose 寫 seen）
+      // 教學改由使用者點擊「玩法教學」按鈕開啟，避免遮擋獨立首頁（Stitch _25/_26）
       useEffect(function() {
-        let seen = false;
-        seen = platSave().getStr('hashi_tutorial_seen', '') === '1';
-        if (!seen) openHashiTutorial();
+        // intentionally no auto-popup on initial mount
       }, []);
 
       useEffect(function() {
@@ -2254,11 +2252,46 @@ function platAudio() {
       const [ptcSlot, setPtcSlot] = useState(null);
       const [ptcTick, setPtcTick] = useState(0);
       useEffect(() => { if (screen !== 'game') return; const t = setInterval(() => setPtcTick(x => x + 1), 1000); return () => clearInterval(t); }, [screen]);
+      const [homeLevelId, setHomeLevelId] = useState(() => {
+        const saved = platSave().getStr('hashi_solo_level', '');
+        if (saved === 'custom') return 'custom';
+        const nid = Number(saved);
+        return LEVELS.some(l => l.id === nid) ? nid : 2;
+      });
+      const homeLevelRef = useRef(homeLevelId); homeLevelRef.current = homeLevelId;
+      const tempWidthRef = useRef(tempWidth); tempWidthRef.current = tempWidth;
+      const tempHeightRef = useRef(tempHeight); tempHeightRef.current = tempHeight;
       const platHomeCfgStable = useRef(null);
       if (!platHomeCfgStable.current) platHomeCfgStable.current = {
         accent: '#4ade80', titleChars: ['數', '橋'], enName: 'Hashi Puzzle', dailyLabel: '每日一題',
-        onAction: (name) => {
-          if (name === 'solo') startSinglePlayer();
+        subtitle: '島嶼連線 · 單雙橋樑構築連通網路',
+        soloSub: '選擇預設尺寸或自訂 5–100 格超大型地圖',
+        onAction: (name, payload) => {
+          if (name === 'solo') {
+            const hl = homeLevelRef.current;
+            if (hl === 'custom') {
+              const cw = Math.max(5, Math.min(100, parseInt(tempWidthRef.current, 10) || 5));
+              const ch = Math.max(5, Math.min(100, parseInt(tempHeightRef.current, 10) || 5));
+              platSave().setStr('hashi_solo_level', 'custom');
+              handleCustomGenerate(cw, ch);
+            } else {
+              const lv = LEVELS.some(l => l.id === hl) ? hl : 2;
+              platSave().setStr('hashi_solo_level', String(lv));
+              setScreen('game');
+              if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(false);
+              handleLevelChange(lv);
+            }
+          }
+          else if (name === 'solo-opt' && payload && payload.key === 'size') {
+            const val = payload.id === 'custom' ? 'custom' : Number(payload.id);
+            setHomeLevelId(val);
+            homeLevelRef.current = val;
+          }
+          else if (name === 'solo-cust' && payload) {
+            const v = payload.value === '' ? '' : (parseInt(payload.value, 10) || '');
+            if (payload.key === 'w') { setTempWidth(v); tempWidthRef.current = v; }
+            else if (payload.key === 'h') { setTempHeight(v); tempHeightRef.current = v; }
+          }
           else if (name === 'daily') startDailyMode(dailyMenuDate);
           else if (name === 'prev') setDailyMenuDate(d => clampDailyDate(HASHI_PUZZLE.shiftDateStr(d, -1)));
           else if (name === 'next') setDailyMenuDate(d => clampDailyDate(HASHI_PUZZLE.shiftDateStr(d, 1)));
@@ -2271,7 +2304,8 @@ function platAudio() {
         if (typeof window === 'undefined' || typeof window.PlatHome === 'undefined') return;
         const el = platHomeRef.current;
         if (screen === 'home') {
-          if (el) {
+          const activeView = document.body.getAttribute('data-view');
+          if (el && (!activeView || activeView === 'hashi')) {
             if (window.PlatHome._el() !== el || !window.PlatHome._elConnected()) window.PlatHome.attach(el, platHomeCfgStable.current);
             if (!platHomeMounted) setPlatHomeMounted(true);
           }
@@ -2281,10 +2315,40 @@ function platAudio() {
       });
       useEffect(() => {
         if (typeof window === 'undefined' || typeof window.PlatHome === 'undefined' || !window.PlatHome.isAttached()) return;
+        if (screen !== 'home' || !platHomeRef.current || window.PlatHome._el() !== platHomeRef.current) return;
+        const dTime = (dailyStatus && dailyStatus.done) ? formatTime(dailyStatus.done.time) : null;
+        const selLv = LEVELS.find(l => l.id === homeLevelId);
+        const cw = Math.max(5, Math.min(100, parseInt(tempWidth, 10) || 5));
+        const ch = Math.max(5, Math.min(100, parseInt(tempHeight, 10) || 5));
+        const ctaDims = homeLevelId === 'custom' ? (cw + '×' + ch) : (selLv ? (selLv.width + '×' + selLv.height) : '10×10');
         window.PlatHome.update({
           dailyDate: dailyMenuDate, dailyIsToday: dailyMenuDate === HASHI_PUZZLE.getDailyDateStr(), dailyDone: !!(dailyStatus && dailyStatus.done),
           canPrev: dailyMenuDate > MIN_DAILY_DATE, canNext: dailyMenuDate < HASHI_PUZZLE.getDailyDateStr(),
-          streak: dailyStatus ? (dailyStatus.streak || 0) : 0, bestText: (dailyStatus && dailyStatus.done) ? formatTime(dailyStatus.done.time) : null,
+          streak: dailyStatus ? (dailyStatus.streak || 0) : 0, bestText: dTime,
+          soloBest: dTime ? ('今日 ' + dTime) : '',
+          dailyMeta: dTime ? ('完賽時間 ' + dTime) : '10×10 標準島嶼盤面',
+          solo: {
+            cta: '開始挑戰（' + ctaDims + '）',
+            groups: [{
+              key: 'size', label: '盤面尺寸', cols: 3, value: homeLevelId,
+              options: [
+                { id: 1, label: '5×5' },
+                { id: 2, label: '10×10' },
+                { id: 3, label: '10×20' },
+                { id: 4, label: '15×15' },
+                { id: 5, label: '20×20' },
+                { id: 'custom', label: '自訂' }
+              ]
+            }],
+            custom: {
+              open: homeLevelId === 'custom',
+              fields: [
+                { key: 'w', label: '寬 (格)', min: 5, max: 100, value: tempWidth },
+                { key: 'h', label: '高 (格)', min: 5, max: 100, value: tempHeight }
+              ],
+              note: '輸入 5 ~ 100，可生成超大型地圖'
+            }
+          },
           inPlatform: !!PLAT_MODE
         });
       });
@@ -4117,32 +4181,7 @@ function platAudio() {
 
       if (screen === 'home') {
         return (
-          <div key="hashi-home" className="min-h-screen w-full flex flex-col items-center p-4 relative overflow-x-hidden animate-fadeIn">
-            <div className="w-full max-w-md mb-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] z-10" aria-label="快速開局尺寸">
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-                {LEVELS.filter(function(l) { return l.id !== 'custom'; }).map(function(l) {
-                  var label = l.width + '×' + l.height;
-                  var isSel = currentLevelId === l.id;
-                  return (
-                    <button key={l.id} type="button" onClick={function() { platSave().setStr('hashi_solo_level', String(l.id)); setScreen('game'); if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(false); handleLevelChange(l.id); }} className={"plat-btn-hard plat-btn-hard-2 py-1.5 px-1 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight " + (isSel ? "bg-[#4ade80] text-[#1E293B]" : "bg-white text-[#1E293B]")}>
-                      <span>{label}</span>
-                    </button>
-                  );
-                })}
-                <button type="button" onClick={function() { var cw = Math.max(5, Math.min(100, parseInt(tempWidth, 10) || 30)); var ch = Math.max(5, Math.min(100, parseInt(tempHeight, 10) || 30)); openHashiSetup('custom', { w: cw, h: ch }); }} className={"plat-btn-hard plat-btn-hard-2 py-1.5 px-1 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight " + (currentLevelId === 'custom' ? "bg-[#4ade80] text-[#1E293B]" : "bg-white text-[#1E293B]")} title="自訂寬高 5 ~ 100">
-                  <span>自訂</span>
-                </button>
-              </div>
-              <div className="mt-2 pt-2 border-t-2 border-dashed border-[#1E293B]/20 flex items-center justify-between gap-2 flex-wrap text-[11px] font-black text-slate-700">
-                <span>自訂 5–100（每日 10×10）</span>
-                <div className="flex items-center gap-1">
-                  <input type="number" min="5" max="100" value={tempWidth} onChange={function(e) { var v = e.target.value; setTempWidth(v === '' ? '' : (parseInt(v, 10) || '')); }} onBlur={function() { setTempWidth(Math.max(5, Math.min(100, parseInt(tempWidth, 10) || 5))); }} aria-label="自訂寬度" className="w-12 px-1 py-0.5 text-center bg-white border-2 border-[#1E293B] rounded font-black text-xs text-slate-800" />
-                  <span>×</span>
-                  <input type="number" min="5" max="100" value={tempHeight} onChange={function(e) { var v = e.target.value; setTempHeight(v === '' ? '' : (parseInt(v, 10) || '')); }} onBlur={function() { setTempHeight(Math.max(5, Math.min(100, parseInt(tempHeight, 10) || 5))); }} aria-label="自訂高度" className="w-12 px-1 py-0.5 text-center bg-white border-2 border-[#1E293B] rounded font-black text-xs text-slate-800" />
-                  <button type="button" onClick={function() { var cw = Math.max(5, Math.min(100, parseInt(tempWidth, 10) || 30)); var ch = Math.max(5, Math.min(100, parseInt(tempHeight, 10) || 30)); handleCustomGenerate(cw, ch); }} className="plat-btn-hard plat-btn-hard-2 px-2 py-0.5 bg-[#4ade80] border-2 border-[#1E293B] rounded font-black text-xs text-[#1E293B] shadow-[2px_2px_0px_#1E293B]">產生</button>
-                </div>
-              </div>
-            </div>
+          <div key="hashi-home" className="min-h-screen w-full flex flex-col items-center justify-center p-3 md:p-6 relative overflow-x-hidden animate-fadeIn">
             <div ref={platHomeRef} className="contents"></div>
             {!platHomeMounted && (
             <React.Fragment>

@@ -4874,14 +4874,41 @@ function SudokuGame() {
   });
 
   // ===== 框架層 F3：PlatHome / PlatSetup / PlatTutorial / PlatFrame / PlatTopCard 接線 =====
+  var sizeIdRef = useRef(sizeId);
+  sizeIdRef.current = sizeId;
+  var diffIdRef = useRef(diffId);
+  diffIdRef.current = diffId;
   var platHomeCfgStable = useRef(null);
   if (!platHomeCfgStable.current) platHomeCfgStable.current = {
     accent: '#ffcc00',
     titleChars: ['數', '獨'],
     enName: 'Sudoku Master',
     dailyLabel: '每日一題',
-    onAction: function onAction(name) {
-      if (name === 'solo') openSudokuSetupSolo();else if (name === 'daily') startDailyGame(dailyPickDate);else if (name === 'prev') setDailyPickDate(shiftDateStr(dailyPickDate, -1));else if (name === 'next') setDailyPickDate(shiftDateStr(dailyPickDate, 1));else if (name === 'cal') openDailyCal(); // PlatHome 日期鈕的 action 名是 'cal'（F1/F2 既定契約、地雷/美術燈同款）；F3 初版誤寫 'date' → 主畫面點日期鈕沒反應、月曆打不開（test-daily-cal 抓到）
+    subtitle: '邏輯填數 · 支援 4×4 / 9×9 / 16×16 盤面',
+    soloSub: '自訂盤面大小與難度自由練習',
+    onAction: function onAction(name, payload) {
+      if (name === 'solo') {
+        startSinglePlayer();
+        generateAndSync(sizeIdRef.current, diffIdRef.current);
+        setMatchPhase('playing');
+      } else if (name === 'solo-opt' && payload) {
+        if (payload.key === 'size') {
+          var nid = Number(payload.id);
+          if (SIZES.some(function (s) {
+            return s.id === nid;
+          })) {
+            setSizeId(nid);
+            sizeIdRef.current = nid;
+          }
+        } else if (payload.key === 'diff') {
+          if (DIFFICULTIES.some(function (d) {
+            return d.id === payload.id;
+          })) {
+            setDiffId(payload.id);
+            diffIdRef.current = payload.id;
+          }
+        }
+      } else if (name === 'daily') startDailyGame(dailyPickDate);else if (name === 'prev') setDailyPickDate(shiftDateStr(dailyPickDate, -1));else if (name === 'next') setDailyPickDate(shiftDateStr(dailyPickDate, 1));else if (name === 'cal') openDailyCal(); // PlatHome 日期鈕的 action 名是 'cal'（F1/F2 既定契約、地雷/美術燈同款）；F3 初版誤寫 'date' → 主畫面點日期鈕沒反應、月曆打不開（test-daily-cal 抓到）
       else if (name === 'tutorial') openSudokuTutorial();else if (name === 'lobby') {
         if (window.PLAT_show) window.PLAT_show('home');
       }
@@ -4891,7 +4918,8 @@ function SudokuGame() {
     if (typeof window === 'undefined' || typeof window.PlatHome === 'undefined') return;
     var el = platHomeRef.current;
     if (screen === 'home') {
-      if (el) {
+      var activeView = document.body.getAttribute('data-view');
+      if (el && (!activeView || activeView === 'sudoku')) {
         if (window.PlatHome._el() !== el || !window.PlatHome._elConnected()) window.PlatHome.attach(el, platHomeCfgStable.current);
         if (!platHomeMounted) setPlatHomeMounted(true);
       }
@@ -4901,14 +4929,53 @@ function SudokuGame() {
   });
   useEffect(function () {
     if (typeof window === 'undefined' || typeof window.PlatHome === 'undefined' || !window.PlatHome.isAttached()) return;
+    if (screen !== 'home' || !platHomeRef.current || window.PlatHome._el() !== platHomeRef.current) return;
+    var dRec = dailyRecords[dailyPickDate];
+    var dTime = dRec ? formatTime(dRec) : null;
     window.PlatHome.update({
       dailyDate: dailyPickDate,
       dailyIsToday: dailyPickDate === dailyTodayStr(),
-      dailyDone: !!dailyRecords[dailyPickDate],
+      dailyDone: !!dRec,
       canPrev: dailyPickDate > '2026-01-01',
       canNext: dailyPickDate < dailyTodayStr(),
       streak: dailyStreak.count || 0,
-      bestText: dailyRecords[dailyPickDate] ? formatTime(dailyRecords[dailyPickDate]) : null,
+      bestText: dTime,
+      soloBest: dTime ? '今日 ' + dTime : '',
+      dailyMeta: dTime ? '完賽時間 ' + dTime : '9×9 每日標準盤面',
+      solo: {
+        cta: '開始單機挑戰',
+        groups: [{
+          key: 'size',
+          label: '盤面尺寸',
+          cols: 3,
+          value: sizeId,
+          options: [{
+            id: 4,
+            label: '4×4 入門'
+          }, {
+            id: 9,
+            label: '9×9 標準'
+          }, {
+            id: 16,
+            label: '16×16 大師'
+          }]
+        }, {
+          key: 'diff',
+          label: '題目難度',
+          cols: 3,
+          value: diffId,
+          options: [{
+            id: 'easy',
+            label: '簡單'
+          }, {
+            id: 'medium',
+            label: '普通'
+          }, {
+            id: 'hard',
+            label: '困難'
+          }]
+        }]
+      },
       inPlatform: !!window.__PLAT_PLATFORM
     });
   });
@@ -6729,36 +6796,8 @@ function SudokuGame() {
   if (screen === 'home') {
     return /*#__PURE__*/React.createElement("div", {
       key: "sudoku-home",
-      className: "min-h-screen w-full flex flex-col items-center p-4 relative overflow-x-hidden animate-fadeIn"
+      className: "min-h-screen w-full flex flex-col items-center justify-center p-3 md:p-6 relative overflow-x-hidden animate-fadeIn"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "w-full max-w-md mb-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] z-10",
-      "aria-label": "\u5FEB\u901F\u958B\u5C40\u8A2D\u5B9A"
-    }, /*#__PURE__*/React.createElement("div", {
-      className: "grid grid-cols-3 gap-2 mb-2"
-    }, SIZES.map(function (s) {
-      return /*#__PURE__*/React.createElement("button", {
-        key: s.id,
-        type: "button",
-        onClick: function onClick() {
-          setSizeId(s.id);
-          startSinglePlayer();
-          generateAndSync(s.id, diffId);
-          setMatchPhase('playing');
-        },
-        className: "plat-btn-hard plat-btn-hard-2 py-2 px-1.5 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] truncate " + (sizeId === s.id ? "bg-[#ffcc00] text-[#1E293B]" : "bg-white text-[#1E293B]")
-      }, s.size, "\xD7", s.size);
-    })), /*#__PURE__*/React.createElement("div", {
-      className: "grid grid-cols-3 gap-2"
-    }, DIFFICULTIES.map(function (d) {
-      return /*#__PURE__*/React.createElement("button", {
-        key: d.id,
-        type: "button",
-        onClick: function onClick() {
-          return setDiffId(d.id);
-        },
-        className: "plat-btn-hard plat-btn-hard-2 py-1.5 px-1.5 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] truncate " + (diffId === d.id ? "bg-[#fde047] text-[#1E293B]" : "bg-white text-[#1E293B]")
-      }, d.name);
-    }))), /*#__PURE__*/React.createElement("div", {
       ref: platHomeRef,
       className: "contents"
     }), !platHomeMounted && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {

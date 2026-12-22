@@ -194,7 +194,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <button type="button" onclick="addStation(&#39;美術燈&#39;)" class="hard-interactive hard-shadow-sm py-xs px-xs bg-tertiary text-on-tertiary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">+ 加入美術燈</button>
             </div>
 
-            <!-- Per-Station List (each station shows its own size/difficulty/mines!) -->
+            <!-- Per-Station List (each station shows its own size/specs) -->
             <div id="ts-station-list" class="flex flex-col gap-xs">
               <!-- Station 1 -->
               <div onclick="selectStation(0)" class="flex items-center justify-between gap-sm px-md py-xs bg-surface border-2 border-outline rounded-md cursor-pointer">
@@ -214,7 +214,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="font-label text-label-lg text-on-surface">數橋</span>
                 </div>
                 <div class="flex items-center gap-xs font-mono text-label-sm">
-                  <span class="px-sm py-xs bg-surface-elevated border border-outline rounded-sm">7×7 · 簡單</span>
+                  <span class="px-sm py-xs bg-surface-elevated border border-outline rounded-sm">10×10</span>
                 </div>
               </div>
 
@@ -225,7 +225,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="font-label text-label-lg text-on-surface">數橋</span>
                 </div>
                 <div class="flex items-center gap-xs font-mono text-label-sm">
-                  <span class="px-sm py-xs bg-surface-elevated border border-outline rounded-sm">9×9 · 困難</span>
+                  <span class="px-sm py-xs bg-surface-elevated border border-outline rounded-sm">15×15</span>
                 </div>
               </div>
 
@@ -236,7 +236,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   <span class="font-label text-label-lg text-on-surface">踩地雷（編輯中）</span>
                 </div>
                 <div class="flex items-center gap-xs font-mono text-label-sm">
-                  <span class="px-sm py-xs bg-surface-elevated border border-outline rounded-sm">16×16 · 40 顆地雷 · 困難</span>
+                  <span class="px-sm py-xs bg-surface-elevated border border-outline rounded-sm">16×16 · 40 顆地雷</span>
                 </div>
               </div>
 
@@ -264,12 +264,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
 
             <!-- Board Size (for Minesweeper) -->
-            <div class="flex items-center justify-between p-sm bg-surface border-2 border-outline rounded-md">
+            <div class="flex items-center justify-between gap-xs p-sm bg-surface border-2 border-outline rounded-md flex-wrap">
               <span class="font-label text-label-sm text-on-surface">棋盤大小</span>
-              <div class="inline-flex gap-xs">
-                <button type="button" onclick="setMinesSpec(&#39;9×9&#39;, 10)" class="px-xs py-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-mono text-label-sm cursor-pointer">9×9</button>
-                <button type="button" onclick="setMinesSpec(&#39;16×16&#39;, 40)" class="px-xs py-xs bg-ink text-on-ink border border-outline rounded-sm font-mono text-label-sm cursor-pointer">16×16</button>
-                <button type="button" onclick="setMinesSpec(&#39;30×16&#39;, 99)" class="px-xs py-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-mono text-label-sm cursor-pointer">30×16</button>
+              <div class="inline-flex gap-xs flex-wrap">
+                <button type="button" onclick="setMinesSpec(&#39;9×9&#39;, 10)" class="px-xs py-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-mono text-label-sm cursor-pointer">9×9 (10雷)</button>
+                <button type="button" onclick="setMinesSpec(&#39;16×16&#39;, 40)" class="px-xs py-xs bg-ink text-on-ink border border-outline rounded-sm font-mono text-label-sm cursor-pointer">16×16 (40雷)</button>
+                <button type="button" onclick="setMinesSpec(&#39;自訂盤面&#39;, 24)" class="px-xs py-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-label text-label-sm cursor-pointer">自訂盤面</button>
               </div>
             </div>
 
@@ -283,39 +283,49 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </div>
             </div>
 
-            <!-- Difficulty -->
-            <div class="flex items-center justify-between p-sm bg-surface border-2 border-outline rounded-md">
-              <span class="font-label text-label-sm text-on-surface">本局難度</span>
-              <div class="inline-flex gap-xs">
-                <button type="button" class="px-sm py-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-label text-label-sm cursor-pointer">簡單</button>
-                <button type="button" class="px-sm py-xs bg-surface-elevated text-on-surface border border-outline rounded-sm font-label text-label-sm cursor-pointer">中等</button>
-                <button type="button" class="px-sm py-xs bg-mines text-on-mines border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">困難</button>
-              </div>
-            </div>
-
-            <p class="font-label text-label-sm text-on-surface-muted">提示：若為數獨可調 4×4／9×9／16×16；數橋可調島嶼大小與連線密度；美術燈可調盤面與牆壁提示。</p>
+            <p class="font-label text-label-sm text-on-surface-muted">各遊戲支援規格：數獨 4×4／9×9／16×16；數橋 5×5／10×10／10×20／15×15／20×20；踩地雷 9×9 (10雷)／16×16 (40雷)／自訂盤面；美術燈 7×7／10×10／12×12。</p>
           </div>
 
-          <!-- Global Match Rules -->
+          <!-- Global Match Rules & 4-Game Defaults -->
           <div class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-sm">
-            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">對戰與積分規則</h2>
+            <div class="flex items-center justify-between gap-xs">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">對戰與積分規則</h2>
+              <span class="px-xs py-0.5 bg-surface text-on-surface-muted border border-outline rounded-sm font-label text-[11px]">固定多人競速積分制</span>
+            </div>
 
-            <div class="flex items-center justify-between p-sm bg-surface border-2 border-outline rounded-md">
-              <span class="font-label text-label-sm text-on-surface">遊玩模式</span>
-              <div class="inline-flex gap-xs">
-                <button type="button" class="px-sm py-xs bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-label-sm">多人對戰</button>
-                <button type="button" class="px-sm py-xs bg-surface-elevated text-on-surface-muted border border-outline rounded-sm font-label text-label-sm">多人合作</button>
+            <!-- Round Time Limit -->
+            <div class="flex flex-col gap-xs p-sm bg-surface border-2 border-outline rounded-md">
+              <span class="font-label text-label-sm text-on-surface">每局時間限制</span>
+              <div class="flex items-center gap-xs flex-wrap">
+                <button type="button" class="px-xs py-1 bg-surface-elevated text-on-surface border border-outline rounded-sm font-label text-[11px] cursor-pointer">3 分鐘</button>
+                <button type="button" class="px-xs py-1 bg-primary text-on-primary border-2 border-outline rounded-sm font-label text-[11px] cursor-pointer">5 分鐘（預設）</button>
+                <button type="button" class="px-xs py-1 bg-surface-elevated text-on-surface border border-outline rounded-sm font-label text-[11px] cursor-pointer">8 分鐘</button>
+                <button type="button" class="px-xs py-1 bg-surface-elevated text-on-surface border border-outline rounded-sm font-label text-[11px] cursor-pointer">10 分鐘</button>
+                <button type="button" class="px-xs py-1 bg-surface-elevated text-on-surface border border-outline rounded-sm font-label text-[11px] cursor-pointer">無限</button>
               </div>
             </div>
 
-            <div class="flex items-center justify-between p-sm bg-surface border-2 border-outline rounded-md">
-              <span class="font-label text-label-sm text-on-surface">大亂鬥道具</span>
-              <span class="px-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-sm font-label text-label-sm">開啟</span>
+            <!-- 4-Game Global Default Specs -->
+            <div class="flex flex-col gap-xs p-sm bg-surface border-2 border-outline rounded-md">
+              <span class="font-label text-label-sm text-on-surface">四款遊戲全域預設設定</span>
+              <span class="font-label text-[11px] text-on-surface-muted">隨機排程或未個別指定時套用：</span>
+              <div class="grid grid-cols-2 gap-xs font-mono text-[11px]">
+                <div class="px-xs py-1 bg-surface-elevated border border-outline rounded-sm flex justify-between"><span>數獨</span><span>9×9 · 中等</span></div>
+                <div class="px-xs py-1 bg-surface-elevated border border-outline rounded-sm flex justify-between"><span>數橋</span><span>10×10</span></div>
+                <div class="px-xs py-1 bg-surface-elevated border border-outline rounded-sm flex justify-between"><span>踩地雷</span><span>9×9 (10雷)</span></div>
+                <div class="px-xs py-1 bg-surface-elevated border border-outline rounded-sm flex justify-between"><span>美術燈</span><span>10×10</span></div>
+              </div>
             </div>
 
-            <div class="flex items-center justify-between p-sm bg-surface border-2 border-outline rounded-md">
-              <span class="font-label text-label-sm text-on-surface">提示功能</span>
-              <span class="px-sm py-xs bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm font-label text-label-sm">關閉（反灰）</span>
+            <div class="grid grid-cols-2 gap-xs">
+              <div class="flex items-center justify-between p-sm bg-surface border-2 border-outline rounded-md">
+                <span class="font-label text-label-sm text-on-surface">大亂鬥道具</span>
+                <span class="px-xs py-0.5 bg-secondary text-on-secondary border border-outline rounded-sm font-label text-[11px]">開啟</span>
+              </div>
+              <div class="flex items-center justify-between p-sm bg-surface border-2 border-outline rounded-md">
+                <span class="font-label text-label-sm text-on-surface">提示功能</span>
+                <span class="px-xs py-0.5 bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm font-label text-[11px]">關閉</span>
+              </div>
             </div>
           </div>
         </aside>
@@ -323,7 +333,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       <!-- Footer -->
       <footer class="px-lg py-md bg-surface-elevated border-t-4 border-outline flex items-center justify-between gap-md flex-wrap">
-        <span class="font-label text-label-sm text-on-surface-muted">已排定 5 站：數獨(9×9) → 數橋(7×7) → 數橋(9×9) → 踩地雷(16×16·40顆) → 數獨(4×4)</span>
+        <span class="font-label text-label-sm text-on-surface-muted">已排定 5 站：數獨(9×9) → 數橋(10×10) → 數橋(15×15) → 踩地雷(16×16·40顆) → 數獨(4×4)</span>
         <div class="flex items-center gap-sm">
           <button type="button" class="hard-interactive hard-shadow-sm px-md py-sm bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">取消</button>
           <button type="button" class="hard-interactive hard-shadow-md px-xl py-sm bg-primary text-on-primary border-4 border-outline rounded-md font-label text-label-lg cursor-pointer">儲存並套用設定 →</button>

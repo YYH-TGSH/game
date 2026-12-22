@@ -1,0 +1,373 @@
+<!DOCTYPE html><html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>三磚益智 — 美術燈獨立首頁（桌面版）</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFCC00',
+        'on-primary': '#1E293B',
+        'secondary': '#4ADE80',
+        'on-secondary': '#1E293B',
+        'tertiary': '#60A5FA',
+        'on-tertiary': '#1E293B',
+        'mines': '#FB923C',
+        'on-mines': '#1E293B',
+        'surface': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'surface-card': '#FFFAF0',
+        'on-surface-card': '#1E293B',
+        'surface-elevated': '#FFFFFF',
+        'on-surface-elevated': '#1E293B',
+        'surface-muted': '#E2E8F0',
+        'on-surface-muted': '#475569',
+        'ink': '#1E293B',
+        'on-ink': '#FFFFFF',
+        'outline': '#1E293B',
+        'outline-subtle': '#CBD5E1',
+        'success': '#16A34A',
+        'on-success': '#272727',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Boogaloo"', 'sans-serif'],
+        'headline': ['"Boogaloo"', 'sans-serif'],
+        'title': ['"Truculenta"', 'sans-serif'],
+        'body': ['"Truculenta"', 'sans-serif'],
+        'label': ['"Truculenta"', 'sans-serif'],
+        'mono': ['"Courier Prime"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '1px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '0.5px', fontWeight: '700' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '800' }],
+        'title-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '800' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.25px', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Boogaloo:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Truculenta:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    .dot-canvas {
+      background-color: #F1F5F9;
+      background-image: radial-gradient(#CBD5E1 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+    }
+    .hard-shadow-lg { box-shadow: 8px 8px 0 #1E293B; }
+    .hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+    .hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }
+    .hard-interactive {
+      transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    .hard-interactive:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 #1E293B;
+    }
+    .hard-interactive:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 #1E293B;
+    }
+  </style>
+</head>
+<body class="dot-canvas min-h-[1024px] text-on-surface font-body flex flex-col justify-between p-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <main class="flex-1 flex items-center justify-center w-full">
+    <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="美術燈遊戲獨立首頁" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl p-xl w-full max-w-4xl flex flex-col gap-lg">
+      <!-- Header -->
+      <header class="flex items-center justify-between gap-md pb-md border-b-2 border-outline-subtle">
+        <div class="flex items-center gap-md">
+          <h1 class="flex items-center gap-sm flex-nowrap">
+            <span data-design-text-token="display-lg" class="hard-shadow-md inline-flex items-center justify-center px-md py-xs bg-tertiary text-on-tertiary border-4 border-outline rounded-md font-display text-display-lg transform -rotate-2">美</span>
+            <span data-design-text-token="display-lg" class="hard-shadow-md inline-flex items-center justify-center px-md py-xs bg-tertiary text-on-tertiary border-4 border-outline rounded-md font-display text-display-lg transform rotate-2">術</span>
+            <span data-design-text-token="display-lg" class="hard-shadow-md inline-flex items-center justify-center px-md py-xs bg-tertiary text-on-tertiary border-4 border-outline rounded-md font-display text-display-lg transform -rotate-1">燈</span>
+          </h1>
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="headline-md" class="font-display text-headline-md text-on-surface-card tracking-wide">AKARI LIGHT UP</span>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">燈泡照明 · 點亮全場且光線互不照射</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-sm">
+          <div title="僅在多人連線中返回單機首頁時顯示" aria-label="聊天與視訊（僅在多人連線中返回單機首頁時顯示）" class="hard-shadow-sm inline-flex items-center gap-xs px-sm py-sm bg-ink text-on-ink border-2 border-outline rounded-full">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span class="w-px h-4 bg-surface/30" aria-hidden="true"></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="23 7 16 12 23 17 23 7"></polygon>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+            </svg>
+          </div>
+          <button type="button" onclick="openGuideModal()" class="hard-interactive hard-shadow-sm inline-flex items-center gap-xs px-md py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5"></path>
+              <circle cx="12" cy="16.5" r="0.5" fill="#1E293B"></circle>
+            </svg>
+            <span data-design-text-token="label-lg">玩法教學</span>
+          </button>
+          <a href="../arcade-hub-desktop/ArcadeHubDesktop.html" class="hard-interactive hard-shadow-sm inline-flex items-center gap-xs px-md py-sm bg-ink text-on-ink border-2 border-outline rounded-md font-label text-label-lg no-underline">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            <span data-design-text-token="label-lg">回大廳</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Main 2-Column Content -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
+        <!-- Left: Solo Challenge -->
+        <article class="hard-shadow-md bg-tertiary text-on-tertiary border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full">
+          <div class="flex flex-col gap-md">
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <span class="w-10 h-10 rounded-md bg-surface-elevated border-2 border-outline flex items-center justify-center shrink-0">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                  </svg>
+                </span>
+                <div>
+                  <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-tertiary">單機挑戰</h2>
+                  <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-tertiary">選擇畫廊盤面尺寸</p>
+                </div>
+              </div>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm tabular-nums">尚無紀錄</span>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-tertiary">盤面尺寸</span>
+              <div class="grid grid-cols-3 gap-sm" id="akari-size-group">
+                <button type="button" onclick="selectAkariSize(this)" class="hard-shadow-sm py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-mono text-mono-md cursor-pointer">7×7 小</button>
+                <button type="button" onclick="selectAkariSize(this)" class="hard-shadow-sm py-sm bg-ink text-on-ink border-2 border-outline rounded-md font-mono text-mono-md cursor-pointer">10×10 中</button>
+                <button type="button" onclick="selectAkariSize(this)" class="hard-shadow-sm py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-mono text-mono-md cursor-pointer">12×12 大</button>
+              </div>
+            </div>
+          </div>
+
+          <a href="../akari-desktop/AkariDesktop.html" class="hard-interactive hard-shadow-md w-full py-md bg-surface-elevated text-on-surface-elevated border-4 border-outline rounded-md font-label text-title-md flex items-center justify-center gap-sm no-underline">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span data-design-text-token="title-md">開始單機挑戰</span>
+          </a>
+        </article>
+
+        <!-- Right: Daily Puzzle -->
+        <article class="hard-shadow-md bg-surface-elevated text-on-surface-elevated border-4 border-outline rounded-lg p-lg flex flex-col justify-between gap-md h-full">
+          <div class="flex flex-col gap-md">
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-sm">
+                <span class="w-10 h-10 rounded-md bg-tertiary border-2 border-outline flex items-center justify-center shrink-0">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                    <path d="M16 2v4M8 2v4M3 10h18"></path>
+                  </svg>
+                </span>
+                <div>
+                  <h2 data-design-text-token="headline-md" class="font-title text-headline-md text-on-surface-elevated">每日一題</h2>
+                  <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">全球同步種子・每日更新專屬題庫</p>
+                </div>
+              </div>
+              <span data-design-text-token="label-sm" class="hard-shadow-sm inline-flex items-center gap-xs px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-full font-label text-label-sm tabular-nums">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 2c1.5 3 4 4.5 4 8a4 4 0 1 1-8 0c0-1.5.5-3 1.5-4.5C9.5 7 11 7.5 11 7.5S10.5 4.5 12 2Z"></path>
+                </svg>
+                <span>連續 2 天</span>
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between gap-sm bg-surface border-2 border-outline rounded-md p-sm">
+              <button type="button" onclick="shiftDailyDate(-1)" aria-label="前一天題目" class="hard-interactive hard-shadow-sm w-10 h-10 bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm flex items-center justify-center cursor-pointer">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+              </button>
+              <label onclick="var i=this.querySelector(&#39;input&#39;); if(i.showPicker) i.showPicker();" class="relative flex items-center gap-xs px-sm py-xs rounded-sm hover:bg-surface-elevated cursor-pointer">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                  <path d="M16 2v4M8 2v4M3 10h18"></path>
+                </svg>
+                <span id="daily-date-label" data-design-text-token="title-md" class="font-mono text-title-md text-on-surface tabular-nums">2026-12-18</span>
+                <input id="daily-date-input" type="date" value="2026-12-18" max="2026-12-18" onchange="pickDailyDate(this.value)" aria-label="選擇每日一題日期" class="sr-only">
+              </label>
+              <button type="button" onclick="shiftDailyDate(1)" aria-label="後一天題目" class="hard-interactive hard-shadow-sm w-10 h-10 bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm flex items-center justify-center cursor-pointer">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-sm px-md py-sm bg-surface border-2 border-outline-subtle rounded-md">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm">今日待挑戰</span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface-muted tabular-nums">10×10 標準畫廊盤面</span>
+            </div>
+          </div>
+
+          <a href="../akari-desktop/AkariDesktop.html" class="hard-interactive hard-shadow-md w-full py-md bg-tertiary text-on-tertiary border-4 border-outline rounded-md font-label text-title-md flex items-center justify-center gap-sm no-underline">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+              <path d="M16 2v4M8 2v4M3 10h18"></path>
+            </svg>
+            <span data-design-text-token="title-md">挑戰每日一題</span>
+          </a>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pt-md text-center">
+    <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">
+      Copyright © 2026 葉大帥. All rights reserved. (三磚益智 v1.85.0)
+    </p>
+  </footer>
+
+  <!-- Step-by-Step Interactive How to Play Modal -->
+  <div id="akari-guide-modal" hidden class="fixed inset-0 z-50 bg-ink/70 flex items-center justify-center p-md">
+    <div role="dialog" aria-modal="true" aria-label="美術燈玩法教學" class="hard-shadow-lg bg-surface-card border-4 border-outline rounded-xl p-lg w-full max-w-md flex flex-col gap-md">
+      <div class="flex items-center justify-between border-b-2 border-outline-subtle pb-sm">
+        <h3 class="font-title text-headline-md text-on-surface-card">美術燈玩法教學</h3>
+        <button type="button" onclick="closeGuideModal()" aria-label="關閉" class="hard-shadow-sm w-8 h-8 bg-surface-elevated border-2 border-outline rounded-sm font-label text-label-lg flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="bg-surface-elevated border-2 border-outline rounded-lg p-md h-60 flex flex-col justify-between gap-sm">
+        <div id="guide-demo" class="flex-1 flex items-center justify-center"></div>
+        <p id="guide-desc" class="font-body text-body-md text-on-surface-elevated text-center"></p>
+      </div>
+      <div id="guide-dots" class="flex items-center justify-center gap-xs"></div>
+      <div class="grid grid-cols-3 gap-sm">
+        <button id="guide-prev" type="button" onclick="prevGuideStep()" class="hard-interactive hard-shadow-sm py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">上一步</button>
+        <button type="button" onclick="closeGuideModal()" class="hard-interactive hard-shadow-sm py-sm bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">跳過</button>
+        <button id="guide-next" type="button" onclick="nextGuideStep()" class="hard-interactive hard-shadow-sm py-sm bg-tertiary text-on-tertiary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">下一步</button>
+        <a id="guide-start-link" href="../akari-desktop/AkariDesktop.html" hidden class="hard-interactive hard-shadow-sm py-sm bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-lg flex items-center justify-center no-underline">開始遊戲 ▶</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function selectAkariSize(btn) {
+      Array.from(document.getElementById('akari-size-group').children).forEach(function(b) {
+        b.className = 'hard-shadow-sm py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-mono text-mono-md cursor-pointer';
+      });
+      btn.className = 'hard-shadow-sm py-sm bg-ink text-on-ink border-2 border-outline rounded-md font-mono text-mono-md cursor-pointer';
+    }
+    var curDate = new Date('2026-12-18T00:00:00');
+    function shiftDailyDate(delta) {
+      curDate.setDate(curDate.getDate() + delta);
+      var y = curDate.getFullYear();
+      var m = String(curDate.getMonth() + 1).padStart(2, '0');
+      var d = String(curDate.getDate()).padStart(2, '0');
+      var str = y + '-' + m + '-' + d;
+      document.getElementById('daily-date-label').textContent = str;
+      document.getElementById('daily-date-input').value = str;
+    }
+    function pickDailyDate(val) {
+      if (!val) return;
+      curDate = new Date(val + 'T00:00:00');
+      document.getElementById('daily-date-label').textContent = val;
+    }
+
+    var guideStep = 0;
+    var guideSteps = [
+      {
+        desc: '1. 黑格中的數字代表上下左右相鄰 4 格須放置的燈泡數。',
+        svg: '<svg width="110" height="110" viewBox="0 0 110 110"><rect x="10" y="10" width="90" height="90" rx="6" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"/><line x1="40" y1="10" x2="40" y2="100" stroke="#1E293B" stroke-width="1.5"/><line x1="70" y1="10" x2="70" y2="100" stroke="#1E293B" stroke-width="1.5"/><line x1="10" y1="40" x2="100" y2="40" stroke="#1E293B" stroke-width="1.5"/><line x1="10" y1="70" x2="100" y2="70" stroke="#1E293B" stroke-width="1.5"/><rect x="40" y="40" width="30" height="30" fill="#1E293B"/><text x="50" y="61" font-family="Courier Prime" font-size="18" font-weight="700" fill="#FFFFFF">2</text><circle cx="55" cy="25" r="8" fill="#FDE047" stroke="#1E293B" stroke-width="2"/><circle cx="85" cy="55" r="8" fill="#FDE047" stroke="#1E293B" stroke-width="2"/></svg>'
+      },
+      {
+        desc: '2. 燈泡會照亮同行與同列，直到遇到黑格為止。',
+        svg: '<svg width="140" height="96" viewBox="0 0 140 96"><rect x="10" y="32" width="120" height="32" rx="4" fill="#FEF08A" stroke="#1E293B" stroke-width="2.5"/><rect x="100" y="32" width="30" height="32" fill="#1E293B"/><circle cx="40" cy="48" r="9" fill="#FACC15" stroke="#1E293B" stroke-width="2.5"/></svg>'
+      },
+      {
+        desc: '3. 任何兩顆燈泡的光線不可互相照到彼此。',
+        svg: '<svg width="140" height="96" viewBox="0 0 140 96"><rect x="10" y="32" width="120" height="32" rx="4" fill="#FCA5A5" stroke="#1E293B" stroke-width="2.5"/><circle cx="35" cy="48" r="9" fill="#FACC15" stroke="#1E293B" stroke-width="2.5"/><circle cx="105" cy="48" r="9" fill="#FACC15" stroke="#1E293B" stroke-width="2.5"/><text x="64" y="54" font-family="sans-serif" font-size="16" font-weight="700" fill="#1E293B">✕</text></svg>'
+      },
+      {
+        desc: '4. 讓盤面上所有白格都被照亮即過關！',
+        svg: '<svg width="120" height="100" viewBox="0 0 120 100"><circle cx="60" cy="48" r="34" fill="#86EFAC" stroke="#1E293B" stroke-width="3.5"/><path d="M44 48l11 11 22-22" fill="none" stroke="#1E293B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      }
+    ];
+    function openGuideModal() {
+      guideStep = 0;
+      document.getElementById('akari-guide-modal').hidden = false;
+      renderGuideStep();
+    }
+    function closeGuideModal() {
+      document.getElementById('akari-guide-modal').hidden = true;
+    }
+    function prevGuideStep() {
+      if (guideStep > 0) { guideStep--; renderGuideStep(); }
+    }
+    function nextGuideStep() {
+      if (guideStep < guideSteps.length - 1) {
+        guideStep++;
+        renderGuideStep();
+      }
+    }
+    function renderGuideStep() {
+      var item = guideSteps[guideStep];
+      document.getElementById('guide-demo').innerHTML = item.svg;
+      document.getElementById('guide-desc').textContent = item.desc;
+      var dots = document.getElementById('guide-dots');
+      dots.innerHTML = '';
+      guideSteps.forEach(function(_, idx) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.setAttribute('aria-label', '第 ' + (idx + 1) + ' 步');
+        b.onclick = function() { guideStep = idx; renderGuideStep(); };
+        b.className = 'w-3 h-3 rounded-full border-2 border-outline cursor-pointer ' + (idx === guideStep ? 'bg-tertiary' : 'bg-surface');
+        dots.appendChild(b);
+      });
+      var prev = document.getElementById('guide-prev');
+      prev.disabled = guideStep === 0;
+      prev.style.opacity = guideStep === 0 ? '0.45' : '1';
+      var isLast = guideStep === guideSteps.length - 1;
+      document.getElementById('guide-next').hidden = isLast;
+      document.getElementById('guide-start-link').hidden = !isLast;
+    }
+  </script>
+
+
+</body></html>

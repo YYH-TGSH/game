@@ -108,64 +108,99 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <main class="flex-1 flex items-center justify-center w-full">
     <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="每局結算畫面" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl w-full max-w-md flex flex-col overflow-hidden">
-      <header class="bg-primary text-on-primary border-b-4 border-outline p-md flex items-center justify-between">
-        <div>
-          <span class="px-sm py-xs bg-ink text-on-ink border border-outline rounded-sm font-mono text-label-sm tabular-nums">第 3 / 5 局</span>
-          <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-primary pt-xs">本局結算 · 數獨</h1>
+      <header class="bg-primary text-on-primary border-b-4 border-outline p-md flex flex-col gap-xs">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-xs">
+            <span class="px-sm py-xs bg-ink text-on-ink border border-outline rounded-sm font-mono text-label-sm tabular-nums">第 3 / 5 局</span>
+            <div class="inline-flex items-center p-0.5 bg-surface border border-outline rounded-sm gap-0.5">
+              <button type="button" id="m-rr-host" onclick="setMobileRrRole(&#39;host&#39;)" class="px-xs py-0.5 bg-ink text-on-ink rounded-sm font-label text-[10px]">房主</button>
+              <button type="button" id="m-rr-guest" onclick="setMobileRrRole(&#39;guest&#39;)" class="px-xs py-0.5 bg-surface text-on-surface-muted rounded-sm font-label text-[10px]">來賓</button>
+            </div>
+          </div>
+          <span class="px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-mono text-label-sm tabular-nums">下一局倒數 10s</span>
         </div>
-        <span class="px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-mono text-label-sm tabular-nums">10s</span>
+        <div class="flex items-center justify-between gap-xs flex-wrap">
+          <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-primary">本局結算 · 數獨</h1>
+          <div id="m-rr-host-actions" class="inline-flex items-center gap-1">
+            <button type="button" class="px-xs py-0.5 bg-secondary text-on-secondary border border-outline rounded-sm font-label text-[11px]">▶ 立即進入第 4 局</button>
+            <button type="button" class="px-xs py-0.5 bg-surface-elevated text-error border border-outline rounded-sm font-label text-[11px]">✖ 中止賽程</button>
+          </div>
+          <span id="m-rr-guest-wait" hidden class="px-xs py-0.5 bg-surface-elevated text-on-surface-muted border border-outline rounded-sm font-label text-[11px]">⏳ 等待房主或倒數進入下一局…</span>
+        </div>
       </header>
 
       <div class="p-md flex flex-col gap-sm">
-        <!-- #1 -->
+        <!-- #1 (Finished) -->
         <div class="hard-shadow-sm flex items-center justify-between px-sm py-sm bg-primary text-on-primary border-2 border-outline rounded-md">
           <div class="flex items-center gap-xs">
             <span class="px-xs py-xs bg-ink text-on-ink rounded-sm font-mono text-label-sm">#1</span>
             <span class="font-label text-label-lg">阿哲（你）</span>
           </div>
           <div class="flex items-center gap-xs font-mono text-label-sm tabular-nums">
-            <span>02:18</span>
+            <span>完賽 02:18</span>
             <span class="px-xs bg-surface-elevated text-on-surface-elevated border border-outline rounded-sm">+10</span>
           </div>
         </div>
 
-        <!-- #2 -->
+        <!-- #2 (Unfinished 89%) -->
         <div class="flex items-center justify-between px-sm py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md">
           <div class="flex items-center gap-xs">
             <span class="px-xs py-xs bg-surface-muted text-on-surface border border-outline rounded-sm font-mono text-label-sm">#2</span>
             <span class="font-label text-label-lg">小美</span>
           </div>
-          <div class="flex items-center gap-xs font-mono text-label-sm tabular-nums">
-            <span>02:45</span>
+          <div class="flex items-center gap-xs font-mono text-[11px] tabular-nums">
+            <span class="text-on-surface-muted">未完賽（進度 89%）</span>
             <span class="px-xs bg-secondary text-on-secondary border border-outline rounded-sm">+7</span>
           </div>
         </div>
 
-        <!-- #3 -->
+        <!-- #3 (Mines Boom Out 62%) -->
         <div class="flex items-center justify-between px-sm py-sm bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md">
           <div class="flex items-center gap-xs">
             <span class="px-xs py-xs bg-surface-muted text-on-surface border border-outline rounded-sm font-mono text-label-sm">#3</span>
             <span class="font-label text-label-lg">大雄</span>
           </div>
-          <div class="flex items-center gap-xs font-mono text-label-sm tabular-nums">
-            <span>03:12</span>
+          <div class="flex items-center gap-xs font-mono text-[11px] tabular-nums">
+            <span class="text-error">💥 踩雷出局（62%）</span>
             <span class="px-xs bg-surface text-on-surface border border-outline rounded-sm">+5</span>
+          </div>
+        </div>
+
+        <!-- Personal Performance -->
+        <div class="grid grid-cols-2 gap-xs bg-surface-elevated border-2 border-outline rounded-md p-xs text-center">
+          <div class="p-xs bg-surface border border-outline rounded-sm">
+            <span class="block font-label text-[11px] text-on-surface-muted">你的本局表現・錯誤</span>
+            <span class="font-mono text-label-lg text-on-surface tabular-nums">0 次</span>
+          </div>
+          <div class="p-xs bg-surface border border-outline rounded-sm">
+            <span class="block font-label text-[11px] text-on-surface-muted">道具命中</span>
+            <span class="font-mono text-label-lg text-on-surface tabular-nums">3 次</span>
           </div>
         </div>
 
         <!-- Next Round Preview -->
         <div class="bg-secondary text-on-secondary border-2 border-outline rounded-md p-sm flex items-center justify-between">
           <div>
-            <span class="block font-label text-label-sm">下一局（第 4 局）</span>
+            <span class="block font-label text-label-sm">下一局預告（第 4 局）</span>
             <span class="font-title text-title-md">數橋 Hashi</span>
           </div>
-          <span class="px-sm py-xs bg-surface-elevated text-on-surface-elevated border border-outline rounded-sm font-label text-label-sm">中等</span>
+          <span class="px-sm py-xs bg-surface-elevated text-on-surface-elevated border border-outline rounded-sm font-label text-label-sm">10×10</span>
         </div>
 
         <button type="button" class="hard-shadow-md py-sm bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-lg">準備進入第 4 局 →</button>
       </div>
     </section>
   </main>
+
+  <script>
+    function setMobileRrRole(role) {
+      var isHost = role === 'host';
+      document.getElementById('m-rr-host').className = isHost ? 'px-xs py-0.5 bg-ink text-on-ink rounded-sm font-label text-[10px]' : 'px-xs py-0.5 bg-surface text-on-surface-muted rounded-sm font-label text-[10px]';
+      document.getElementById('m-rr-guest').className = !isHost ? 'px-xs py-0.5 bg-ink text-on-ink rounded-sm font-label text-[10px]' : 'px-xs py-0.5 bg-surface text-on-surface-muted rounded-sm font-label text-[10px]';
+      document.getElementById('m-rr-host-actions').hidden = !isHost;
+      document.getElementById('m-rr-guest-wait').hidden = isHost;
+    }
+  </script>
 
 
 

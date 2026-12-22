@@ -125,38 +125,54 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <main class="flex-1 flex items-center justify-center w-full">
     <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="上帝視角觀戰畫面" class="hard-shadow-lg bg-surface-card text-on-surface-card border-4 border-outline rounded-xl w-full max-w-5xl flex flex-col overflow-hidden">
       <!-- Top Victory & God-View Header -->
-      <header class="bg-primary text-on-primary border-b-4 border-outline px-lg py-md flex items-center justify-between gap-md flex-wrap">
-        <div class="flex items-center gap-sm flex-wrap">
-          <span class="hard-shadow-sm inline-flex items-center gap-xs px-md py-xs bg-ink text-on-ink border-2 border-outline rounded-md font-label text-label-lg">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFCC00" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
-              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
-              <path d="M4 22h16"></path>
-              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
-              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
-              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
-            </svg>
-            <span>#1 率先完賽</span>
-          </span>
+      <header class="bg-primary text-on-primary border-b-4 border-outline px-lg py-md flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-md flex-wrap">
+          <div class="flex items-center gap-sm flex-wrap">
+            <span class="hard-shadow-sm inline-flex items-center gap-xs px-md py-xs bg-ink text-on-ink border-2 border-outline rounded-md font-label text-label-lg">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFCC00" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                <path d="M4 22h16"></path>
+                <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+              </svg>
+              <span>#1 率先完賽（完賽用時 02:18）</span>
+            </span>
 
-          <div class="flex flex-col">
-            <h1 data-design-text-token="headline-md" class="font-title text-headline-md text-on-primary">上帝視角觀戰中</h1>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">第 3 / 5 局・數獨對戰｜你的完賽用時 02:18（+10 分）</span>
+            <div class="flex flex-col">
+              <h1 data-design-text-token="headline-md" class="font-title text-headline-md text-on-primary">上帝視角觀戰中</h1>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">第 3 / 5 局・數獨對戰｜你的完賽用時 02:18（+10 分）</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-sm flex-wrap">
+            <button type="button" class="hard-interactive hard-shadow-sm px-md py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">看我的盤面</button>
+            <span class="hard-shadow-sm inline-flex items-center gap-xs px-md py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-sm tabular-nums">
+              尚有 3 位玩家進行中
+            </span>
+            <div class="hard-shadow-sm inline-flex items-center gap-xs px-md py-xs bg-ink text-on-ink border-2 border-outline rounded-md font-mono text-mono-md tabular-nums">
+              <span>02:34</span>
+            </div>
           </div>
         </div>
 
-        <div class="flex items-center gap-sm">
-          <span class="hard-shadow-sm inline-flex items-center gap-xs px-md py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-sm tabular-nums">
-            尚有 3 位玩家進行中
-          </span>
-          <div class="hard-shadow-sm inline-flex items-center gap-xs px-md py-xs bg-ink text-on-ink border-2 border-outline rounded-md font-mono text-mono-md tabular-nums">
-            <span>02:34</span>
-          </div>
+        <!-- 3 Entry Scenarios Reference Badges -->
+        <div class="flex items-center gap-xs flex-wrap pt-xs border-t border-outline/30 font-label text-[11px]">
+          <span class="text-on-primary/90">支援進入情境：</span>
+          <span class="px-xs py-0.5 bg-ink text-on-ink border border-outline rounded-sm">#1 率先完賽（完賽用時 02:18）</span>
+          <span class="px-xs py-0.5 bg-mines text-on-mines border border-outline rounded-sm">💥 踩雷出局・觀戰中</span>
+          <span class="px-xs py-0.5 bg-tertiary text-on-tertiary border border-outline rounded-sm">👁️ 觀戰者模式（不顯示個人用時與得分）</span>
         </div>
       </header>
 
-      <!-- Multi-Board Live Spectator Grid -->
-      <div class="p-lg grid grid-cols-1 md:grid-cols-3 gap-lg">
+      <!-- Multi-Board Live Spectator Grid + Floating Cheer Toast -->
+      <div class="relative p-lg grid grid-cols-1 md:grid-cols-3 gap-lg">
+        <!-- Floating Cheer Toast -->
+        <div id="gv-cheer-toast" class="pointer-events-none absolute top-sm right-lg z-20 px-md py-xs bg-surface-elevated/90 text-on-surface-elevated border-2 border-outline rounded-md hard-shadow-sm font-label text-label-sm">
+          👏 阿哲為全場拍手！
+        </div>
+
         <!-- Opponent 1: 小美 (84%) -->
         <article class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-sm">
           <div class="flex items-center justify-between">
@@ -236,16 +252,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </article>
       </div>
 
-      <!-- Spectator Footer: Cheer Actions + Standings -->
+      <!-- Spectator Footer: Cheer Actions + Exit -->
       <footer class="px-lg py-md bg-surface-elevated border-t-4 border-outline flex items-center justify-between gap-md flex-wrap">
         <div class="flex items-center gap-sm flex-wrap">
           <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">觀戰互動：</span>
-          <button type="button" class="hard-interactive hard-shadow-sm px-md py-xs bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">送出加油</button>
-          <button type="button" class="hard-interactive hard-shadow-sm px-md py-xs bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">全場拍手</button>
-          <button type="button" class="hard-interactive hard-shadow-sm px-md py-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">驚呼連連</button>
+          <button type="button" onclick="document.getElementById(&#39;gv-cheer-toast&#39;).textContent=&#39;📣 阿哲送出加油！&#39;" class="hard-interactive hard-shadow-sm px-md py-xs bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">送出加油</button>
+          <button type="button" onclick="document.getElementById(&#39;gv-cheer-toast&#39;).textContent=&#39;👏 阿哲為全場拍手！&#39;" class="hard-interactive hard-shadow-sm px-md py-xs bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">全場拍手</button>
+          <button type="button" onclick="document.getElementById(&#39;gv-cheer-toast&#39;).textContent=&#39;😲 阿哲驚呼連連！&#39;" class="hard-interactive hard-shadow-sm px-md py-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">驚呼連連</button>
         </div>
 
-        <button type="button" class="hard-interactive hard-shadow-sm px-md py-xs bg-surface text-on-surface-muted border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">返回等待室</button>
+        <button type="button" class="hard-interactive hard-shadow-sm px-md py-xs bg-surface text-on-surface-muted border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">🚪 退出（開離開選單）</button>
       </footer>
     </section>
   </main>
@@ -260,6 +276,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span id="focus-pct" class="px-sm py-0.5 bg-secondary text-on-secondary border-2 border-outline rounded-sm font-mono text-label-sm tabular-nums">84%</span>
         </div>
         <button type="button" onclick="document.getElementById(&#39;focus-modal&#39;).hidden=true" class="px-sm py-xs bg-surface-elevated border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">關閉</button>
+      </div>
+      <div class="px-sm py-xs bg-surface border border-outline rounded-sm font-label text-[11px] text-on-surface-muted">
+        提示：當房主關閉「上帝視角顯示數字」時，對手格子僅顯示色塊進度、不顯示數字。
       </div>
       <div class="relative bg-surface-elevated border-4 border-outline rounded-lg aspect-square overflow-hidden">
         <div id="focus-board" class="w-full h-full grid grid-cols-9 grid-rows-9 text-label-sm font-mono"></div>

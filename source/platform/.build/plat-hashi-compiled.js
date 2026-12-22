@@ -1702,11 +1702,9 @@ function HashiGame() {
     zoomModeIdxRef.current = zoomModeIdx;
   }, [zoomModeIdx]);
 
-  // 首次進入遊戲時顯示教學導覽（localStorage 記錄；F3 改開殼 PlatTutorial，關閉時由 openHashiTutorial 的 onClose 寫 seen）
+  // 教學改由使用者點擊「玩法教學」按鈕開啟，避免遮擋獨立首頁（Stitch _25/_26）
   useEffect(function () {
-    var seen = false;
-    seen = platSave().getStr('hashi_tutorial_seen', '') === '1';
-    if (!seen) openHashiTutorial();
+    // intentionally no auto-popup on initial mount
   }, []);
 
   useEffect(function () {
@@ -3632,11 +3630,56 @@ function HashiGame() {
       return clearInterval(t);
     };
   }, [screen]);
+
+  var _useState217 = useState(function () {
+    var saved = platSave().getStr('hashi_solo_level', '');
+    if (saved === 'custom') return 'custom';
+    var nid = Number(saved);
+    return LEVELS.some(function (l) {
+      return l.id === nid;
+    }) ? nid : 2;
+  }),
+      _useState218 = _slicedToArray(_useState217, 2),
+      homeLevelId = _useState218[0],
+      setHomeLevelId = _useState218[1];
+
+  var homeLevelRef = useRef(homeLevelId);homeLevelRef.current = homeLevelId;
+  var tempWidthRef = useRef(tempWidth);tempWidthRef.current = tempWidth;
+  var tempHeightRef = useRef(tempHeight);tempHeightRef.current = tempHeight;
   var platHomeCfgStable = useRef(null);
   if (!platHomeCfgStable.current) platHomeCfgStable.current = {
     accent: '#4ade80', titleChars: ['數', '橋'], enName: 'Hashi Puzzle', dailyLabel: '每日一題',
-    onAction: function onAction(name) {
-      if (name === 'solo') startSinglePlayer();else if (name === 'daily') startDailyMode(dailyMenuDate);else if (name === 'prev') setDailyMenuDate(function (d) {
+    subtitle: '島嶼連線 · 單雙橋樑構築連通網路',
+    soloSub: '選擇預設尺寸或自訂 5–100 格超大型地圖',
+    onAction: function onAction(name, payload) {
+      if (name === 'solo') {
+        var hl = homeLevelRef.current;
+        if (hl === 'custom') {
+          var cw = Math.max(5, Math.min(100, parseInt(tempWidthRef.current, 10) || 5));
+          var ch = Math.max(5, Math.min(100, parseInt(tempHeightRef.current, 10) || 5));
+          platSave().setStr('hashi_solo_level', 'custom');
+          handleCustomGenerate(cw, ch);
+        } else {
+          var lv = LEVELS.some(function (l) {
+            return l.id === hl;
+          }) ? hl : 2;
+          platSave().setStr('hashi_solo_level', String(lv));
+          setScreen('game');
+          if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(false);
+          handleLevelChange(lv);
+        }
+      } else if (name === 'solo-opt' && payload && payload.key === 'size') {
+        var val = payload.id === 'custom' ? 'custom' : Number(payload.id);
+        setHomeLevelId(val);
+        homeLevelRef.current = val;
+      } else if (name === 'solo-cust' && payload) {
+        var v = payload.value === '' ? '' : parseInt(payload.value, 10) || '';
+        if (payload.key === 'w') {
+          setTempWidth(v);tempWidthRef.current = v;
+        } else if (payload.key === 'h') {
+          setTempHeight(v);tempHeightRef.current = v;
+        }
+      } else if (name === 'daily') startDailyMode(dailyMenuDate);else if (name === 'prev') setDailyMenuDate(function (d) {
         return clampDailyDate(HASHI_PUZZLE.shiftDateStr(d, -1));
       });else if (name === 'next') setDailyMenuDate(function (d) {
         return clampDailyDate(HASHI_PUZZLE.shiftDateStr(d, 1));
@@ -3650,7 +3693,8 @@ function HashiGame() {
     if (typeof window === 'undefined' || typeof window.PlatHome === 'undefined') return;
     var el = platHomeRef.current;
     if (screen === 'home') {
-      if (el) {
+      var activeView = document.body.getAttribute('data-view');
+      if (el && (!activeView || activeView === 'hashi')) {
         if (window.PlatHome._el() !== el || !window.PlatHome._elConnected()) window.PlatHome.attach(el, platHomeCfgStable.current);
         if (!platHomeMounted) setPlatHomeMounted(true);
       }
@@ -3660,10 +3704,32 @@ function HashiGame() {
   });
   useEffect(function () {
     if (typeof window === 'undefined' || typeof window.PlatHome === 'undefined' || !window.PlatHome.isAttached()) return;
+    if (screen !== 'home' || !platHomeRef.current || window.PlatHome._el() !== platHomeRef.current) return;
+    var dTime = dailyStatus && dailyStatus.done ? formatTime(dailyStatus.done.time) : null;
+    var selLv = LEVELS.find(function (l) {
+      return l.id === homeLevelId;
+    });
+    var cw = Math.max(5, Math.min(100, parseInt(tempWidth, 10) || 5));
+    var ch = Math.max(5, Math.min(100, parseInt(tempHeight, 10) || 5));
+    var ctaDims = homeLevelId === 'custom' ? cw + '×' + ch : selLv ? selLv.width + '×' + selLv.height : '10×10';
     window.PlatHome.update({
       dailyDate: dailyMenuDate, dailyIsToday: dailyMenuDate === HASHI_PUZZLE.getDailyDateStr(), dailyDone: !!(dailyStatus && dailyStatus.done),
       canPrev: dailyMenuDate > MIN_DAILY_DATE, canNext: dailyMenuDate < HASHI_PUZZLE.getDailyDateStr(),
-      streak: dailyStatus ? dailyStatus.streak || 0 : 0, bestText: dailyStatus && dailyStatus.done ? formatTime(dailyStatus.done.time) : null,
+      streak: dailyStatus ? dailyStatus.streak || 0 : 0, bestText: dTime,
+      soloBest: dTime ? '今日 ' + dTime : '',
+      dailyMeta: dTime ? '完賽時間 ' + dTime : '10×10 標準島嶼盤面',
+      solo: {
+        cta: '開始挑戰（' + ctaDims + '）',
+        groups: [{
+          key: 'size', label: '盤面尺寸', cols: 3, value: homeLevelId,
+          options: [{ id: 1, label: '5×5' }, { id: 2, label: '10×10' }, { id: 3, label: '10×20' }, { id: 4, label: '15×15' }, { id: 5, label: '20×20' }, { id: 'custom', label: '自訂' }]
+        }],
+        custom: {
+          open: homeLevelId === 'custom',
+          fields: [{ key: 'w', label: '寬 (格)', min: 5, max: 100, value: tempWidth }, { key: 'h', label: '高 (格)', min: 5, max: 100, value: tempHeight }],
+          note: '輸入 5 ~ 100，可生成超大型地圖'
+        }
+      },
       inPlatform: !!PLAT_MODE
     });
   });
@@ -4584,31 +4650,31 @@ function HashiGame() {
     });
   }, [playersList]);
 
-  var _useState217 = useState(false),
-      _useState218 = _slicedToArray(_useState217, 2),
-      platTournLock = _useState218[0],
-      setPlatTournLock = _useState218[1];
-
   var _useState219 = useState(false),
       _useState220 = _slicedToArray(_useState219, 2),
-      platHub = _useState220[0],
-      setPlatHub = _useState220[1]; // v1.11.0：本局由殼房間框架啟動（等待室改在殼端，本遊戲不顯示自己的等待室）
+      platTournLock = _useState220[0],
+      setPlatTournLock = _useState220[1];
+
+  var _useState221 = useState(false),
+      _useState222 = _slicedToArray(_useState221, 2),
+      platHub = _useState222[0],
+      setPlatHub = _useState222[1]; // v1.11.0：本局由殼房間框架啟動（等待室改在殼端，本遊戲不顯示自己的等待室）
 
 
   var platHubRef = useRef(false);
   var hubStartTimerRef = useRef(null);
 
-  var _useState221 = useState(null),
-      _useState222 = _slicedToArray(_useState221, 2),
-      tournRoundInfo = _useState222[0],
-      setTournRoundInfo = _useState222[1]; // 錦標賽本局資訊（第幾局/共幾局/加賽/應到人數），每局等待卡顯示與門檻用
+  var _useState223 = useState(null),
+      _useState224 = _slicedToArray(_useState223, 2),
+      tournRoundInfo = _useState224[0],
+      setTournRoundInfo = _useState224[1]; // 錦標賽本局資訊（第幾局/共幾局/加賽/應到人數），每局等待卡顯示與門檻用
 
 
   var tournWaitSinceRef = useRef(null); // 本局等待起點（等滿 1 分鐘房主可強制開始）
 
-  var _useState223 = useState(0),
-      _useState224 = _slicedToArray(_useState223, 2),
-      setTournTick = _useState224[1];
+  var _useState225 = useState(0),
+      _useState226 = _slicedToArray(_useState225, 2),
+      setTournTick = _useState226[1];
 
   useEffect(function () {
     if (!(platHub && platTournLock)) return;
@@ -6131,78 +6197,7 @@ function HashiGame() {
   if (screen === 'home') {
     return React.createElement(
       'div',
-      { key: 'hashi-home', className: 'min-h-screen w-full flex flex-col items-center p-4 relative overflow-x-hidden animate-fadeIn' },
-      React.createElement(
-        'div',
-        { className: 'w-full max-w-md mb-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] z-10', 'aria-label': '\u5FEB\u901F\u958B\u5C40\u5C3A\u5BF8' },
-        React.createElement(
-          'div',
-          { className: 'grid grid-cols-3 sm:grid-cols-6 gap-1.5' },
-          LEVELS.filter(function (l) {
-            return l.id !== 'custom';
-          }).map(function (l) {
-            var label = l.width + '×' + l.height;
-            var isSel = currentLevelId === l.id;
-            return React.createElement(
-              'button',
-              { key: l.id, type: 'button', onClick: function onClick() {
-                  platSave().setStr('hashi_solo_level', String(l.id));setScreen('game');if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(false);handleLevelChange(l.id);
-                }, className: "plat-btn-hard plat-btn-hard-2 py-1.5 px-1 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight " + (isSel ? "bg-[#4ade80] text-[#1E293B]" : "bg-white text-[#1E293B]") },
-              React.createElement(
-                'span',
-                null,
-                label
-              )
-            );
-          }),
-          React.createElement(
-            'button',
-            { type: 'button', onClick: function onClick() {
-                var cw = Math.max(5, Math.min(100, parseInt(tempWidth, 10) || 30));var ch = Math.max(5, Math.min(100, parseInt(tempHeight, 10) || 30));openHashiSetup('custom', { w: cw, h: ch });
-              }, className: "plat-btn-hard plat-btn-hard-2 py-1.5 px-1 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight " + (currentLevelId === 'custom' ? "bg-[#4ade80] text-[#1E293B]" : "bg-white text-[#1E293B]"), title: '\u81EA\u8A02\u5BEC\u9AD8 5 ~ 100' },
-            React.createElement(
-              'span',
-              null,
-              '\u81EA\u8A02'
-            )
-          )
-        ),
-        React.createElement(
-          'div',
-          { className: 'mt-2 pt-2 border-t-2 border-dashed border-[#1E293B]/20 flex items-center justify-between gap-2 flex-wrap text-[11px] font-black text-slate-700' },
-          React.createElement(
-            'span',
-            null,
-            '\u81EA\u8A02 5\u2013100\uFF08\u6BCF\u65E5 10\xD710\uFF09'
-          ),
-          React.createElement(
-            'div',
-            { className: 'flex items-center gap-1' },
-            React.createElement('input', { type: 'number', min: '5', max: '100', value: tempWidth, onChange: function onChange(e) {
-                var v = e.target.value;setTempWidth(v === '' ? '' : parseInt(v, 10) || '');
-              }, onBlur: function onBlur() {
-                setTempWidth(Math.max(5, Math.min(100, parseInt(tempWidth, 10) || 5)));
-              }, 'aria-label': '\u81EA\u8A02\u5BEC\u5EA6', className: 'w-12 px-1 py-0.5 text-center bg-white border-2 border-[#1E293B] rounded font-black text-xs text-slate-800' }),
-            React.createElement(
-              'span',
-              null,
-              '\xD7'
-            ),
-            React.createElement('input', { type: 'number', min: '5', max: '100', value: tempHeight, onChange: function onChange(e) {
-                var v = e.target.value;setTempHeight(v === '' ? '' : parseInt(v, 10) || '');
-              }, onBlur: function onBlur() {
-                setTempHeight(Math.max(5, Math.min(100, parseInt(tempHeight, 10) || 5)));
-              }, 'aria-label': '\u81EA\u8A02\u9AD8\u5EA6', className: 'w-12 px-1 py-0.5 text-center bg-white border-2 border-[#1E293B] rounded font-black text-xs text-slate-800' }),
-            React.createElement(
-              'button',
-              { type: 'button', onClick: function onClick() {
-                  var cw = Math.max(5, Math.min(100, parseInt(tempWidth, 10) || 30));var ch = Math.max(5, Math.min(100, parseInt(tempHeight, 10) || 30));handleCustomGenerate(cw, ch);
-                }, className: 'plat-btn-hard plat-btn-hard-2 px-2 py-0.5 bg-[#4ade80] border-2 border-[#1E293B] rounded font-black text-xs text-[#1E293B] shadow-[2px_2px_0px_#1E293B]' },
-              '\u7522\u751F'
-            )
-          )
-        )
-      ),
+      { key: 'hashi-home', className: 'min-h-screen w-full flex flex-col items-center justify-center p-3 md:p-6 relative overflow-x-hidden animate-fadeIn' },
       React.createElement('div', { ref: platHomeRef, className: 'contents' }),
       !platHomeMounted && React.createElement(
         React.Fragment,

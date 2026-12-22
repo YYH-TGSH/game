@@ -440,7 +440,7 @@ def test_mines_god_view_zero_mine_leak_to_spectator(session: TestSession) -> Non
     mp_select_tab(host.page, "mines")
     # Switch Minesweeper to competitive race mode so God View & seed isolation apply
     race_btn = host.page.locator(
-        '#lob-step-room button:has-text("競速"), #lob-step-room button:has-text("對戰"), #lob-step-room button:has-text("大亂鬥")'
+        '#lob-step-room [data-hub-mode="race"], #lob-step-room [data-hub-mode="brawl"], #lob-step-room button:has-text("多人對戰"), #lob-step-room button:has-text("競速")'
     ).first
     if race_btn.is_visible():
         race_btn.click(force=True)
@@ -960,6 +960,8 @@ def test_hashi_custom_boundaries_clamp_and_nan(session: TestSession) -> None:
     scope = peer.page.locator("#plat-setup") if used_modal else peer.page.locator("#view-hashi")
     if used_modal:
         scope.locator('[data-pse="cust-toggle"]').first.click()
+    elif not scope.locator('[data-pse-field="w"]').first.is_visible():
+        scope.locator('[data-ph-opt$=":custom"], button:has-text("自訂")').first.click()
 
     w_inp = scope.locator('[data-pse-field="w"]').first
     h_inp = scope.locator('[data-pse-field="h"]').first
@@ -1008,6 +1010,8 @@ def test_mines_custom_shrink_reclamp_and_safe_first_click(session: TestSession) 
     scope = peer.page.locator("#plat-setup") if used_modal else peer.page.locator("#view-mines")
     if used_modal:
         scope.locator('[data-pse="cust-toggle"]').first.click()
+    elif not scope.locator('[data-pse-field="w"]').first.is_visible():
+        scope.locator('[data-ph-opt$=":custom"], button:has-text("自訂")').first.click()
 
     w_inp = scope.locator('[data-pse-field="w"]').first
     h_inp = scope.locator('[data-pse-field="h"]').first
@@ -1133,7 +1137,7 @@ def test_sudoku_swapped_key_resets_on_new_game(session: TestSession) -> None:
 
     mp_select_tab(host.page, "sudoku")
     # Ensure brawl mode for competitive counterattack
-    brawl_btn = host.page.locator('#lob-step-room button:has-text("對戰"), #lob-step-room button:has-text("大亂鬥")').first
+    brawl_btn = host.page.locator('#lob-step-room [data-hub-mode="brawl"], #lob-step-room button:has-text("多人對戰")').first
     if brawl_btn.is_visible():
         brawl_btn.click(force=True)
         host.page.wait_for_timeout(120)

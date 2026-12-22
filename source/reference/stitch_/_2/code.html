@@ -170,7 +170,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <div class="grid grid-cols-1 gap-sm">
         <!-- 1. 數獨 Sudoku -->
         <!-- COMPONENT: card-interactive -->
-        <a href="#sudoku" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-primary text-on-primary border-4 border-outline rounded-lg p-md flex items-center justify-between gap-sm no-underline">
+        <a href="../sudoku-home-mobile/SudokuHomeMobile.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-primary text-on-primary border-4 border-outline rounded-lg p-md flex items-center justify-between gap-sm no-underline">
           <div class="flex items-center gap-sm">
             <span class="w-10 h-10 rounded-md bg-surface-elevated border-2 border-outline flex items-center justify-center shrink-0">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -187,7 +187,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </a>
 
         <!-- 2. 數橋 Hashi -->
-        <a href="#hashi" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-secondary text-on-secondary border-4 border-outline rounded-lg p-md flex items-center justify-between gap-sm no-underline">
+        <a href="../hashi-home-mobile/HashiHomeMobile.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-secondary text-on-secondary border-4 border-outline rounded-lg p-md flex items-center justify-between gap-sm no-underline">
           <div class="flex items-center gap-sm">
             <span class="w-10 h-10 rounded-md bg-surface-elevated border-2 border-outline flex items-center justify-center shrink-0">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -207,7 +207,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </a>
 
         <!-- 3. 踩地雷 Minesweeper -->
-        <a href="#mines" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-mines text-on-mines border-4 border-outline rounded-lg p-md flex items-center justify-between gap-sm no-underline">
+        <a href="../mines-home-mobile/MinesHomeMobile.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-mines text-on-mines border-4 border-outline rounded-lg p-md flex items-center justify-between gap-sm no-underline">
           <div class="flex items-center gap-sm">
             <span class="w-10 h-10 rounded-md bg-surface-elevated border-2 border-outline flex items-center justify-center shrink-0">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -224,7 +224,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </a>
 
         <!-- 4. 美術燈 Akari -->
-        <a href="#akari" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-tertiary text-on-tertiary border-4 border-outline rounded-lg p-md flex items-center justify-between gap-sm no-underline">
+        <a href="../akari-home-mobile/AkariHomeMobile.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="hard-interactive hard-shadow-md bg-tertiary text-on-tertiary border-4 border-outline rounded-lg p-md flex items-center justify-between gap-sm no-underline">
           <div class="flex items-center gap-sm">
             <span class="w-10 h-10 rounded-md bg-surface-elevated border-2 border-outline flex items-center justify-center shrink-0">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -238,6 +238,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
           <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-sm shrink-0">待挑戰</span>
         </a>
+      </div>
+
+      <!-- Active Room Status Bar (Shown only when already in a room) -->
+      <div class="hard-shadow-sm bg-secondary/25 border-2 border-outline rounded-lg px-sm py-xs flex items-center justify-between gap-xs">
+        <div class="flex flex-col min-w-0">
+          <div class="flex items-center gap-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 border border-outline inline-block shrink-0"></span>
+            <span class="font-label text-label-sm text-on-surface truncate">目前仍在房間 #4829</span>
+          </div>
+          <span class="font-label text-[10px] text-on-surface-muted">僅在已在房間中才顯示</span>
+        </div>
+        <button type="button" class="hard-interactive hard-shadow-sm px-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer shrink-0">↩ 回到房間</button>
       </div>
 
       <!-- Multiplayer Party Card -->
@@ -290,7 +302,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <footer class="pt-md text-center">
     <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">
-      Copyright © 2026 葉大帥 (三磚益智 v1.75.0)
+      Copyright © 2026 葉大帥 (三磚益智 v1.85.0)
     </p>
   </footer>
 
@@ -319,9 +331,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <p class="mt-sm font-label text-label-sm text-on-ink">對準好友等待室的 QR Code</p>
       </div>
 
-      <div class="grid grid-cols-2 gap-xs">
-        <button type="button" onclick="closeQrScannerMobile()" class="hard-shadow-sm py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">手動輸入</button>
-        <button type="button" onclick="simulateQrScanMobile(&#39;4829&#39;)" class="hard-shadow-sm py-xs bg-primary text-on-primary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">模擬掃到 4829</button>
+      <div class="flex flex-col gap-xs">
+        <p id="qr-scan-status-m" class="font-label text-label-sm text-center text-on-surface-muted">把朋友的邀請 QR 放進框裡</p>
+        <div class="flex items-center gap-xs">
+          <button type="button" onclick="toggleQrErrorMobile()" class="px-xs py-xs bg-surface text-on-surface-muted border border-outline-subtle rounded-sm font-label text-[11px] cursor-pointer shrink-0">權限拒絕示意</button>
+          <button type="button" onclick="closeQrScannerMobile()" class="hard-shadow-sm flex-1 py-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">改用手動輸入</button>
+        </div>
       </div>
     </div>
   </div>
@@ -333,9 +348,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     function closeQrScannerMobile() {
       document.getElementById('qr-scanner-modal-m').hidden = true;
     }
-    function simulateQrScanMobile(code) {
-      document.getElementById('room-code-mobile').value = code;
-      closeQrScannerMobile();
+    function toggleQrErrorMobile() {
+      var st = document.getElementById('qr-scan-status-m');
+      if (st.getAttribute('data-err') === '1') {
+        st.removeAttribute('data-err');
+        st.className = 'font-label text-label-sm text-center text-on-surface-muted';
+        st.textContent = '把朋友的邀請 QR 放進框裡';
+      } else {
+        st.setAttribute('data-err', '1');
+        st.className = 'font-label text-label-sm text-center text-red-700 font-bold';
+        st.textContent = '相機權限被拒絕，請改用手動輸入';
+      }
     }
   </script>
 

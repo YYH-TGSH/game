@@ -215,7 +215,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <!-- Body: Hashi SVG Board + Controls -->
       <div class="p-md grid grid-cols-1 lg:grid-cols-12 gap-md items-center">
         <div class="lg:col-span-7 flex justify-center">
-          <div class="hard-shadow-md bg-surface-elevated border-4 border-outline rounded-lg p-md w-full max-w-md aspect-square flex items-center justify-center">
+          <div class="relative hard-shadow-md bg-surface-elevated border-4 border-outline rounded-lg p-md w-full max-w-md aspect-square flex items-center justify-center overflow-hidden">
             <svg viewBox="0 0 360 360" class="w-full h-full" role="img" aria-label="數橋遊戲盤面">
               <!-- Subtle Grid Lines -->
               <g stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 4">
@@ -243,8 +243,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <!-- (180,40) == (180,180) double -->
                 <line x1="176" y1="40" x2="176" y2="180"></line>
                 <line x1="184" y1="40" x2="184" y2="180"></line>
-                <!-- (40,180) -- (180,180) single -->
-                <line x1="40" y1="180" x2="180" y2="180"></line>
+                <!-- (40,180) -- (180,180) Gift Locked Bridge (extra thick solid black, unremovable) -->
+                <line x1="40" y1="180" x2="180" y2="180" stroke="#0F172A" stroke-width="7"></line>
                 <!-- (180,180) == (320,180) double -->
                 <line x1="180" y1="176" x2="320" y2="176"></line>
                 <line x1="180" y1="184" x2="320" y2="184"></line>
@@ -255,43 +255,73 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <line x1="320" y1="180" x2="320" y2="320"></line>
               </g>
 
+              <!-- Gift Locked Bridge Pill -->
+              <g transform="translate(80, 152)">
+                <rect x="0" y="0" width="60" height="20" rx="10" fill="#4ADE80" stroke="#1E293B" stroke-width="2"></rect>
+                <text x="30" y="14" text-anchor="middle" font-family="Truculenta, sans-serif" font-weight="700" font-size="11" fill="#1E293B">🎁 鎖定</text>
+              </g>
+
               <!-- Islands -->
-              <!-- (40,40) 3 satisfied -->
               <circle cx="40" cy="40" r="20" fill="#4ADE80" stroke="#1E293B" stroke-width="3"></circle>
               <text x="40" y="46" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="18" fill="#1E293B">3</text>
 
-              <!-- (180,40) 5 satisfied -->
               <circle cx="180" cy="40" r="20" fill="#4ADE80" stroke="#1E293B" stroke-width="3"></circle>
               <text x="180" y="46" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="18" fill="#1E293B">5</text>
 
-              <!-- (320,40) 2 active -->
               <circle cx="320" cy="40" r="20" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"></circle>
               <text x="320" y="46" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="18" fill="#1E293B">2</text>
 
-              <!-- (40,180) 4 satisfied -->
               <circle cx="40" cy="180" r="20" fill="#4ADE80" stroke="#1E293B" stroke-width="3"></circle>
               <text x="40" y="186" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="18" fill="#1E293B">4</text>
 
-              <!-- (180,180) 6 active -->
               <circle cx="180" cy="180" r="20" fill="#FFCC00" stroke="#1E293B" stroke-width="3"></circle>
               <text x="180" y="186" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="18" fill="#1E293B">6</text>
 
-              <!-- (320,180) 3 satisfied -->
               <circle cx="320" cy="180" r="20" fill="#4ADE80" stroke="#1E293B" stroke-width="3"></circle>
               <text x="320" y="186" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="18" fill="#1E293B">3</text>
 
-              <!-- (40,320) 3 active -->
               <circle cx="40" cy="320" r="20" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"></circle>
               <text x="40" y="326" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="18" fill="#1E293B">3</text>
 
-              <!-- (180,320) 2 active -->
               <circle cx="180" cy="320" r="20" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"></circle>
               <text x="180" y="326" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="18" fill="#1E293B">2</text>
 
-              <!-- (320,320) 2 active -->
               <circle cx="320" cy="320" r="20" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"></circle>
               <text x="320" y="326" text-anchor="middle" font-family="Courier Prime, monospace" font-weight="700" font-size="18" fill="#1E293B">2</text>
+
+              <!-- Organic Floating White Cloud Clusters (No rectangular blur box) -->
+              <g opacity="0.96">
+                <!-- Cloud Cluster 1 (covering bottom-right area) -->
+                <circle cx="235" cy="255" r="32" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"></circle>
+                <circle cx="275" cy="245" r="38" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"></circle>
+                <circle cx="315" cy="265" r="30" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"></circle>
+                <circle cx="260" cy="285" r="34" fill="#FFFFFF"></circle>
+                <circle cx="295" cy="282" r="32" fill="#FFFFFF"></circle>
+                <!-- Cloud Cluster 2 (smaller puff) -->
+                <circle cx="170" cy="295" r="26" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"></circle>
+                <circle cx="202" cy="288" r="30" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"></circle>
+                <circle cx="188" cy="308" r="24" fill="#FFFFFF"></circle>
+              </g>
             </svg>
+            <span class="absolute bottom-2 right-2 hard-shadow-sm inline-flex items-center gap-1 px-sm py-0.5 bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-full font-label text-label-sm">🌫️ 迷霧中</span>
+
+            <!-- Draggable Circular Video Avatar Bubbles (Corner Overlay) -->
+            <div class="pointer-events-auto absolute bottom-2 left-2 z-20 flex items-end gap-xs" aria-label="可自由拖曳視訊頭像氣泡">
+              <div class="cursor-grab flex flex-col items-center gap-0.5" title="可自由拖曳視訊頭像">
+                <div class="relative w-11 h-11 rounded-full bg-secondary border-2 border-outline hard-shadow-sm flex items-center justify-center font-title text-title-sm text-on-secondary">
+                  小美
+                  <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-surface-elevated border-2 border-outline flex items-center justify-center text-[10px]" title="麥克風開啟">🎤</span>
+                </div>
+                <span class="px-1.5 py-0.5 bg-ink text-on-ink border border-outline rounded-full font-label text-[10px] leading-none">小美</span>
+              </div>
+              <div class="cursor-grab flex flex-col items-center gap-0.5" title="可自由拖曳視訊頭像">
+                <div class="relative w-11 h-11 rounded-full bg-mines border-2 border-outline hard-shadow-sm flex items-center justify-center font-title text-title-sm text-on-mines">
+                  大雄
+                  <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-surface-muted border-2 border-outline flex items-center justify-center text-[10px]" title="麥克風靜音">🔇</span>
+                </div>
+                <span class="px-1.5 py-0.5 bg-ink text-on-ink border border-outline rounded-full font-label text-[10px] leading-none">大雄</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -338,25 +368,29 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
 
           <!-- Hashi Controls -->
-          <div class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-md">
+          <div class="bg-surface-elevated border-4 border-outline rounded-lg p-md hard-shadow-md flex flex-col gap-sm">
             <div class="flex items-center justify-between">
               <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">橋樑操作與狀態</span>
               <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">已連 5 / 9 島</span>
             </div>
 
-            <div class="p-sm bg-surface border-2 border-outline rounded-md">
-              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
-                點擊或拖曳兩座島嶼即可架設單橋、再點切換雙橋、第三次點擊清除橋樑。
-              </p>
+            <!-- 3-State Mode Switcher -->
+            <div class="grid grid-cols-3 gap-xs" role="group" aria-label="數橋操作模式">
+              <button type="button" id="hashi-mode-pen" onclick="setHashiMode(&#39;pen&#39;)" class="hard-shadow-sm py-xs px-xs bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">🖋️ 畫筆（實線）</button>
+              <button type="button" id="hashi-mode-draft" onclick="setHashiMode(&#39;draft&#39;)" class="hard-interactive hard-shadow-sm py-xs px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">✏️ 草稿（虛線）</button>
+              <button type="button" id="hashi-mode-doodle" onclick="setHashiMode(&#39;doodle&#39;)" class="hard-interactive hard-shadow-sm py-xs px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">🖌️ 繪圖（塗鴉）</button>
+            </div>
+
+            <!-- 5-Button Board Action Bar -->
+            <div class="grid grid-cols-5 gap-xs">
+              <button type="button" class="hard-interactive hard-shadow-sm py-xs px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">↩ 復原</button>
+              <button type="button" class="hard-interactive hard-shadow-sm py-xs px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">↪ 重做</button>
+              <button type="button" class="hard-interactive hard-shadow-sm py-xs px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">🔄 重置</button>
+              <button type="button" title="單機／房主" class="hard-interactive hard-shadow-sm py-xs px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">🎲 新題</button>
+              <button type="button" onclick="document.getElementById(&#39;hashi-save-modal&#39;).toggleAttribute(&#39;hidden&#39;)" class="hard-interactive hard-shadow-sm py-xs px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">💾 存檔</button>
             </div>
 
             <div class="grid grid-cols-2 gap-sm">
-              <button type="button" class="hard-interactive hard-shadow-sm flex items-center justify-center gap-xs py-sm px-md bg-surface text-on-surface border-2 border-outline rounded-md cursor-pointer">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg">復原一步</span>
-              </button>
-              <button type="button" disabled title="對戰模式預設停用（可在設定開啟）" class="flex items-center justify-center gap-xs py-sm px-md bg-surface-muted text-on-surface-muted border-2 border-outline-subtle rounded-md cursor-not-allowed opacity-60">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg">提示一橋</span>
-              </button>
               <button type="button" class="hard-interactive hard-shadow-sm flex items-center justify-center gap-xs py-sm px-md bg-surface text-on-surface border-2 border-outline rounded-md cursor-pointer">
                 <span data-design-text-token="label-lg" class="font-label text-label-lg">檢查連通</span>
               </button>
@@ -365,79 +399,160 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </button>
             </div>
           </div>
-
-          <!-- Voice, Video & Chat Card -->
-          <div class="bg-surface-elevated border-4 border-outline rounded-lg p-sm hard-shadow-md flex flex-col gap-xs">
-            <div class="flex items-center justify-between gap-xs flex-wrap">
-              <div class="flex items-center gap-xs">
-                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-elevated">語音與聊天</span>
-                <span class="px-xs bg-secondary text-on-secondary border border-outline rounded-sm font-label text-label-sm">通話中</span>
-              </div>
-              <div class="inline-flex items-center gap-xs bg-ink border-2 border-outline rounded-md p-xs">
-                <button type="button" onclick="toggleGfChat(&#39;hashi-chat-body&#39;)" class="px-xs py-0.5 bg-surface-elevated text-on-surface-elevated border border-outline rounded-sm font-label text-label-sm cursor-pointer">
-                  聊天 <span id="hashi-chat-count" class="font-mono">2</span>
-                </button>
-                <button type="button" onclick="toggleMediaBtn(this, &#39;cam&#39;)" aria-label="切換視訊鏡頭" title="視訊鏡頭" class="p-1 bg-secondary text-on-secondary border border-outline rounded-sm cursor-pointer">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"></path><rect x="1" y="5" width="15" height="14" rx="2"></rect></svg>
-                </button>
-                <button type="button" onclick="toggleMediaBtn(this, &#39;mic&#39;)" aria-label="切換麥克風" title="麥克風" class="p-1 bg-secondary text-on-secondary border border-outline rounded-sm cursor-pointer">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line></svg>
-                </button>
-                <button type="button" onclick="toggleMediaBtn(this, &#39;spk&#39;)" aria-label="切換喇叭" title="喇叭" class="p-1 bg-tertiary text-on-tertiary border border-outline rounded-sm cursor-pointer">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-xs">
-              <div class="flex items-center justify-between px-xs py-1 bg-ink text-on-ink border-2 border-outline rounded-sm">
-                <span class="font-label text-label-sm truncate">你</span>
-                <span class="inline-flex items-center gap-1 font-label text-[11px] text-secondary">
-                  <span class="w-2 h-2 rounded-full bg-secondary inline-block"></span>視訊
-                </span>
-              </div>
-              <div class="flex items-center justify-between px-xs py-1 bg-surface text-on-surface border-2 border-outline rounded-sm">
-                <span class="font-label text-label-sm truncate">小美</span>
-                <span class="inline-flex items-center gap-1 font-label text-[11px] text-on-surface">
-                  <span class="w-2 h-2 rounded-full bg-secondary inline-block"></span>語音
-                </span>
-              </div>
-              <div class="flex items-center justify-between px-xs py-1 bg-surface-muted text-on-surface-muted border-2 border-outline-subtle rounded-sm">
-                <span class="font-label text-label-sm truncate">大雄</span>
-                <span class="font-label text-[11px]">靜音</span>
-              </div>
-            </div>
-
-            <div id="hashi-chat-body" class="flex flex-col gap-xs pt-xs border-t-2 border-outline-subtle">
-              <div id="hashi-chat-list" class="flex flex-col gap-1 max-h-20 overflow-y-auto pr-xs">
-                <div class="text-label-sm font-body text-on-surface bg-surface px-xs py-0.5 rounded-sm border border-outline-subtle"><span class="font-label">小美：</span>右邊島嶼快連完了！</div>
-                <div class="text-label-sm font-body text-on-surface bg-surface px-xs py-0.5 rounded-sm border border-outline-subtle"><span class="font-label">大雄：</span>雲霧遮住我了啦</div>
-              </div>
-              <form onsubmit="sendGfChat(event, &#39;hashi-chat-input&#39;, &#39;hashi-chat-list&#39;, &#39;hashi-chat-count&#39;)" class="flex items-center gap-xs">
-                <input id="hashi-chat-input" type="text" placeholder="輸入訊息..." class="flex-1 min-w-0 px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-sm font-body text-label-sm">
-                <button type="submit" class="hard-interactive hard-shadow-sm px-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer shrink-0">送出</button>
-              </form>
-            </div>
-          </div>
         </aside>
       </div>
+
+      <!-- Unified Bottom Fixed Toolbar -->
+      <footer class="bg-surface-elevated border-t-4 border-outline px-md py-sm flex items-center justify-between gap-sm flex-wrap">
+        <div class="flex items-center gap-xs">
+          <div class="relative">
+            <div id="hashi-zoom-menu" hidden class="absolute bottom-full left-0 mb-xs bg-surface-elevated border-2 border-outline rounded-md p-xs hard-shadow-md flex items-center gap-xs z-30 whitespace-nowrap">
+              <button type="button" class="px-sm py-xs bg-surface text-on-surface border border-outline rounded-sm font-mono text-label-sm cursor-pointer">＋</button>
+              <button type="button" class="px-sm py-xs bg-surface text-on-surface border border-outline rounded-sm font-mono text-label-sm cursor-pointer">－</button>
+              <button type="button" class="px-sm py-xs bg-secondary text-on-secondary border border-outline rounded-sm font-label text-label-sm cursor-pointer">🔲 自動適應</button>
+            </div>
+            <button type="button" onclick="document.getElementById(&#39;hashi-zoom-menu&#39;).toggleAttribute(&#39;hidden&#39;)" class="hard-interactive hard-shadow-sm inline-flex items-center gap-xs px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">
+              🔍 縮放
+            </button>
+          </div>
+
+          <div class="relative">
+            <div id="hashi-doodle-menu" hidden class="absolute bottom-full left-0 mb-xs bg-surface-elevated border-2 border-outline rounded-md p-xs hard-shadow-md flex items-center gap-xs z-30 whitespace-nowrap">
+              <button type="button" class="px-sm py-xs bg-secondary text-on-secondary border border-outline rounded-sm font-label text-label-sm cursor-pointer">🖌️ 畫筆</button>
+              <button type="button" class="px-sm py-xs bg-surface text-on-surface border border-outline rounded-sm font-label text-label-sm cursor-pointer">橡皮擦（雙擊清自己）</button>
+              <button type="button" class="px-sm py-xs bg-mines text-on-mines border border-outline rounded-sm font-label text-label-sm cursor-pointer">🗑️ 房主清全場</button>
+            </div>
+            <button type="button" onclick="document.getElementById(&#39;hashi-doodle-menu&#39;).toggleAttribute(&#39;hidden&#39;)" class="hard-interactive hard-shadow-sm inline-flex items-center gap-xs px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer">
+              🖌️ 塗鴉模式
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col items-center">
+          <div class="mb-1 px-sm py-0.5 bg-ink text-on-ink border-2 border-outline rounded-full font-label text-[11px] hard-shadow-sm whitespace-nowrap">
+            目前無確定步（不扣次數）
+          </div>
+          <div class="flex items-center gap-xs">
+            <button type="button" class="hard-interactive hard-shadow-sm inline-flex items-center gap-xs px-md py-xs bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer tabular-nums">
+              💡 提示 ×5
+            </button>
+            <button type="button" disabled class="inline-flex items-center gap-xs px-sm py-xs bg-surface-muted text-on-surface-muted border-2 border-outline-subtle rounded-md font-mono text-label-sm cursor-not-allowed opacity-70 tabular-nums">
+              💡 18s
+            </button>
+          </div>
+        </div>
+
+        <div class="inline-flex items-center gap-xs bg-ink text-on-ink border-2 border-outline rounded-full px-sm py-xs hard-shadow-sm">
+          <button type="button" onclick="toggleGfChat(&#39;hashi-chat-modal&#39;)" class="relative inline-flex items-center gap-xs px-sm py-xs bg-surface-elevated text-on-surface-elevated border border-outline rounded-full font-label text-label-sm cursor-pointer">
+            💬 聊天
+            <span id="hashi-chat-count" class="px-1.5 py-0.5 bg-red-600 text-white rounded-full font-mono text-[10px] leading-none">2</span>
+          </button>
+          <div class="relative">
+            <div id="hashi-video-menu" hidden class="absolute bottom-full right-0 mb-xs bg-surface-elevated text-on-surface-elevated border-2 border-outline rounded-md p-xs hard-shadow-md flex flex-col gap-1 z-30 whitespace-nowrap">
+              <div class="flex items-center gap-xs">
+                <button type="button" data-off="1" onclick="toggleMediaBtn(this, &#39;cam&#39;)" class="px-sm py-xs bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm font-label text-label-sm cursor-pointer opacity-75">🎥 視訊</button>
+                <button type="button" onclick="toggleMediaBtn(this, &#39;mic&#39;)" class="px-sm py-xs bg-secondary text-on-secondary border border-outline rounded-sm font-label text-label-sm cursor-pointer">🎤 麥克風</button>
+                <button type="button" data-off="1" onclick="toggleMediaBtn(this, &#39;spk&#39;)" class="px-sm py-xs bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm font-label text-label-sm cursor-pointer opacity-75">🔊 喇叭</button>
+              </div>
+              <span class="font-label text-[10px] text-on-surface-muted px-xs">開視訊時麥克風預設靜音；喇叭預設靜音</span>
+            </div>
+            <button type="button" onclick="document.getElementById(&#39;hashi-video-menu&#39;).toggleAttribute(&#39;hidden&#39;)" class="inline-flex items-center gap-xs px-sm py-xs bg-secondary text-on-secondary border border-outline rounded-full font-label text-label-sm cursor-pointer">
+              🎥 視訊▴
+            </button>
+          </div>
+        </div>
+      </footer>
     </section>
   </main>
 
+  <!-- Save Code Modal -->
+  <div id="hashi-save-modal" hidden class="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-md">
+    <div role="dialog" aria-modal="true" aria-label="存檔代碼" class="hard-shadow-lg bg-surface-elevated border-4 border-outline rounded-xl p-md w-full max-w-sm flex flex-col gap-sm">
+      <div class="flex items-center justify-between">
+        <span class="font-title text-title-md text-on-surface-elevated">💾 遊戲存檔代碼</span>
+        <button type="button" onclick="document.getElementById(&#39;hashi-save-modal&#39;).setAttribute(&#39;hidden&#39;,&#39;&#39;)" class="px-sm py-0.5 bg-surface text-on-surface border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">✕</button>
+      </div>
+      <div class="p-sm bg-surface border-2 border-outline rounded-md font-mono text-title-md text-center tracking-wider">HASHI-7724-BN</div>
+      <button type="button" onclick="document.getElementById(&#39;hashi-save-modal&#39;).setAttribute(&#39;hidden&#39;,&#39;&#39;)" class="hard-interactive hard-shadow-sm py-xs bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-lg cursor-pointer">複製並關閉</button>
+    </div>
+  </div>
+
+  <!-- Chat Modal -->
+  <div id="hashi-chat-modal" hidden class="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-md">
+    <div role="dialog" aria-modal="true" aria-label="對局聊天室" class="hard-shadow-lg bg-surface-elevated border-4 border-outline rounded-xl p-md w-full max-w-md flex flex-col gap-sm">
+      <div class="flex items-center justify-between gap-xs">
+        <div class="flex items-center gap-xs">
+          <span class="font-title text-title-md text-on-surface-elevated">💬 對局聊天室</span>
+          <span class="w-5 h-5 rounded-full bg-red-600 text-white border border-outline font-mono text-[10px] inline-flex items-center justify-center font-bold">3</span>
+        </div>
+        <div class="flex items-center gap-xs">
+          <button type="button" title="收合最小化" onclick="document.getElementById(&#39;hashi-chat-body&#39;).toggleAttribute(&#39;hidden&#39;)" class="px-sm py-0.5 bg-surface text-on-surface border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">🔽</button>
+          <button type="button" title="關閉" onclick="toggleGfChat(&#39;hashi-chat-modal&#39;)" class="px-sm py-0.5 bg-surface text-on-surface border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer">✕</button>
+        </div>
+      </div>
+      <div id="hashi-chat-body" class="flex flex-col gap-sm">
+        <div id="hashi-chat-list" class="flex flex-col gap-1 max-h-44 overflow-y-auto pr-xs">
+          <div class="self-center px-sm py-0.5 bg-surface-muted text-on-surface-muted border-2 border-outline rounded-full font-label text-[11px]">👋 小美加入了房間</div>
+          <div class="text-label-sm font-body text-on-surface bg-surface px-xs py-1 rounded-sm border border-outline-subtle"><span class="font-label">小美：</span>右邊島嶼快連完了！</div>
+          <div class="self-center px-sm py-0.5 bg-surface-muted text-on-surface-muted border-2 border-outline rounded-full font-label text-[11px]">🪪 阿哲改名為黑熊</div>
+          <div class="text-label-sm font-body text-on-surface bg-surface px-xs py-1 rounded-sm border border-outline-subtle"><span class="font-label">大雄：</span>雲霧遮住我了啦</div>
+          <div class="self-center px-sm py-0.5 bg-surface-muted text-on-surface-muted border-2 border-outline rounded-full font-label text-[11px]">📡 房主連線中斷，正在自動接管</div>
+        </div>
+        <div class="relative">
+          <div id="hashi-emoji-picker" hidden class="absolute bottom-full left-0 mb-xs p-xs bg-surface-elevated border-2 border-outline rounded-md hard-shadow-md grid grid-cols-6 gap-1 z-30">
+            <button type="button" onclick="insertEmoji(&#39;hashi-chat-input&#39;,&#39;😀&#39;,&#39;hashi-emoji-picker&#39;)" class="p-1 hover:bg-surface rounded cursor-pointer text-base">😀</button>
+            <button type="button" onclick="insertEmoji(&#39;hashi-chat-input&#39;,&#39;😂&#39;,&#39;hashi-emoji-picker&#39;)" class="p-1 hover:bg-surface rounded cursor-pointer text-base">😂</button>
+            <button type="button" onclick="insertEmoji(&#39;hashi-chat-input&#39;,&#39;🔥&#39;,&#39;hashi-emoji-picker&#39;)" class="p-1 hover:bg-surface rounded cursor-pointer text-base">🔥</button>
+            <button type="button" onclick="insertEmoji(&#39;hashi-chat-input&#39;,&#39;👏&#39;,&#39;hashi-emoji-picker&#39;)" class="p-1 hover:bg-surface rounded cursor-pointer text-base">👏</button>
+            <button type="button" onclick="insertEmoji(&#39;hashi-chat-input&#39;,&#39;💣&#39;,&#39;hashi-emoji-picker&#39;)" class="p-1 hover:bg-surface rounded cursor-pointer text-base">💣</button>
+            <button type="button" onclick="insertEmoji(&#39;hashi-chat-input&#39;,&#39;🎉&#39;,&#39;hashi-emoji-picker&#39;)" class="p-1 hover:bg-surface rounded cursor-pointer text-base">🎉</button>
+          </div>
+          <form onsubmit="sendGfChat(event, &#39;hashi-chat-input&#39;, &#39;hashi-chat-list&#39;, &#39;hashi-chat-count&#39;)" class="flex items-center gap-xs">
+            <button type="button" title="表情符號" onclick="document.getElementById(&#39;hashi-emoji-picker&#39;).toggleAttribute(&#39;hidden&#39;)" class="px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer shrink-0">😊</button>
+            <input id="hashi-chat-input" type="text" placeholder="輸入訊息..." class="flex-1 min-w-0 px-sm py-xs bg-surface text-on-surface border-2 border-outline rounded-sm font-body text-label-sm">
+            <button type="submit" class="hard-interactive hard-shadow-sm px-md py-xs bg-secondary text-on-secondary border-2 border-outline rounded-sm font-label text-label-sm cursor-pointer shrink-0">送出</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
+    function setHashiMode(mode) {
+      ['pen', 'draft', 'doodle'].forEach(function(m) {
+        var b = document.getElementById('hashi-mode-' + m);
+        b.className = m === mode
+          ? 'hard-shadow-sm py-xs px-xs bg-secondary text-on-secondary border-2 border-outline rounded-md font-label text-label-sm cursor-pointer'
+          : 'hard-interactive hard-shadow-sm py-xs px-xs bg-surface text-on-surface border-2 border-outline rounded-md font-label text-label-sm cursor-pointer';
+      });
+      if (mode === 'doodle') {
+        document.getElementById('hashi-doodle-menu').removeAttribute('hidden');
+      }
+    }
     function toggleGfChat(id) {
       document.getElementById(id).toggleAttribute('hidden');
+    }
+    function insertEmoji(inputId, emoji, pickerId) {
+      var inp = document.getElementById(inputId);
+      if (inp) {
+        inp.value = (inp.value || '') + emoji;
+        inp.focus();
+      }
+      if (pickerId) {
+        var p = document.getElementById(pickerId);
+        if (p) p.setAttribute('hidden', '');
+      }
     }
     function toggleMediaBtn(btn, kind) {
       var active = btn.getAttribute('data-off') !== '1';
       if (active) {
         btn.setAttribute('data-off', '1');
-        btn.className = 'p-1 bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm cursor-pointer opacity-75';
+        btn.className = 'px-sm py-xs bg-surface-muted text-on-surface-muted border border-outline-subtle rounded-sm font-label text-label-sm cursor-pointer opacity-75';
       } else {
         btn.removeAttribute('data-off');
         btn.className = kind === 'spk'
-          ? 'p-1 bg-tertiary text-on-tertiary border border-outline rounded-sm cursor-pointer'
-          : 'p-1 bg-secondary text-on-secondary border border-outline rounded-sm cursor-pointer';
+          ? 'px-sm py-xs bg-tertiary text-on-tertiary border border-outline rounded-sm font-label text-label-sm cursor-pointer'
+          : 'px-sm py-xs bg-secondary text-on-secondary border border-outline rounded-sm font-label text-label-sm cursor-pointer';
       }
     }
     function sendGfChat(e, inputId, listId, countId) {
@@ -447,7 +562,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       if (!txt) return;
       var list = document.getElementById(listId);
       var row = document.createElement('div');
-      row.className = 'text-label-sm font-body text-on-surface bg-surface px-xs py-0.5 rounded-sm border border-outline-subtle';
+      row.className = 'text-label-sm font-body text-on-surface bg-surface px-xs py-1 rounded-sm border border-outline-subtle';
       var who = document.createElement('span');
       who.className = 'font-label';
       who.textContent = '你：';
