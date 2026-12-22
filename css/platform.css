@@ -64,14 +64,17 @@ background: #fffaf0;
   --plat-space-xl: 32px;
   --plat-press-ms: 120ms;
   --plat-toast-rise: 10px; /* Toast 升起距離（v1.55.0，比照 Stageshow --ss-toast-rise 參數化） */
+  --plat-font-display: 'Boogaloo', 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
+  --plat-font-body: 'Truculenta', 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
+  --plat-font-mono: 'Courier Prime', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 body[data-view="home"] {
   overscroll-behavior-y: none;
-  background-color: #edf2f8;
-  background-image: radial-gradient(#b6c6da 2px, transparent 2px);
-  background-size: 12px 12px;
+  background-color: var(--plat-surface, #f1f5f9);
+  background-image: radial-gradient(var(--plat-outline-subtle, #cbd5e1) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
   margin: 0; padding: 0;
-  font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
+  font-family: var(--plat-font-body);
 }
 .plat-view { display: none; }
 .plat-view.active { display: block; animation: platViewIn .26s var(--plat-ease-settle); }
@@ -98,11 +101,11 @@ body[data-view="home"] {
 #plat-back:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(30,41,59,1); }
 body[data-view="lobby"] {
   overscroll-behavior-y: none;
-  background-color: #edf2f8;
-  background-image: radial-gradient(#b6c6da 2px, transparent 2px);
-  background-size: 12px 12px;
+  background-color: var(--plat-surface, #f1f5f9);
+  background-image: radial-gradient(var(--plat-outline-subtle, #cbd5e1) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
   margin: 0; padding: 0;
-  font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
+  font-family: var(--plat-font-body);
 }
 /* v1.12.5：下方正方形 dock 條已刪除——聊天/視訊/離開房間統一在 PlatRoom 卡片內（膠囊＋離開鈕） */
 /* 視訊圓形頭像條（右側直排） */
@@ -134,16 +137,18 @@ body[data-view="lobby"] {
 #plat-chat-panel {
   pointer-events: auto; position: absolute; left: 50%; transform: translateX(-50%);
   bottom: calc(96px + env(safe-area-inset-bottom, 0px)); width: min(560px, 94vw);
-  background: rgba(255,250,240,.94); /* v1.79.0：保留半透明、不加 backdrop-blur（design_system 禁 glassmorphism） */
-  border: 3px solid var(--plat-ink); border-radius: var(--plat-radius-lg); overflow: hidden;
+  background: rgba(255,250,240,.96); /* v2.0.0：保留半透明、不加 backdrop-blur，overflow:visible 讓 😊 表情盤往上展開不裁切 */
+  border: 3px solid var(--plat-ink); border-radius: var(--plat-radius-lg); overflow: visible;
   box-shadow: var(--plat-shadow); display: flex; flex-direction: column;
 }
 #plat-chat-head {
+  position: relative; z-index: 30;
   background: var(--plat-akari); padding: 8px 12px; font-weight: 900; color: #172554; border-bottom: 3px solid var(--plat-ink);
+  border-radius: 13px 13px 0 0;
   display: flex; justify-content: space-between; align-items: center; cursor: pointer;
 }
 #plat-chat-head button { background: transparent; border: none; font-size: 15px; cursor: pointer; padding: 2px 6px; }
-#plat-chat-body { display: flex; flex-direction: column; }
+#plat-chat-body { position: relative; display: flex; flex-direction: column; border-radius: 0 0 13px 13px; }
 #plat-chat-list { height: 38vh; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .plat-msg { font-size: 14px; font-weight: 700; color: var(--plat-ink); word-break: break-word; }
 /* v1.61.0 K2 泡泡造型（使用者拍板）：訊息列改 flex 對齊——自己靠右、他人靠左、系統置中；泡泡本體 .plat-bubble（面板本體與進場節奏不動）。 */
@@ -152,19 +157,19 @@ body[data-view="lobby"] {
 #plat-chat-list .plat-msg.sys { justify-content: center; }
 .plat-bubble { max-width: 78%; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.95); border: 2px solid var(--plat-ink); box-shadow: var(--plat-shadow-sm); overflow-wrap: break-word; } /* v1.79.0：泡泡硬邊框硬陰影 */
 .plat-bubble .who { display: block; font-size: 11px; font-weight: 900; margin-bottom: 2px; }
-.plat-bubble-sys { background: var(--plat-surface-muted); color: #475569; border: 2px solid var(--plat-outline-subtle); border-radius: 999px; padding: 3px 12px; font-size: 12px; font-weight: 800; text-align: center; }
-.plat-msg.sys { color: #64748b; font-size: 12px; }
-#plat-chat-inputrow { display: flex; gap: 8px; padding: 8px 10px; border-top: 2px solid rgba(30,41,59,.15); }
+.plat-bubble-sys { background: var(--plat-paper); color: var(--plat-ink); border: 2.5px solid var(--plat-ink); box-shadow: var(--plat-shadow-sm); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 900; text-align: center; }
+.plat-msg.sys { color: var(--plat-ink); font-size: 12px; }
+#plat-chat-inputrow { display: flex; gap: 8px; padding: 8px 10px; border-top: 2px solid rgba(30,41,59,.15); position: relative; }
 /* v1.61.3 聊天可見留白：聊天面板浮動於 bottom:96px、縮小態標題列約 46px → 捲動內容底部留 156px＋安全區，最後一列能完整捲到聊天列上方；聊天關閉（body 無 plat-chat-vis）留白自動歸零 */
 body.plat-chat-vis #view-lobby, body.plat-chat-vis #view-mines { padding-bottom: calc(156px + env(safe-area-inset-bottom, 0px)); }
 body.plat-chat-vis .plat-chat-clear { padding-bottom: calc(156px + env(safe-area-inset-bottom, 0px)); }
 #plat-chat-input { flex: 1; min-width: 0; border: 2px solid var(--plat-ink); border-radius: 10px; padding: 7px 10px; font-weight: 700; }
 #plat-chat-send { background: var(--plat-akari); border: 2px solid var(--plat-ink); border-radius: 10px; padding: 7px 16px; font-weight: 900; cursor: pointer; box-shadow: 2px 2px 0 rgba(30,41,59,1); }
 #plat-chat-emoji { background: var(--plat-paper-elevated); border: 2px solid var(--plat-ink); border-radius: 10px; padding: 7px 10px; font-size: 16px; line-height: 1; cursor: pointer; box-shadow: 2px 2px 0 rgba(30,41,59,1); }
-#plat-chat-emojis { grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 8px 10px; border-top: 2px solid rgba(30,41,59,.15); max-height: 168px; overflow-y: auto; background: rgba(255,255,255,.65); }
+#plat-chat-emojis { position: absolute; bottom: 100%; left: 8px; right: 8px; margin-bottom: 6px; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 8px 10px; border: 3px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow); max-height: 168px; overflow-y: auto; background: var(--plat-paper); z-index: 25; }
 .plat-emoji-btn { background: transparent; border: none; font-size: 21px; line-height: 1.25; padding: 3px 0; cursor: pointer; border-radius: 8px; }
 .plat-emoji-btn:active { background: rgba(96,165,250,.35); }
-.plat-unread { background: #ef4444; color: var(--plat-paper-elevated); border-radius: 9999px; font-size: 10px; padding: 1px 7px; font-weight: 900; }
+.plat-unread { background: var(--plat-error, #dc2626); color: #fff; border-radius: 9999px; border: 2px solid var(--plat-ink); font-size: 10px; min-width: 20px; height: 20px; line-height: 16px; padding: 0 5px; font-weight: 900; text-align: center; box-sizing: border-box; }
 /* 大廳 */
 /* 代表色摩天輪（v1.22.0 工廠化：大廳與選色覆蓋層共用 .fw-* 一份樣式；動畫由 JS 逐格驅動以維持車廂正立。
    狀態：未決定＝慢轉＋圓心「？」；選色＝加速後緩停；彩虹＝持續自轉＋色相動畫。彩虹顯示一律走 .plat-rainbow-anim 動態變色，不用靜態漸層） */
@@ -230,7 +235,8 @@ body.plat-chat-vis .plat-chat-clear { padding-bottom: calc(156px + env(safe-area
 body.plat-room-on[data-view="lobby"],
 body.plat-room-on[data-view="sudoku"],
 body.plat-room-on[data-view="hashi"],
-body.plat-room-on[data-view="mines"] {
+body.plat-room-on[data-view="mines"],
+body.plat-room-on[data-view="akari"] {
   background-color: #2b3a55 !important;
   background-image: none !important;
 }
@@ -371,7 +377,7 @@ body.plat-room-on[data-view="mines"] {
 .home-main { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 896px; }
 .home-sheet { background: var(--plat-paper); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-xl); box-shadow: var(--plat-shadow-lg); padding: var(--plat-space-xl); box-sizing: border-box; width: 100%; }
 .home-bricks { display: flex; justify-content: center; gap: 8px; flex-wrap: nowrap; margin: 0 0 var(--plat-space-md); }
-.home-brick { display: inline-block; padding: 8px 14px; border: 4px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow); font-size: 44px; line-height: 1.15; font-weight: 900; color: var(--plat-ink); }
+.home-brick { display: inline-block; padding: 8px 14px; border: 4px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow); font-family: var(--plat-font-display); font-size: 44px; line-height: 1.15; font-weight: 900; color: var(--plat-ink); }
 .home-brick-1 { background: var(--plat-sudoku); transform: rotate(-2deg); }
 .home-brick-2 { background: var(--plat-mines); transform: rotate(2deg); }
 .home-brick-3 { background: var(--plat-hashi); transform: rotate(-1deg); }
@@ -391,16 +397,36 @@ body.plat-room-on[data-view="mines"] {
 .home-ic-tile-ink { background: var(--plat-ink); color: var(--plat-paper-elevated); }
 .home-ic { width: 30px; height: 30px; }
 .home-card-titles, .home-banner-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.home-card-name { font-size: 26px; font-weight: 900; line-height: 1.2; color: var(--plat-ink); }
+.home-card-name { font-family: var(--plat-font-display); font-size: 26px; font-weight: 900; line-height: 1.2; color: var(--plat-ink); }
 .home-card-sub { font-size: 13px; font-weight: 700; color: rgba(30,41,59,.72); }
 .home-card-arrow { width: 32px; height: 32px; flex-shrink: 0; border-radius: var(--plat-radius-full); background: var(--plat-paper-elevated); border: 2px solid var(--plat-ink); display: flex; align-items: center; justify-content: center; color: var(--plat-ink); }
 .home-card-arrow svg { width: 18px; height: 18px; }
 .home-card-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--plat-space-sm); width: 100%; }
 .home-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; background: var(--plat-paper-elevated); color: var(--plat-ink); border: 2px solid var(--plat-ink); border-radius: 6px; font-size: 12.5px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .home-pill-done { background: var(--plat-success); color: #fff; }
-.home-pill-best { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.home-pill-best { font-family: var(--plat-font-mono); }
+.home-active-room { display: flex; align-items: center; justify-content: space-between; gap: var(--plat-space-sm); margin-top: var(--plat-space-md); padding: 10px 14px; background: #dcfce7; border: 3px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow-sm); color: var(--plat-ink); font-weight: 900; font-size: 14px; }
+.home-active-room-text { font-family: var(--plat-font-mono); font-weight: 900; }
+.home-active-room-btn { flex-shrink: 0; padding: 6px 14px; background: var(--plat-paper-elevated); color: var(--plat-ink); border: 2.5px solid var(--plat-ink); border-radius: 8px; box-shadow: var(--plat-shadow-sm); font-weight: 900; font-size: 13px; cursor: pointer; }
 .home-banner { --ph-sh: 4px; display: flex; align-items: center; gap: var(--plat-space-md); width: 100%; text-align: left; margin-top: var(--plat-space-md); padding: var(--plat-space-lg); background: var(--plat-paper-elevated); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-lg); box-shadow: var(--plat-shadow); color: var(--plat-ink); cursor: pointer; font-family: inherit; box-sizing: border-box; }
 .home-banner-cta { flex-shrink: 0; padding: 8px 18px; background: var(--plat-sudoku); border: 2px solid var(--plat-ink); border-radius: 8px; box-shadow: var(--plat-shadow-sm); font-weight: 900; font-size: 15px; color: var(--plat-ink); white-space: nowrap; }
+.home-mp-card { flex-direction: column; align-items: stretch; cursor: default; gap: 12px; }
+.home-mp-top { display: flex; align-items: center; gap: var(--plat-space-md); min-width: 0; }
+.home-mp-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.home-mp-input { flex: 1 1 120px; min-width: 0; padding: 8px 12px; border: 3px solid var(--plat-ink); border-radius: 10px; background: var(--plat-paper); color: var(--plat-ink); font-family: var(--plat-font-mono); font-weight: 900; font-size: 16px; letter-spacing: 0.12em; text-align: center; box-sizing: border-box; }
+.home-mp-input:focus { outline: 3px solid var(--plat-akari); outline-offset: 1px; }
+.home-mp-btn { flex: 0 0 auto; padding: 8px 14px; border: 3px solid var(--plat-ink); border-radius: 10px; box-shadow: var(--plat-shadow-sm); font-weight: 900; font-size: 14px; color: var(--plat-ink); cursor: pointer; white-space: nowrap; }
+.home-mp-btn-join { background: var(--plat-hashi); }
+.home-mp-btn-qr { background: var(--plat-paper-elevated); }
+.home-mp-btn-create { background: var(--plat-sudoku); }
+@media (max-width: 719px) {
+  .home-mp-card { gap: 8px; }
+  .home-mp-top { gap: 10px; }
+  .home-mp-controls { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
+  .home-mp-input { padding: 6px 8px; font-size: 14px; letter-spacing: 0.06em; }
+  .home-mp-btn { padding: 6px 10px; font-size: 13px; }
+  .home-mp-btn-create { grid-column: 1 / -1; }
+}
 .home-footer { flex-shrink: 0; padding: var(--plat-space-md) 0 var(--plat-space-sm); color: var(--plat-ink); font-weight: 900; font-size: 13px; opacity: .6; letter-spacing: .05em; text-align: center; }
 @media (min-width: 720px) { .home-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 719px) {
@@ -504,7 +530,8 @@ body.plat-room-on[data-view="mines"] {
 #view-mines { --plat-accent: var(--plat-mines); --plat-accent-soft: #ffedd5; }
 #view-akari { --plat-accent: var(--plat-akari); --plat-accent-soft: #dbeafe; }
 /* 對局外框：奶油紙＋墨硬邊框＋硬陰影（token 化；各款 paper 已統一 #fffaf0） */
-[data-pframe="1"].plat-game-frame { border-color: var(--plat-ink); border-radius: var(--plat-radius-lg); box-shadow: var(--plat-shadow-lg); background: var(--plat-paper); }
+[data-pframe="1"].plat-game-frame { border-color: var(--plat-ink); border-radius: var(--plat-radius-lg); box-shadow: var(--plat-shadow-lg); background: var(--plat-paper); overflow: visible !important; }
+#plat-bar, .plat-bar-inner { overflow: visible !important; }
 .plat-game-body { background: var(--plat-paper); }
 /* 道具欄（四款共用 class 掛載點）：手機維持各款現行浮動/堆疊，僅補紙面卡底（不改位置） */
 .plat-item-rail { }
@@ -549,6 +576,14 @@ body.plat-room-on[data-view="mines"] {
 #plat-qr-video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .qr-scan-guide { position: absolute; inset: 12%; border: 3px dashed rgba(255,255,255,.9); border-radius: 14px; pointer-events: none; }
 .qr-scan-status { font-weight: 900; font-size: 14px; color: var(--plat-on-surface-muted); margin: 12px 0; min-height: 20px; }
+.qr-scan-status[data-err="1"] { color: var(--plat-error, #dc2626); }
 .qr-scan-cancel { width: 100%; padding: 12px; background: #fff; border: 3px solid var(--plat-ink); border-radius: 12px; font-weight: 900; font-size: 16px; color: var(--plat-ink); box-shadow: 3px 3px 0 rgba(30,41,59,1); cursor: pointer; }
 #lob-qr-scan, #lob-qr-scan2, #plat-qr-cancel { transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
 @media (prefers-reduced-motion: reduce) { #lob-qr-scan, #lob-qr-scan2, #plat-qr-cancel { transition: none !important; } }
+
+/* ===== v2.0.0 上帝視角喝采橫幅 (#plat-cheer-layer) ===== */
+#plat-cheer-layer { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 99993; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; max-width: 92vw; }
+.plat-cheer-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: var(--plat-paper); color: var(--plat-ink); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius-full); box-shadow: var(--plat-shadow); font-weight: 900; font-size: 14px; white-space: nowrap; animation: platPopIn 180ms var(--plat-ease-settle) both; }
+.plat-cheer-dot { width: 12px; height: 12px; border-radius: 9999px; border: 2px solid var(--plat-ink); flex-shrink: 0; }
+.plat-cheer-pill.out { opacity: 0; transform: translateY(-6px) scale(0.96); transition: opacity 220ms ease, transform 220ms ease; }
+@media (prefers-reduced-motion: reduce) { .plat-cheer-pill { animation: none; } .plat-cheer-pill.out { transition: none; } }

@@ -5,16 +5,27 @@
 - 各 app 的 createRoot 目標改成自己的掛載點（sudoku-root / hashi-root），來源專案不動
 用法: python3 build.py [output.html]
 """
-import os, re, sys
+import argparse, os, re, shutil, subprocess, sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-HASHI = os.path.expanduser('~/workspace/game/hashi-site')
-SUDOKU = os.path.expanduser('~/workspace/game/sudoku-site')
-MINES = os.path.expanduser('~/workspace/game/mines-site')
-AKARI = os.path.expanduser('~/workspace/game/akari-site')
-_args = [a for a in sys.argv[1:] if not a.startswith('--')]
-DIAG = '--diag' in sys.argv
-OUT = _args[0] if _args else os.path.join(BASE, 'platform-v1-test.html')
+WS = os.path.dirname(BASE)
+REPO_ROOT = os.path.dirname(WS)
+HASHI = os.path.join(WS, 'hashi-site')
+SUDOKU = os.path.join(WS, 'sudoku-site')
+MINES = os.path.join(WS, 'mines-site')
+AKARI = os.path.join(WS, 'akari-site')
+
+parser = argparse.ArgumentParser(description='Build 三磚益智 platform bundle or site')
+parser.add_argument('--site', nargs='?', const='__DEFAULT__', default=None, help='Build site + single-file index.html into outdir (default: repo root)')
+parser.add_argument('--build-dir', default=None, help='Directory for compiled game JS bundles (default: source/platform/.build)')
+parser.add_argument('--skip-compile', action='store_true', help='Skip running node compile.js and read existing bundles from --build-dir')
+parser.add_argument('--diag', action='store_true', help='Include #plat-status diagnostic bar in single-file bundle')
+parser.add_argument('out', nargs='?', default=None, help='Output path for single-file preview HTML (or site outdir when --site has no direct value)')
+args = parser.parse_args()
+
+DIAG = args.diag
+BUILD_DIR = os.path.abspath(args.build_dir) if args.build_dir else os.path.join(BASE, '.build')
+OUT = args.out if args.out else os.path.join(BASE, 'platform-v1-test.html')
 
 def read(root, p):
     return open(os.path.join(root, p), encoding='utf-8').read()
@@ -58,14 +69,14 @@ classics = '\n'.join([
 ])
 
 # 兩款 app 改為 build 時預編譯（各自的 Babel 版本），手機端直接執行、不再即時編譯
-import subprocess
-subprocess.run(['node', os.path.join(BASE, 'compile.js')], check=True)
+if not args.skip_compile:
+    subprocess.run(['node', os.path.join(BASE, 'compile.js'), '--outdir', BUILD_DIR], check=True)
 def js_safe(code):
     return code.replace('</script>', '<\\/script>')
-sudoku_app = js_safe(open(os.path.join(BASE, '.build', 'plat-sudoku-compiled.js'), encoding='utf-8').read())
-hashi_app = js_safe(open(os.path.join(BASE, '.build', 'plat-hashi-compiled.js'), encoding='utf-8').read())
-mines_app = js_safe(open(os.path.join(BASE, '.build', 'plat-mines-compiled.js'), encoding='utf-8').read())
-akari_app = js_safe(open(os.path.join(BASE, '.build', 'plat-akari-compiled.js'), encoding='utf-8').read())
+sudoku_app = js_safe(open(os.path.join(BUILD_DIR, 'plat-sudoku-compiled.js'), encoding='utf-8').read())
+hashi_app = js_safe(open(os.path.join(BUILD_DIR, 'plat-hashi-compiled.js'), encoding='utf-8').read())
+mines_app = js_safe(open(os.path.join(BUILD_DIR, 'plat-mines-compiled.js'), encoding='utf-8').read())
+akari_app = js_safe(open(os.path.join(BUILD_DIR, 'plat-akari-compiled.js'), encoding='utf-8').read())
 assert 'sudoku-root' in sudoku_app and 'hashi-root' in hashi_app and 'mines-root' in mines_app and 'akari-root' in akari_app
 
 
@@ -111,16 +122,14 @@ def build_site(outdir):
                 'body[data-view="akari"] {\n' + a_body + '\n}\n\n' + shell_css.strip() + '\n')
     open(os.path.join(outdir, 'css/platform.css'), 'w', encoding='utf-8').write(plat_css)
     # js: classics + compiled apps + shell
-    import shutil, subprocess
     shutil.copy(os.path.join(SUDOKU, 'js/engine.js'), os.path.join(outdir, 'js/sudoku/engine.js'))
     shutil.copy(os.path.join(AKARI, 'js/engine.js'), os.path.join(outdir, 'js/akari/engine.js'))
     for f in ['solver.js', 'puzzle.js']:
         shutil.copy(os.path.join(HASHI, 'js', f), os.path.join(outdir, 'js/hashi', f))
-    subprocess.run(['node', os.path.join(BASE, 'compile.js')], check=True)
-    shutil.copy(os.path.join(BASE, '.build', 'plat-sudoku-compiled.js'), os.path.join(outdir, 'js/sudoku/app.compiled.js'))
-    shutil.copy(os.path.join(BASE, '.build', 'plat-hashi-compiled.js'), os.path.join(outdir, 'js/hashi/app.compiled.js'))
-    shutil.copy(os.path.join(BASE, '.build', 'plat-mines-compiled.js'), os.path.join(outdir, 'js/mines/app.compiled.js'))
-    shutil.copy(os.path.join(BASE, '.build', 'plat-akari-compiled.js'), os.path.join(outdir, 'js/akari/app.compiled.js'))
+    shutil.copy(os.path.join(BUILD_DIR, 'plat-sudoku-compiled.js'), os.path.join(outdir, 'js/sudoku/app.compiled.js'))
+    shutil.copy(os.path.join(BUILD_DIR, 'plat-hashi-compiled.js'), os.path.join(outdir, 'js/hashi/app.compiled.js'))
+    shutil.copy(os.path.join(BUILD_DIR, 'plat-mines-compiled.js'), os.path.join(outdir, 'js/mines/app.compiled.js'))
+    shutil.copy(os.path.join(BUILD_DIR, 'plat-akari-compiled.js'), os.path.join(outdir, 'js/akari/app.compiled.js'))
     shutil.copy(os.path.join(BASE, 'shell.js'), os.path.join(outdir, 'js/platform/shell.js'))
     shutil.copy(os.path.join(BASE, 'platform-icon.png'), os.path.join(outdir, 'platform-icon.png'))
     # index.html from shell template with file references instead of inlining
@@ -168,8 +177,8 @@ def assemble_bundle():
     assert '<!--' not in html, '尚有未填的 placeholder'
     return html
 
-if '--site' in sys.argv:
-    outdir = _args[0] if _args else os.path.expanduser('~/workspace/game/site')
+if args.site is not None:
+    outdir = (args.out if args.out else REPO_ROOT) if args.site == '__DEFAULT__' else args.site
     build_site(outdir)  # 舊多檔資產照舊寫入（凍結備援：卡在舊版 index 的手機走舊路徑仍找得到檔案，不會 404）
     single = inline_vendors(assemble_bundle())
     open(os.path.join(outdir, 'index.html'), 'w', encoding='utf-8').write(single)
@@ -177,5 +186,6 @@ if '--site' in sys.argv:
     sys.exit(0)
 
 html = assemble_bundle()
+os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
 open(OUT, 'w', encoding='utf-8').write(html)
 print(f'build ok -> {OUT} ({len(html)//1024} KB)')

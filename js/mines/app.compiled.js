@@ -53,7 +53,6 @@ function PlatNum(props) {
 }
 
 // ---------- 小工具（storage 一律 try/catch：iOS 預覽 webview 會封鎖 localStorage） ----------
-
 // PlatIc：框架/操作圖示 SVG（v1.80.0 對局換裝）——殼 window.PlatIcon 渲染；無殼/混版舊殼退 emoji 文字。棋盤內 💡🚩💣 不走這裡、保留原樣。
 function PlatIc(props) {
   var ref = useRef(null);
@@ -551,7 +550,7 @@ function fmtTime(sec) {
   sec = Math.max(0, Math.floor(sec || 0));
   var m = Math.floor(sec / 60),
     s = sec % 60;
-  return m + ':' + (s < 10 ? '0' : '') + s;
+  return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
 }
 function todayStr(d) {
   d = d || new Date();
@@ -1169,6 +1168,7 @@ function MinesGame() {
   var creditedMinesRef = useRef({}); // 已計入額度的雷格（防拔插重刷）
   var milestoneRef = useRef(0); // 已通報的里程碑段數（每 5% 一段，只增不減——被回填打回去也不重報）
   var lastOneDoneRef = useRef(false); // 最後一位轉換只做一次
+  var itemHitsRef = useRef(0); // 道具命中數（發動 MINE_HIT question/backfill 次數）
   var autoItemIvRef = useRef(null);
   var autoGiftIvRef = useRef(null);
   function itemSay(msg) {
@@ -1341,6 +1341,7 @@ function MinesGame() {
     creditedMinesRef.current = {};
     milestoneRef.current = 0;
     lastOneDoneRef.current = false;
+    itemHitsRef.current = 0;
     if (autoItemIvRef.current) {
       clearInterval(autoItemIvRef.current);
       autoItemIvRef.current = null;
@@ -1380,7 +1381,8 @@ function MinesGame() {
     milestones: milestoneRef.current,
     mistakes: mistakesRef.current,
     mistLeft: mistLeft,
-    zoom: zoom
+    zoom: zoom,
+    itemHits: itemHitsRef.current
   };
   useEffect(function () {
     if (typeof window === 'undefined') return;
@@ -2015,21 +2017,29 @@ function MinesGame() {
     setMyOutcome = _useState86[1]; // 'finished'|'boom'
   var _useState87 = useState(false),
     _useState88 = _slicedToArray(_useState87, 2),
-    leaveArm = _useState88[0],
-    setLeaveArm = _useState88[1];
-  // 離開選單與標頭規則開合已收編殼 PlatTopCard/PlatLeaveMenu（框架層 F2）：規則預設開合以 PlatTopCard.setRulesOpen 設定（單機/每日展開、多人收合）
-  var _useState89 = useState(''),
+    viewMyBoard = _useState88[0],
+    setViewMyBoard = _useState88[1];
+  var _useState89 = useState(false),
     _useState90 = _slicedToArray(_useState89, 2),
-    coopBoomBy = _useState90[0],
-    setCoopBoomBy = _useState90[1];
-  var _useState91 = useState(null),
+    leaveArm = _useState90[0],
+    setLeaveArm = _useState90[1];
+  function getMineErrors(outcomeOverride) {
+    var out = outcomeOverride || outcomeRef.current;
+    return (mistakesRef.current || 0) + (out === 'boom' ? 1 : 0);
+  }
+  // 離開選單與標頭規則開合已收編殼 PlatTopCard/PlatLeaveMenu（框架層 F2）：規則預設開合以 PlatTopCard.setRulesOpen 設定（單機/每日展開、多人收合）
+  var _useState91 = useState(''),
     _useState92 = _slicedToArray(_useState91, 2),
-    cdNum = _useState92[0],
-    setCdNum = _useState92[1];
-  var _useState93 = useState(0),
+    coopBoomBy = _useState92[0],
+    setCoopBoomBy = _useState92[1];
+  var _useState93 = useState(null),
     _useState94 = _slicedToArray(_useState93, 2),
-    waitTick = _useState94[0],
-    setWaitTick = _useState94[1];
+    cdNum = _useState94[0],
+    setCdNum = _useState94[1];
+  var _useState95 = useState(0),
+    _useState96 = _slicedToArray(_useState95, 2),
+    waitTick = _useState96[0],
+    setWaitTick = _useState96[1];
   var mpRef = useRef({
     on: false,
     isHost: false,
@@ -2156,6 +2166,7 @@ function MinesGame() {
     finalRef.current = null;
     setMyOutcome(null);
     outcomeRef.current = null;
+    setViewMyBoard(false);
     setCdNum(null);
     iAmSpecRef.current = false;
     resetItems();
@@ -2286,11 +2297,15 @@ function MinesGame() {
     var pi = Math.floor(prog * 100);
     if (pi !== lastProgRef.current) {
       lastProgRef.current = pi;
+      var tmsP = mpRef.current.startAt ? Math.max(0, Date.now() - mpRef.current.startAt) : 0;
       mpSend({
         type: 'MINE_PROGRESS',
         uid: myId,
         progress: prog,
-        eff: eff
+        eff: eff,
+        timeMs: tmsP,
+        errorCount: getMineErrors(),
+        itemHits: itemHitsRef.current
       });
     }
     stateArgsRef.current = [cellsArr, numsArr, layoutArr];
@@ -2348,16 +2363,29 @@ function MinesGame() {
       outcomeRef.current = 'finished';
       setMyOutcome('finished');
       var tms = Date.now() - mpRef.current.startAt;
+      var errsW = getMineErrors('finished'),
+        hitsW = itemHitsRef.current;
       raceSendState(cellsArr, numsArr, layoutArr, true);
       godSet(myId, {
         state: 'finished',
         timeMs: tms,
-        progress: 1
+        progress: 1,
+        errorCount: errsW,
+        itemHits: hitsW
       });
       mpSend({
         type: 'MINE_FINISH',
         uid: myId,
-        timeMs: tms
+        timeMs: tms,
+        errorCount: errsW,
+        itemHits: hitsW
+      });
+      if (typeof window !== 'undefined' && window.__PLAT_REPORT_STATS) window.__PLAT_REPORT_STATS({
+        game: 'mines',
+        timeMs: tms,
+        errors: errsW,
+        itemHits: hitsW,
+        outcome: 'finished'
       });
       checkRaceEnd();
     } else if (statusRef.current === 'lost') {
@@ -2366,19 +2394,35 @@ function MinesGame() {
       var opened = openedSafeOf(cellsArr, layoutArr),
         total = layoutArr.length - (SIZES[mpRef.current.sizeId] || SIZES[9]).mines;
       var prog = total ? opened / total : 0;
+      var tmsB = mpRef.current.startAt ? Math.max(0, Date.now() - mpRef.current.startAt) : 0;
+      var errsB = getMineErrors('boom'),
+        hitsB = itemHitsRef.current;
       raceSendState(cellsArr, numsArr, layoutArr, true);
       var effB = effOfCells(cellsArr, layoutArr, numsArr);
       godSet(myId, {
         state: 'boom',
         progress: prog,
         effProgress: effB != null ? effB : prog,
-        boomAt: Date.now()
+        boomAt: Date.now(),
+        timeMs: tmsB,
+        errorCount: errsB,
+        itemHits: hitsB
       });
       mpSend({
         type: 'MINE_BOOM',
         uid: myId,
         progress: prog,
-        eff: effB != null ? effB : prog
+        eff: effB != null ? effB : prog,
+        timeMs: tmsB,
+        errorCount: errsB,
+        itemHits: hitsB
+      });
+      if (typeof window !== 'undefined' && window.__PLAT_REPORT_STATS) window.__PLAT_REPORT_STATS({
+        game: 'mines',
+        timeMs: tmsB,
+        errors: errsB,
+        itemHits: hitsB,
+        outcome: 'boom'
       });
       checkRaceEnd();
     } else {
@@ -2628,6 +2672,7 @@ function MinesGame() {
     ni[kind] -= 1;
     itemsRef.current = ni;
     setMyItems(ni);
+    itemHitsRef.current += 1;
     sendItemMsg({
       type: 'MINE_HIT',
       uid: myId,
@@ -3079,6 +3124,7 @@ function MinesGame() {
     finalRef.current = null;
     setMyOutcome(null);
     outcomeRef.current = null;
+    setViewMyBoard(false);
     setGodBoards({});
     godRef.current = {};
     dismissRef.current = null;
@@ -3136,13 +3182,23 @@ function MinesGame() {
       type: 'PLAYERS_UPDATE',
       players: playersRef.current
     });
-    hostBroadcast({
-      type: 'MINE_START',
-      seed: seed,
-      sizeId: szId,
-      startAt: startAt,
-      custom: mpRef.current.custom || undefined
-    }); // 自訂盤：規格隨開局訊息給來賓註冊（種子只決定雷位，尺寸不帶就會開成預設盤）
+    connsRef.current.forEach(function (c) {
+      // 自訂盤：規格隨開局訊息給來賓註冊；觀戰者不發 seed（與 hostOnJoin INIT 一致，防洩漏雷位）
+      if (!c || !c.open) return;
+      var pEntry = playersRef.current.find(function (p) {
+        return p.id === c.__uid;
+      });
+      var cSeed = pEntry && pEntry.spectator ? undefined : seed;
+      try {
+        c.send({
+          type: 'MINE_START',
+          seed: cSeed,
+          sizeId: szId,
+          startAt: startAt,
+          custom: mpRef.current.custom || undefined
+        });
+      } catch (e) {}
+    });
     startMatchLocal(seed, szId, startAt);
   }
 
@@ -3204,6 +3260,8 @@ function MinesGame() {
             progress: m.progress || 0
           };
           if (typeof m.eff === 'number') pp1.effProgress = m.eff;
+          if (typeof m.errorCount === 'number') pp1.errorCount = m.errorCount;
+          if (typeof m.itemHits === 'number') pp1.itemHits = m.itemHits;
           godSet(m.uid, pp1);
           if (H) hostBroadcast(m, conn);
           checkRaceEnd();
@@ -3222,16 +3280,21 @@ function MinesGame() {
           break;
         }
       case 'MINE_FINISH':
-        godSet(m.uid, {
-          state: 'finished',
-          timeMs: m.timeMs,
-          progress: 1,
-          effProgress: 1
-        });
-        if (H) hostBroadcast(m, conn);
-        checkRaceEnd();
-        tryConvertLastOne();
-        break;
+        {
+          var ppF = {
+            state: 'finished',
+            timeMs: m.timeMs,
+            progress: 1,
+            effProgress: 1
+          };
+          if (typeof m.errorCount === 'number') ppF.errorCount = m.errorCount;
+          if (typeof m.itemHits === 'number') ppF.itemHits = m.itemHits;
+          godSet(m.uid, ppF);
+          if (H) hostBroadcast(m, conn);
+          checkRaceEnd();
+          tryConvertLastOne();
+          break;
+        }
       case 'MINE_BOOM':
         {
           var pp3 = {
@@ -3240,6 +3303,8 @@ function MinesGame() {
             boomAt: Date.now()
           };
           if (typeof m.eff === 'number') pp3.effProgress = m.eff;
+          if (typeof m.errorCount === 'number') pp3.errorCount = m.errorCount;
+          if (typeof m.itemHits === 'number') pp3.itemHits = m.itemHits;
           godSet(m.uid, pp3);
           if (H) hostBroadcast(m, conn);
           checkRaceEnd();
@@ -3297,6 +3362,7 @@ function MinesGame() {
     conn.__uid = m.uid;
     var phase = mpRef.current.phase;
     var lateSpec = (phase === 'countdown' || phase === 'playing') && mpRef.current.mode === 'race' || phase === 'playing' && mpRef.current.mode === 'coop';
+    var wantSpec = lateSpec || !!m.spectator;
     var list = playersRef.current.slice();
     var ex = list.find(function (p) {
       return p.id === m.uid;
@@ -3305,7 +3371,8 @@ function MinesGame() {
       list = list.map(function (p) {
         return p.id === m.uid ? Object.assign({}, p, {
           name: m.pName,
-          offline: false
+          offline: false,
+          spectator: phase === 'waiting' && m.spectator != null ? !!m.spectator : p.spectator
         }) : p;
       });
     } else {
@@ -3320,7 +3387,7 @@ function MinesGame() {
         name: m.pName || '玩家',
         color: pend >= 0 ? list[pend].color : color,
         isHost: false,
-        spectator: lateSpec,
+        spectator: wantSpec,
         ready: false,
         offline: false
       };
@@ -3509,7 +3576,8 @@ function MinesGame() {
           var jm = {
             type: 'JOIN',
             uid: myId,
-            pName: sess.name
+            pName: sess.name,
+            spectator: !!(sess && sess.spectator)
           };
           if (hubColorRef.current) jm.color = hubColorRef.current;
           c.send(jm);
@@ -3555,6 +3623,7 @@ function MinesGame() {
       itemDelay: itemDelayS,
       hintOn: typeof st.hintOn === 'boolean' ? st.hintOn : sess.mode === 'coop'
     }; // v1.85.0 提示政策（附加欄位、舊房主依模式預設）
+    iAmSpecRef.current = !!(sess && sess.spectator);
     setHintPolicyOn(mpRef.current.hintOn);
     hintPolicyRef.current = mpRef.current.hintOn;
     hintRef.current = null;
@@ -3571,7 +3640,7 @@ function MinesGame() {
         name: sess.name,
         color: sess.hub && hubColorRef.current ? hubColorRef.current : MP_COLORS[0],
         isHost: true,
-        spectator: false,
+        spectator: !!(sess && sess.spectator),
         ready: false,
         offline: false
       }]; // hub 模式：房主代表色以殼帶入的為準；單機/獨立維持座位色
@@ -3843,6 +3912,7 @@ function MinesGame() {
   useEffect(function () {
     if (typeof window === 'undefined' || typeof window.PlatBar === 'undefined' || !window.PlatBar.isAttached()) return;
     if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'mines') return;
+    if (screen !== 'game') return;
     window.PlatBar.update({
       mode: inputMode === 'flag' ? 1 : inputMode === 'draw' ? 2 : 0,
       modes: [{
@@ -4024,6 +4094,7 @@ function MinesGame() {
     accent: ACCENT,
     titleChars: ['踩', '地', '雷'],
     enName: 'Minesweeper',
+    subtitle: '掃雷推演 · 首步安全保護',
     onAction: function onAction(name) {
       if (name === 'solo') openMinesSetup(false);else if (name === 'daily') startDaily(dailySelRef.current);else if (name === 'prev') setDailySel(shiftDate(dailySelRef.current, -1));else if (name === 'next') setDailySel(shiftDate(dailySelRef.current, 1));else if (name === 'cal') openDailyCal();else if (name === 'tutorial') openMinesTutorial();else if (name === 'lobby') {
         if (window.PLAT_show) window.PLAT_show('home');
@@ -4076,9 +4147,9 @@ function MinesGame() {
   };
   var platFrameCfgStable = useRef(null);
   if (!platFrameCfgStable.current) platFrameCfgStable.current = {
-    paper: '#fffaf0',
-    bodyCls: 'flex-1 w-full flex flex-col min-h-0'
-  }; // 框紙色＝本款原外框色；bodyCls：捲動欄＋底部列要無 padding 的 flex 欄
+    paper: '#FFFAF0',
+    bodyCls: 'flex-1 w-full flex flex-col min-h-0 overflow-visible'
+  }; // 框紙色＝本款原外框色；bodyCls：捲動欄＋底部列要無 padding 的 flex 欄 + overflow-visible 讓 PlatBar 向上彈層不裁切
   useEffect(function () {
     // PlatFrame 自我修復 attach（先於 PlatTopCard effect 宣告：同輪先建框、再掛頂欄）
     if (typeof window === 'undefined' || typeof window.PlatFrame === 'undefined') return;
@@ -4266,11 +4337,20 @@ function MinesGame() {
       id: 'lobby',
       label: '🏁 回等待室'
     }]).concat([homeBtn]); // 結算按鈕三款統一（美學稽核 V-11：同文案、同主次——看盤面／再來一局(primary)／回等待室／離開；錦標賽比照數獨數橋以回等待室為 primary）
+    var myErrs = getMineErrors(),
+      myHits = itemHitsRef.current;
+    var myTms = godRef.current[myId] && godRef.current[myId].timeMs || (startedAtRef.current ? Math.max(0, Date.now() - startedAtRef.current) : elapsed * 1000);
+    var myStatsObj = iAmSpec() ? undefined : {
+      errors: M.mode === 'coop' ? mistakesRef.current + (status === 'lost' ? 1 : 0) : myErrs,
+      itemHits: M.mode === 'coop' ? 0 : myHits,
+      timeText: M.mode === 'race' && myOutcome === 'boom' ? '💥 出局' : fmtTime(Math.floor(myTms / 1000))
+    };
     if (stage === 'fin') {
       specR = {
         accent: ACCENT,
         title: '競速結果',
         entries: raceFinal.entries,
+        myStats: myStatsObj,
         verdict: raceFinal.winnerUid === myId ? '🎉 你贏了！' : myOutcome === 'finished' ? '完賽了，本場名次如上！' : myOutcome === 'boom' ? '💥 你踩到雷出局了，名次照當時進度排。' : '本場比賽結束，名次如上。',
         buttons: stdBtns,
         onAction: acts
@@ -4296,6 +4376,7 @@ function MinesGame() {
         accent: ACCENT,
         title: '本場成績',
         waitingText: '等待其他玩家完成…',
+        myStats: myStatsObj,
         entries: res2.map(function (e) {
           return {
             key: e.p.id,
@@ -4317,6 +4398,7 @@ function MinesGame() {
       specR = {
         accent: ACCENT,
         title: '合作結果',
+        myStats: myStatsObj,
         entries: playersRef.current.filter(function (p) {
           return !p.pending;
         }).map(function (p) {
@@ -4449,36 +4531,47 @@ function MinesGame() {
     var content = '',
       bg = '',
       color = '',
-      extra = {};
+      extra = {},
+      borderCls = 'border-[#1E293B]';
     if (st === 'x') {
       content = '✗';
-      color = '#dc2626';
-      bg = '#fecaca';
-    } // 容錯踩雷格：引爆過、確認是雷，記 ✗ 續玩（任何狀態下都顯示 ✗，與最終出局的 💥 區分）
+      color = '#B91C1C';
+      bg = '#FEE2E2';
+      borderCls = 'border-2 border-[#DC2626]';
+    } // 容錯踩雷格：紅底紅框紅字 ✗
     else if (status === 'lost') {
       if (isMine && st !== 'f' && st !== 'L') {
         content = i === hitIdx ? '💥' : '💣';
-        bg = i === hitIdx ? '#fca5a5' : '#e2e8f0';
+        bg = i === hitIdx ? '#FEE2E2' : '#E2E8F0';
+        borderCls = i === hitIdx ? 'border-2 border-[#DC2626]' : 'border-2 border-[#1E293B]';
       } else if (st === 'f' && !isMine) {
         content = '❌';
-        bg = '#e2e8f0';
+        bg = '#E2E8F0';
+        borderCls = 'border-2 border-[#1E293B]';
       } else if (st === 'f' || st === 'L') {
         content = '🚩';
-        bg = '#e2e8f0';
+        color = '#DC2626';
+        bg = st === 'L' ? '#DCFCE7' : '#E2E8F0';
+        borderCls = st === 'L' ? 'border-2 border-[#4ADE80] ring-2 ring-[#16A34A]' : 'border-2 border-[#1E293B]';
       } else if (st === 'o') {
         content = num > 0 ? String(num) : '';
         color = NUM_COLORS[num] || '';
-        bg = '#fffaf0';
+        bg = '#FFFFFF';
+        borderCls = 'border border-[#CBD5E1]';
       } else {
-        bg = 'linear-gradient(145deg,#fdba74,#fb923c)';
+        bg = '#E2E8F0';
+        borderCls = 'border-2 border-[#1E293B]';
       }
     } else if (status === 'won' && isMine && st !== 'o') {
       content = '🚩';
-      bg = '#e2e8f0';
+      color = '#DC2626';
+      bg = '#E2E8F0';
+      borderCls = 'border-2 border-[#1E293B]';
     } else if (st === 'o') {
       content = num > 0 ? String(num) : '';
       color = NUM_COLORS[num] || '';
-      bg = '#fffaf0'; // v1.80.0：開格奶油紙
+      bg = '#FFFFFF';
+      borderCls = 'border border-[#CBD5E1]';
       if (mpRef.current.on && mpRef.current.mode === 'coop' && ownArr && ownArr[i] >= 0) {
         var opC = players[ownArr[i]];
         if (opC) {
@@ -4487,38 +4580,40 @@ function MinesGame() {
             boxShadow: 'inset 0 0 0 2px ' + opC.color
           });
         }
-      } // 合作貢獻著色：誰開的格就染誰的顏色
+      }
       var qfx = questionFx[i];
       if (qfx && qfx > Date.now() && num > 0) {
         content = '?';
-        color = '#7c3aed';
-        bg = '#ede9fe';
-      } // 問號干擾：數字被蓋成問號（本地效果、到期自動恢復）
+        color = '#7E22CE';
+        bg = '#F3E8FF';
+        borderCls = 'border-2 border-[#7E22CE]';
+      } // 問號干擾：紫底紫框 ?
     } else if (st === 'f' || st === 'L') {
       content = '🚩';
-      bg = st === 'L' ? 'linear-gradient(145deg,#bbf7d0,#4ade80)' : 'linear-gradient(145deg,#fdba74,#fb923c)';
-      if (st === 'L') extra = Object.assign({}, extra, {
-        boxShadow: 'inset 0 0 0 2px #16a34a'
-      }); // 禮物鎖定旗：綠底＋綠環，跟一般旗區分
+      color = '#DC2626';
+      bg = st === 'L' ? '#DCFCE7' : '#E2E8F0';
+      borderCls = st === 'L' ? 'border-2 border-[#4ADE80] ring-2 ring-[#16A34A]' : 'border-2 border-[#1E293B]';
     } else {
-      bg = 'linear-gradient(145deg,#fdba74,#fb923c)';
+      bg = 'linear-gradient(145deg,#FDBA74,#FB923C)';
+      borderCls = 'border-2 border-[#1E293B]';
     }
     var isHintCell = !!(hintRef.current && hintRef.current.hl && hintRef.current.hl.idx === i && st === 'h'); // v1.85.0 提示高亮（只在本機）
     if (isHintCell) {
-      bg = '#fde68a';
+      bg = '#FDE68A';
+      borderCls = 'border-2 border-[#D97706]';
       extra = Object.assign({}, extra, {
-        boxShadow: 'inset 0 0 0 3px #f59e0b'
+        boxShadow: 'inset 0 0 0 2px #F59E0B'
       });
       if (!content) {
         content = '✓';
-        color = '#b45309';
+        color = '#B45309';
       }
     }
     return /*#__PURE__*/React.createElement("button", {
       key: i,
       "data-cell": i,
       "data-hint": isHintCell ? '1' : undefined,
-      className: "mine-cell flex items-center justify-center font-black rounded-[4px] border border-[#1e293b]/25",
+      className: "mine-cell flex items-center justify-center font-black rounded-[4px] " + borderCls,
       style: Object.assign({
         width: zCellPx,
         height: zCellPx,
@@ -4637,6 +4732,34 @@ function MinesGame() {
       }
     }, rows);
   }
+  function openGodLeaveMenu() {
+    if (typeof window !== 'undefined' && window.PlatLeaveMenu) {
+      var canFE = !!(mpOn && typeof window.__PLAT_TOURN_CAN_FORCEEND === 'function' && window.__PLAT_TOURN_CAN_FORCEEND());
+      var btns = [{
+        id: 'lobby',
+        label: '🏁 回等待室',
+        kind: 'primary'
+      }, {
+        id: 'leave',
+        label: '🚪 離開房間',
+        kind: 'danger'
+      }];
+      if (canFE) btns.push({
+        id: 'forceend',
+        label: '🛑 強制結束錦標賽',
+        kind: 'danger'
+      });
+      window.PlatLeaveMenu.show({
+        title: '要離開對局嗎？',
+        buttons: btns,
+        onAction: function onAction(id) {
+          if (id === 'lobby') requestLobby();else if (id === 'leave') leaveMatch();else if (id === 'forceend' && window.__PLAT_TOURN_FORCEEND) window.__PLAT_TOURN_FORCEEND();
+        }
+      });
+    } else {
+      requestLobby();
+    }
+  }
   function renderGodPanel() {
     if (!mpOn || mpRef.current.mode !== 'race') return null;
     if (mpPhase !== 'playing' && mpPhase !== 'done') return null;
@@ -4658,22 +4781,43 @@ function MinesGame() {
       cells: '',
       nums: {}
     };
-    var title = myOutcome === 'boom' ? '💥 已出局・觀戰中' : myOutcome === 'finished' ? '🏁 已完賽・觀戰中' : '👁️ 觀戰中';
+    var myG = godBoards[myId] || {};
+    var myFinTime = myG.timeMs || 0;
+    var finsBeforeMe = players.filter(function (p) {
+      return p.id !== myId && godBoards[p.id] && godBoards[p.id].state === 'finished' && (godBoards[p.id].timeMs || 0) < myFinTime;
+    });
+    var isFirstPlace = myOutcome === 'finished' && finsBeforeMe.length === 0;
+    var badgeText = specMode ? '👁️ 觀戰者模式' : myOutcome === 'boom' ? '💥 踩雷出局・觀戰中' : isFirstPlace ? '#1 率先完賽（' + fmtTime(Math.floor(myFinTime / 1000)) + '）' : '🏁 已完賽・觀戰中';
+    var badgeCls = specMode ? 'bg-[#60A5FA] text-[#1E293B]' : myOutcome === 'boom' ? 'bg-[#FB923C] text-[#1E293B]' : isFirstPlace ? 'bg-[#1E293B] text-[#FFCC00]' : 'bg-[#4ADE80] text-[#1E293B]';
     return /*#__PURE__*/React.createElement("div", {
-      className: "w-full max-w-md mt-3 bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] p-4 shadow-[8px_8px_0px_#1e293b] animate-fadeIn"
+      className: "w-full max-w-xl mt-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] p-4 shadow-[8px_8px_0px_#1E293B] animate-fadeIn"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "font-black text-xl text-slate-800 mb-2"
+      className: "flex items-center justify-between gap-2 flex-wrap mb-3 pb-2 border-b-2 border-[#CBD5E1]"
     }, /*#__PURE__*/React.createElement("span", {
-      key: title,
-      className: "plat-lite-in",
-      style: {
-        display: 'inline-block'
-      }
-    }, /*#__PURE__*/React.createElement(PlatIc, {
-      name: myOutcome === 'boom' ? 'boom' : myOutcome === 'finished' ? 'flag' : 'eye',
-      fallback: myOutcome === 'boom' ? '💥' : myOutcome === 'finished' ? '🏁' : '👁️'
-    }), " ", myOutcome === 'boom' ? '已出局・觀戰中' : myOutcome === 'finished' ? '已完賽・觀戰中' : '觀戰中')), /*#__PURE__*/React.createElement("div", {
-      className: "flex flex-wrap gap-1.5 mb-2"
+      className: "inline-flex items-center gap-1.5 px-3 py-1 border-2 border-[#1E293B] rounded-md font-black text-sm shadow-[2px_2px_0px_#1E293B] " + badgeCls
+    }, badgeText), /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-2"
+    }, !specMode && (myOutcome === 'finished' || myOutcome === 'boom') && /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: function onClick() {
+        var nx = !viewMyBoard;
+        setViewMyBoard(nx);
+        if (nx && boardScrollRef.current && boardScrollRef.current.scrollIntoView) {
+          try {
+            boardScrollRef.current.scrollIntoView({
+              behavior: 'smooth',
+              block: 'center'
+            });
+          } catch (e) {}
+        }
+      },
+      className: "plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]"
+    }, viewMyBoard ? '返回上帝視角' : '看我的盤面'), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: openGodLeaveMenu,
+      className: "plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-white text-[#475569] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]"
+    }, "\uD83D\uDEAA \u9000\u51FA"))), !viewMyBoard ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+      className: "flex flex-wrap gap-1.5 mb-3"
     }, opps.map(function (p) {
       var gg = godBoards[p.id] || {
         progress: 0,
@@ -4684,18 +4828,16 @@ function MinesGame() {
         onClick: function onClick() {
           return setGodUid(p.id);
         },
-        className: "plat-btn-hard plat-btn-hard-2 text-xs font-black px-2 py-1 rounded-full border-2 border-slate-800 flex items-center gap-1 shadow-[2px_2px_0px_#1e293b]",
+        className: "plat-btn-hard plat-btn-hard-2 text-xs font-black px-2.5 py-1 rounded-full border-2 border-[#1E293B] flex items-center gap-1 shadow-[2px_2px_0px_#1E293B]",
         style: p.id === sel ? {
-          background: '#1e293b',
-          color: '#fff',
-          borderColor: '#1e293b'
+          background: '#1E293B',
+          color: '#FFFFFF'
         } : {
-          background: '#fff',
-          color: '#334155',
-          borderColor: '#1e293b'
+          background: '#FFFFFF',
+          color: '#1E293B'
         }
       }, /*#__PURE__*/React.createElement("span", {
-        className: "w-2.5 h-2.5 rounded-full border border-slate-800",
+        className: "w-2.5 h-2.5 rounded-full border border-[#1E293B]",
         style: {
           background: p.color
         }
@@ -4711,13 +4853,40 @@ function MinesGame() {
         value: Math.floor(effOfGod(gg) * 100)
       }));
     })), g.cells ? /*#__PURE__*/React.createElement("div", {
+      className: "bg-white border-2 border-[#1E293B] rounded-xl p-2",
       style: {
         overflowX: 'auto',
         maxWidth: '100%'
       }
     }, renderGodBoard(g, mpRef.current.sizeId)) : /*#__PURE__*/React.createElement("p", {
-      className: "font-bold text-slate-400 text-center py-3"
-    }, "\u7B49\u5F85 ", selP ? selP.name : '對手', " \u7684\u76E4\u9762\u2026"));
+      className: "font-bold text-slate-500 text-center py-4"
+    }, "\u7B49\u5F85 ", selP ? selP.name : '對手', " \u7684\u76E4\u9762\u2026")) : /*#__PURE__*/React.createElement("p", {
+      className: "font-black text-slate-600 text-center py-3 text-sm"
+    }, "\u6B63\u5728\u6AA2\u8996\u81EA\u5DF1\u7684\u76E4\u9762\uFF08\u4E0A\u65B9\u53EF\u6ED1\u52D5\u67E5\u770B\uFF0C\u9EDE\u300C\u8FD4\u56DE\u4E0A\u5E1D\u8996\u89D2\u300D\u5207\u56DE\u5C0D\u624B\uFF09"), /*#__PURE__*/React.createElement("div", {
+      className: "mt-3 pt-3 border-t-2 border-[#CBD5E1] flex items-center justify-between gap-2 flex-wrap"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "font-black text-xs text-[#475569]"
+    }, "\u89C0\u6230\u4E92\u52D5\uFF1A"), /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-1.5 flex-wrap"
+    }, /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: function onClick() {
+        if (typeof window !== 'undefined' && window.PlatCheer) window.PlatCheer.send('cheer');
+      },
+      className: "plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-[#FFCC00] text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]"
+    }, "\uD83D\uDCE3 \u9001\u51FA\u52A0\u6CB9"), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: function onClick() {
+        if (typeof window !== 'undefined' && window.PlatCheer) window.PlatCheer.send('clap');
+      },
+      className: "plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-[#4ADE80] text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]"
+    }, "\uD83D\uDC4F \u5168\u5834\u62CD\u624B"), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: function onClick() {
+        if (typeof window !== 'undefined' && window.PlatCheer) window.PlatCheer.send('wow');
+      },
+      className: "plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]"
+    }, "\uD83D\uDE2E \u9A5A\u547C\u9023\u9023"))));
   }
 
   // ---------- 每日一題月曆（規格比照數獨/數橋：固定 6 列、完成亮燈、未來反灰） ----------
@@ -4734,30 +4903,74 @@ function MinesGame() {
   } // 每日月曆已統一為殼端 PlatCalendar（v1.16）
 
   if (screen === 'home') {
-    // 主畫面由殼 PlatHome 單一實作渲染（框架層 F2）；無殼環境（獨立開啟）才用下方最小備援
+    // 主畫面由殼 PlatHome 單一實作渲染（框架層 F2）；上方補 Stitch v2 (_27) 尺寸預設速選卡（嚴守 Decision #1：9×9/10雷、16×16/40雷、自訂 寬8–30 高8–24 雷5~(W×H−9)）
     return /*#__PURE__*/React.createElement("div", {
       key: "home",
       className: "min-h-screen w-full flex flex-col items-center p-4"
     }, /*#__PURE__*/React.createElement("div", {
+      className: "w-full max-w-md mb-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] z-10",
+      "aria-label": "\u5FEB\u901F\u958B\u5C40\u5C3A\u5BF8"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "grid grid-cols-3 gap-2"
+    }, /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: function onClick() {
+        return newGame(9);
+      },
+      className: "plat-btn-hard plat-btn-hard-2 py-2 px-2 bg-[#FB923C] text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "text-sm"
+    }, "9\xD79"), /*#__PURE__*/React.createElement("span", {
+      className: "text-[10px] opacity-80"
+    }, "10 \u96F7")), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: function onClick() {
+        return newGame(16);
+      },
+      className: "plat-btn-hard plat-btn-hard-2 py-2 px-2 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "text-sm"
+    }, "16\xD716"), /*#__PURE__*/React.createElement("span", {
+      className: "text-[10px] opacity-75"
+    }, "40 \u96F7")), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: function onClick() {
+        return openMinesSetup(false);
+      },
+      className: "plat-btn-hard plat-btn-hard-2 py-2 px-2 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight",
+      title: "\u81EA\u8A02\u5BEC 8\u201330\u3001\u9AD8 8\u201324\u3001\u96F7 5~(W\xD7H\u22129)"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "text-sm"
+    }, "\u81EA\u8A02"), /*#__PURE__*/React.createElement("span", {
+      className: "text-[10px] opacity-75"
+    }, "8\u201330\xD78\u201324")))), /*#__PURE__*/React.createElement("div", {
       ref: platHomeRef,
       className: "contents"
     }), typeof window !== 'undefined' && !window.PlatHome && /*#__PURE__*/React.createElement("div", {
-      className: "fixed inset-0 flex flex-col items-center justify-center gap-4 p-4"
+      className: "fixed inset-0 flex flex-col items-center justify-center p-4"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "text-6xl"
-    }, "\uD83D\uDCA3"), /*#__PURE__*/React.createElement("div", {
-      className: "font-black text-3xl text-slate-800"
-    }, "\u8E29\u5730\u96F7 Minesweeper"), /*#__PURE__*/React.createElement("button", {
+      className: "bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] shadow-[8px_8px_0px_#1E293B] p-8 max-w-md w-full text-center flex flex-col items-center gap-4"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-2"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "px-3 py-1 bg-[#FB923C] text-[#1E293B] border-4 border-[#1E293B] rounded-md font-black text-3xl shadow-[4px_4px_0px_#1E293B] -rotate-2"
+    }, "\u8E29"), /*#__PURE__*/React.createElement("span", {
+      className: "px-3 py-1 bg-[#FB923C] text-[#1E293B] border-4 border-[#1E293B] rounded-md font-black text-3xl shadow-[4px_4px_0px_#1E293B] rotate-2"
+    }, "\u5730"), /*#__PURE__*/React.createElement("span", {
+      className: "px-3 py-1 bg-[#FB923C] text-[#1E293B] border-4 border-[#1E293B] rounded-md font-black text-3xl shadow-[4px_4px_0px_#1E293B] -rotate-1"
+    }, "\u96F7")), /*#__PURE__*/React.createElement("div", {
+      className: "font-black text-sm text-[#475569]"
+    }, "\u6383\u96F7\u63A8\u6F14 \xB7 \u9996\u6B65\u5B89\u5168\u4FDD\u8B77"), /*#__PURE__*/React.createElement("button", {
       onClick: function onClick() {
         return newGame(sizeId === 16 ? 16 : 9);
       },
-      className: "plat-btn-hard px-6 py-3 bg-[#fb923c] text-[#1e293b] border-4 border-slate-800 rounded-xl font-black text-xl"
+      className: "plat-btn-hard w-full py-3 bg-[#FB923C] text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black text-xl shadow-[4px_4px_0px_#1E293B]"
     }, "\uD83D\uDC64 \u55AE\u6A5F\u6311\u6230"), /*#__PURE__*/React.createElement("button", {
       onClick: function onClick() {
         return startDaily(todayStr());
       },
-      className: "plat-btn-hard px-6 py-3 bg-white border-4 border-slate-800 rounded-xl font-black text-xl"
-    }, "\uD83D\uDCC5 \u6BCF\u65E5\u4E00\u984C")));
+      className: "plat-btn-hard w-full py-3 bg-white text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black text-xl shadow-[4px_4px_0px_#1E293B]"
+    }, "\uD83D\uDCC5 \u6BCF\u65E5\u4E00\u984C"))));
   }
   if (screen === 'mp') {
     var M = mpRef.current;
@@ -4878,15 +5091,15 @@ function MinesGame() {
   var hbtn = "plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 bg-white border-2 border-slate-800 rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] flex items-center gap-1 text-slate-800 shrink-0";
   return /*#__PURE__*/React.createElement("div", {
     key: "game",
-    className: "h-screen w-screen p-1 md:p-4 flex flex-col items-center font-sans relative",
+    className: "h-screen w-screen p-1 md:p-4 flex flex-col items-center font-sans relative overflow-visible",
     style: {
-      backgroundColor: '#fffaf0',
+      backgroundColor: '#FFFAF0',
       backgroundImage: 'radial-gradient(#f7ddba 2px, transparent 2px)',
       backgroundSize: '12px 12px'
     }
   }, /*#__PURE__*/React.createElement("div", {
     ref: platFrameRef,
-    className: "w-full h-full"
+    className: "w-full h-full overflow-visible"
   }), ptcSlot && ReactDOM.createPortal( /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-end gap-1 md:gap-2 flex-wrap"
   }, /*#__PURE__*/React.createElement("div", {
@@ -4958,11 +5171,11 @@ function MinesGame() {
   }), /*#__PURE__*/React.createElement("span", {
     className: "hidden sm:inline ml-1"
   }, "\u5B58\u6A94"))), /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-wrap items-center justify-between px-2 md:px-3 py-1.5 bg-[#fffaf0] border-b-2 border-[#cbd5e1] gap-x-2 gap-y-1 -mx-2 md:-mx-4 -mb-1.5"
+    className: "flex flex-wrap items-center justify-between px-2 md:px-3 py-1.5 bg-[#FFFAF0] border-b-2 border-[#1E293B] gap-x-2 gap-y-1 -mx-2 md:-mx-4 -mb-1.5"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "font-black text-base md:text-lg text-slate-800 bg-white border-2 border-slate-800 rounded-lg px-2 md:px-3 py-1 shrink-0"
+    className: "font-black text-base md:text-lg text-[#1E293B] bg-white border-2 border-[#1E293B] rounded-lg px-2 md:px-3 py-1 shadow-[2px_2px_0px_#1E293B] shrink-0"
   }, "\uD83D\uDCA3 ", spec.mines - flagsUsed, Math.floor(spec.mines / 10) > 0 && /*#__PURE__*/React.createElement("span", {
-    className: "ml-1",
+    className: "ml-1.5",
     style: {
       fontSize: 13
     },
@@ -4978,7 +5191,7 @@ function MinesGame() {
       }
     }, "\u2764\uFE0F");
   }))), /*#__PURE__*/React.createElement("div", {
-    className: "flex bg-white border-2 border-slate-800 rounded-lg overflow-hidden font-black shrink-0"
+    className: "flex bg-white border-2 border-[#1E293B] rounded-lg overflow-hidden font-black shadow-[2px_2px_0px_#1E293B] shrink-0"
   }, /*#__PURE__*/React.createElement("button", {
     "data-mode": "dig",
     onClick: function onClick() {
@@ -4987,9 +5200,9 @@ function MinesGame() {
     className: "px-2.5 md:px-4 py-1.5 text-sm md:text-base",
     style: inputMode === 'dig' ? {
       background: ACCENT,
-      color: '#1e293b'
+      color: '#1E293B'
     } : {
-      color: '#64748b'
+      color: '#475569'
     }
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "pick",
@@ -5001,31 +5214,31 @@ function MinesGame() {
     },
     className: "px-2.5 md:px-4 py-1.5 text-sm md:text-base",
     style: inputMode === 'flag' ? {
-      background: '#dc2626',
-      color: '#fff'
+      background: '#DC2626',
+      color: '#FFFFFF'
     } : {
-      color: '#64748b'
+      color: '#475569'
     }
   }, "\uD83D\uDEA9 \u63D2\u65D7")), /*#__PURE__*/React.createElement("div", {
-    className: "font-black text-slate-500 text-sm whitespace-nowrap shrink-0 cursor-pointer select-none ml-auto",
+    className: "font-black text-[#475569] text-sm whitespace-nowrap shrink-0 cursor-pointer select-none ml-auto",
     onClick: toggleProgMode
   }, progMode === 'bv' ? '進度（3BV）' : '開格 ', /*#__PURE__*/React.createElement(PlatPct, {
     value: Math.floor((progMode === 'bv' ? effProg : progress) * 100)
   }), /*#__PURE__*/React.createElement("span", {
     className: "hidden sm:inline"
   }, status === 'ready' ? '・點任意格開始' : status === 'playing' ? '・排雷中…' : '')))), ptcSlot), showSaveModal && !mpOn && /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4"
+    className: "fixed inset-0 bg-[#1E293B]/60 z-[70] flex items-center justify-center p-4"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-[#fff7ed] border-[4px] border-[#1e293b] rounded-2xl p-6 shadow-[10px_10px_0px_rgba(30,41,59,1)] w-full max-w-md animate-popIn"
+    className: "bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] p-6 shadow-[8px_8px_0px_#1E293B] w-full max-w-md animate-popIn"
   }, /*#__PURE__*/React.createElement("h2", {
-    className: "text-2xl font-black text-slate-800 mb-2 border-b-4 border-blue-500 inline-block pb-1"
+    className: "text-2xl font-black text-[#1E293B] mb-2 border-b-4 border-[#FB923C] inline-block pb-1"
   }, "\uD83D\uDCBE \u5B58\u6A94\u8207\u8B80\u6A94"), /*#__PURE__*/React.createElement("p", {
-    className: "text-sm font-bold text-slate-600 mb-4"
+    className: "text-sm font-bold text-[#475569] mb-4"
   }, "\u5C07\u9032\u5EA6\u8F49\u63DB\u70BA\u4EE3\u78BC\uFF0C\u4E0B\u6B21\u8CBC\u4E0A\u4EE3\u78BC\u5373\u53EF\u6062\u5FA9\uFF01"), /*#__PURE__*/React.createElement("div", {
     className: "mb-6"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: handleSaveCode,
-    className: "plat-btn-hard w-full py-3 bg-blue-500 text-white border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)] mb-3 text-base md:text-lg"
+    className: "plat-btn-hard w-full py-3 bg-[#FB923C] text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black shadow-[4px_4px_0px_#1E293B] mb-3 text-base md:text-lg"
   }, "\u7522\u751F\u9032\u5EA6\u4EE3\u78BC (\u81EA\u52D5\u8907\u88FD)"), /*#__PURE__*/React.createElement("div", {
     className: "relative"
   }, /*#__PURE__*/React.createElement("textarea", {
@@ -5036,20 +5249,20 @@ function MinesGame() {
     },
     placeholder: "\u9EDE\u64CA\u4E0A\u65B9\u6309\u9215\u751F\u6210\uFF0C\u6216\u662F\u624B\u52D5\u8CBC\u4E0A\u820A\u4EE3\u78BC\u81F3\u6B64\u8655",
     rows: "4",
-    className: "w-full border-4 border-slate-800 rounded-xl p-3 pb-12 font-mono text-sm shadow-inner outline-none focus:bg-blue-50 break-all bg-white"
+    className: "w-full border-2 border-[#1E293B] rounded-xl p-3 pb-12 font-mono text-sm outline-none focus:bg-white break-all bg-white"
   }), /*#__PURE__*/React.createElement("button", {
     onClick: handleQuickPaste,
-    className: "plat-btn-hard plat-btn-hard-2 absolute bottom-3 right-3 bg-[#fb923c] text-[#1e293b] px-3 py-1.5 rounded-lg text-sm font-black border-2 border-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)]"
+    className: "plat-btn-hard plat-btn-hard-2 absolute bottom-3 right-3 bg-[#FFCC00] text-[#1E293B] px-3 py-1.5 rounded-lg text-sm font-black border-2 border-[#1E293B] shadow-[2px_2px_0px_#1E293B]"
   }, "\uD83D\uDCCB \u5FEB\u901F\u8CBC\u4E0A"))), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-4"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return setShowSaveModal(false);
     },
-    className: "plat-btn-hard flex-1 py-3 bg-white border-4 border-slate-800 rounded-xl font-black text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]"
+    className: "plat-btn-hard flex-1 py-3 bg-white border-4 border-[#1E293B] rounded-xl font-black text-[#1E293B] shadow-[4px_4px_0px_#1E293B]"
   }, "\u95DC\u9589"), /*#__PURE__*/React.createElement("button", {
     onClick: handleLoadCode,
-    className: "plat-btn-hard flex-1 py-3 bg-emerald-400 text-slate-900 border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)]"
+    className: "plat-btn-hard flex-1 py-3 bg-[#4ADE80] text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black shadow-[4px_4px_0px_#1E293B]"
   }, "\u8F09\u5165\u4EE3\u78BC")))), frameBody && ReactDOM.createPortal( /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     className: "flex-1 overflow-y-auto min-h-0 flex flex-col items-center px-2 py-2 w-full"
   }, /*#__PURE__*/React.createElement("div", {
@@ -5221,7 +5434,7 @@ function MinesGame() {
       border: '1px solid rgba(30,41,59,.55)'
     }
   }))), mpOn && mpRef.current.mode === 'race' && mpRef.current.itemsAllow && mpPhase === 'playing' && !myOutcome && !iAmSpec() && /*#__PURE__*/React.createElement("div", {
-    className: "plat-item-rail w-full mt-2 flex items-center justify-center gap-2 shrink-0",
+    className: "plat-item-rail w-full mt-2 grid grid-cols-3 gap-2 shrink-0",
     style: {
       width: colW,
       maxWidth: '100%'
@@ -5232,45 +5445,51 @@ function MinesGame() {
       return useGift();
     },
     disabled: myItems.gift <= 0,
-    className: "plat-btn-hard plat-btn-hard-3 relative w-14 h-14 shrink-0 rounded-full bg-white border-[3px] border-slate-800 shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 text-2xl",
+    className: "plat-btn-hard plat-btn-hard-3 relative py-2 px-2 rounded-xl bg-[#4ADE80] text-[#1E293B] border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] disabled:opacity-40 flex flex-col items-center justify-center gap-0.5",
     title: "\u79AE\u7269\uFF1A\u5E6B\u81EA\u5DF1\u628A\u4E00\u9846\u5730\u96F7\u6A19\u4E0A\u65D7\u5B50\u4E26\u9396\u5B9A\uFF08\u81EA\u5DF1\u6309\u624D\u767C\u52D5\uFF09"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "font-black text-xs whitespace-nowrap"
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "gift",
     fallback: "\uD83C\uDF81"
-  }), myItems.gift > 0 && /*#__PURE__*/React.createElement("span", {
-    className: "absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-emerald-500 text-white text-xs font-black border-2 border-slate-800 flex items-center justify-center"
+  }), " \u9396\u5B9A\u65D7\u79AE\u7269"), /*#__PURE__*/React.createElement("span", {
+    className: "font-mono text-xs px-2 bg-white text-[#1E293B] border border-[#1E293B] rounded"
   }, /*#__PURE__*/React.createElement(PlatNum, {
     value: myItems.gift
-  }))), /*#__PURE__*/React.createElement("button", {
+  }), "/3")), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return fireItem('question');
     },
     disabled: myItems.question <= 0,
-    className: "plat-btn-hard plat-btn-hard-3 relative w-14 h-14 shrink-0 rounded-full bg-white border-[3px] border-slate-800 shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 text-2xl",
+    className: "plat-btn-hard plat-btn-hard-3 relative py-2 px-2 rounded-xl bg-[#E9D5FF] text-[#1E293B] border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] disabled:opacity-40 flex flex-col items-center justify-center gap-0.5",
     title: "\u554F\u865F\u5E72\u64FE\uFF1A\u628A\u5C0D\u624B 3\u20136 \u500B\u9084\u6C92\u78BA\u5B9A\u7684\u6578\u5B57\u8B8A\u6210\u554F\u865F\uFF0810 \u79D2\uFF09"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "font-black text-xs whitespace-nowrap"
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "help",
     fallback: "\u2753"
-  }), myItems.question > 0 && /*#__PURE__*/React.createElement("span", {
-    className: "absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-violet-600 text-white text-xs font-black border-2 border-slate-800 flex items-center justify-center"
+  }), " \u554F\u865F\u5E72\u64FE"), /*#__PURE__*/React.createElement("span", {
+    className: "font-mono text-xs px-2 bg-white text-[#1E293B] border border-[#1E293B] rounded"
   }, /*#__PURE__*/React.createElement(PlatNum, {
     value: myItems.question
-  }))), /*#__PURE__*/React.createElement("button", {
+  }), "/3")), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return fireItem('backfill');
     },
     disabled: myItems.backfill <= 0,
-    className: "plat-btn-hard plat-btn-hard-3 relative w-14 h-14 shrink-0 rounded-full bg-white border-[3px] border-slate-800 shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 text-2xl",
+    className: "plat-btn-hard plat-btn-hard-3 relative py-2 px-2 rounded-xl bg-[#FB923C] text-[#1E293B] border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] disabled:opacity-40 flex flex-col items-center justify-center gap-0.5",
     title: "\u56DE\u586B\uFF1A\u628A\u5C0D\u624B\u5DF2\u6253\u958B\u7684\u4E00\u7247\u683C\u5B50\uFF083\xD73\uFF0C\u9023\u9396\u7A7A\u683C\u6574\u7247\uFF09\u84CB\u56DE\u53BB"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "font-black text-xs whitespace-nowrap"
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "rewind",
     fallback: "\u23EA"
-  }), myItems.backfill > 0 && /*#__PURE__*/React.createElement("span", {
-    className: "absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-amber-500 text-white text-xs font-black border-2 border-slate-800 flex items-center justify-center"
+  }), " \u56DE\u586B"), /*#__PURE__*/React.createElement("span", {
+    className: "font-mono text-xs px-2 bg-white text-[#1E293B] border border-[#1E293B] rounded"
   }, /*#__PURE__*/React.createElement(PlatNum, {
     value: myItems.backfill
-  })))), itemToast && /*#__PURE__*/React.createElement("div", {
-    className: "fixed left-1/2 bottom-24 z-[96] -translate-x-1/2 bg-slate-900/90 text-white font-black text-sm px-4 py-2 rounded-full shadow-lg animate-popIn text-center",
+  }), "/3"))), itemToast && /*#__PURE__*/React.createElement("div", {
+    className: "fixed left-1/2 bottom-24 z-[96] -translate-x-1/2 bg-[#1E293B] text-white font-black text-sm px-4 py-2 rounded-full border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] animate-popIn text-center",
     style: {
       maxWidth: '92vw'
     }
@@ -5295,7 +5514,7 @@ function MinesGame() {
         maxWidth: '100%'
       }
     }, /*#__PURE__*/React.createElement("div", {
-      className: "flex h-3.5 rounded-full overflow-hidden border-2 border-slate-800 bg-white"
+      className: "flex h-3.5 rounded-full overflow-hidden border-2 border-[#1E293B] bg-white"
     }, tot > 0 && cc.map(function (c) {
       return c.n > 0 ? /*#__PURE__*/React.createElement("div", {
         key: c.p.id,
@@ -5309,9 +5528,9 @@ function MinesGame() {
     }, cc.map(function (c) {
       return /*#__PURE__*/React.createElement("span", {
         key: c.p.id,
-        className: "text-xs font-black px-2 py-1 rounded-full border-2 border-slate-300 bg-white flex items-center gap-1"
+        className: "text-xs font-black px-2 py-1 rounded-full border-2 border-[#1E293B] bg-white flex items-center gap-1"
       }, /*#__PURE__*/React.createElement("span", {
-        className: "w-2.5 h-2.5 rounded-full border border-slate-800",
+        className: "w-2.5 h-2.5 rounded-full border border-[#1E293B]",
         style: {
           background: c.p.color
         }
@@ -5333,14 +5552,14 @@ function MinesGame() {
     return /*#__PURE__*/React.createElement("div", {
       key: p.id,
       "data-fly-uid": p.id,
-      className: "shrink-0 flex flex-col gap-0.5 border-2 border-slate-800 rounded px-1.5 py-0.5 relative bg-white"
+      className: "shrink-0 flex flex-col gap-0.5 border-2 border-[#1E293B] rounded px-1.5 py-0.5 relative bg-white shadow-[2px_2px_0px_#1E293B]"
     }, /*#__PURE__*/React.createElement("div", {
       className: "absolute left-0 top-0 bottom-0 w-1 rounded-l-[1px]",
       style: {
         background: p.color
       }
     }), /*#__PURE__*/React.createElement("div", {
-      className: "flex items-center gap-1 text-[10px] md:text-xs font-bold text-slate-800 pl-1.5 whitespace-nowrap"
+      className: "flex items-center gap-1 text-[10px] md:text-xs font-bold text-[#1E293B] pl-1.5 whitespace-nowrap"
     }, p.name, " ", g.state === 'finished' ? /*#__PURE__*/React.createElement(PlatIc, {
       name: "flag",
       fallback: "\uD83C\uDFC1"
@@ -5362,41 +5581,104 @@ function MinesGame() {
     })));
   })), renderGodPanel()), /*#__PURE__*/React.createElement("div", {
     ref: platBarRef,
-    className: "h-16 shrink-0 w-full"
+    className: "h-16 shrink-0 w-full overflow-visible"
   })), frameBody), over && !mpOn && /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
+    className: "fixed inset-0 z-50 bg-[#1E293B]/60 flex items-center justify-center p-4"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] max-w-sm w-full p-6 text-center animate-popIn"
+    className: "bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] shadow-[8px_8px_0px_#1E293B] max-w-sm w-full p-6 text-center animate-popIn flex flex-col items-center gap-3"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "text-5xl mb-2"
+    className: "w-16 h-16 rounded-full border-4 border-[#1E293B] shadow-[2px_2px_0px_#1E293B] flex items-center justify-center text-3xl",
+    style: {
+      background: status === 'won' ? '#FFCC00' : '#FB923C'
+    }
   }, status === 'won' ? /*#__PURE__*/React.createElement(PlatIc, {
-    name: "party",
-    fallback: "\uD83C\uDF89"
+    name: "trophyGold",
+    fallback: "\uD83C\uDFC6"
   }) : /*#__PURE__*/React.createElement(PlatIc, {
     name: "boom",
     fallback: "\uD83D\uDCA5"
   })), /*#__PURE__*/React.createElement("h3", {
-    className: "font-black text-2xl text-slate-800 mb-1"
-  }, status === 'won' ? '全部排完了！' : '踩到地雷！'), /*#__PURE__*/React.createElement("p", {
-    className: "font-bold text-slate-500 mb-4"
-  }, status === 'won' ? /*#__PURE__*/React.createElement(React.Fragment, null, "\u7528\u6642 ", fmtTime(elapsed), dailyDate ? /*#__PURE__*/React.createElement(React.Fragment, null, "\u30FB", /*#__PURE__*/React.createElement(PlatIc, {
+    className: "font-black text-2xl text-[#1E293B]"
+  }, status === 'won' ? '🎉 恭喜過關！' : '💥 踩到地雷！'), status === 'won' && /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2",
+    "aria-label": "\u7372\u5F97 3 \u9846\u91D1\u661F"
+  }, /*#__PURE__*/React.createElement("svg", {
+    width: "28",
+    height: "28",
+    viewBox: "0 0 24 24",
+    fill: "#FFCC00",
+    stroke: "#1E293B",
+    strokeWidth: "2",
+    strokeLinejoin: "round"
+  }, /*#__PURE__*/React.createElement("polygon", {
+    points: "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+  })), /*#__PURE__*/React.createElement("svg", {
+    width: "32",
+    height: "32",
+    viewBox: "0 0 24 24",
+    fill: "#FFCC00",
+    stroke: "#1E293B",
+    strokeWidth: "2",
+    strokeLinejoin: "round"
+  }, /*#__PURE__*/React.createElement("polygon", {
+    points: "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+  })), /*#__PURE__*/React.createElement("svg", {
+    width: "28",
+    height: "28",
+    viewBox: "0 0 24 24",
+    fill: "#FFCC00",
+    stroke: "#1E293B",
+    strokeWidth: "2",
+    strokeLinejoin: "round"
+  }, /*#__PURE__*/React.createElement("polygon", {
+    points: "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+  }))), status === 'won' ? /*#__PURE__*/React.createElement("div", {
+    className: "w-full p-3 bg-white border-2 border-[#1E293B] rounded-xl flex items-center justify-between gap-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-left"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-xs font-bold text-[#475569]"
+  }, "\u5B8C\u8CFD\u7528\u6642"), /*#__PURE__*/React.createElement("div", {
+    className: "font-mono font-black text-xl text-[#1E293B]"
+  }, fmtTime(elapsed))), dailyDate && /*#__PURE__*/React.createElement("span", {
+    className: "px-2.5 py-1 bg-[#FFCC00] text-[#1E293B] border-2 border-[#1E293B] rounded-full text-xs font-black shadow-[2px_2px_0px_#1E293B]"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "flame",
     fallback: "\uD83D\uDD25"
-  }), " \u9023\u7E8C ", readDailyStreak().count || 0, " \u5929") : '') : progMode === 'bv' ? '進度（3BV）' + Math.floor(effProg * 100) + '%' : '開格 ' + Math.floor(progress * 100) + '%'), /*#__PURE__*/React.createElement("div", {
-    className: "flex flex-col gap-2"
+  }), " \u9023\u7E8C ", readDailyStreak().count || 0, " \u5929")) : /*#__PURE__*/React.createElement("div", {
+    className: "w-full grid grid-cols-2 gap-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "p-2.5 bg-white border-2 border-[#1E293B] rounded-xl"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-xs font-bold text-[#475569]"
+  }, "\u5DF2\u958B\u9032\u5EA6"), /*#__PURE__*/React.createElement("div", {
+    className: "font-mono font-black text-lg text-[#1E293B]"
+  }, Math.floor((progMode === 'bv' ? effProg : progress) * 100), "%")), /*#__PURE__*/React.createElement("div", {
+    className: "p-2.5 bg-white border-2 border-[#1E293B] rounded-xl"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-xs font-bold text-[#475569]"
+  }, "\u5269\u9918\u96F7\u6578"), /*#__PURE__*/React.createElement("div", {
+    className: "font-mono font-black text-lg text-[#DC2626]"
+  }, Math.max(0, spec.mines - flagsUsed), " \u9846"))), /*#__PURE__*/React.createElement("div", {
+    className: "w-full flex flex-col gap-2"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       if (dailyDate) startDaily(dailyDate);else newGame(sizeId);
     },
-    className: "plat-btn-hard plat-btn-hard-3 w-full py-3 bg-[#fb923c] border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]"
+    className: "plat-btn-hard plat-btn-hard-3 w-full py-3 bg-[#FB923C] border-4 border-[#1E293B] rounded-xl font-black text-lg text-[#1E293B] shadow-[4px_4px_0px_#1E293B]"
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "refresh",
     fallback: "\uD83D\uDD01"
-  }), " \u518D\u4F86\u4E00\u5C40"), /*#__PURE__*/React.createElement("button", {
+  }), " ", status === 'won' ? '再來一局' : '再試一次'), status !== 'won' && /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return newGame(sizeId);
+    },
+    className: "plat-btn-hard plat-btn-hard-3 w-full py-2.5 bg-[#FFCC00] border-4 border-[#1E293B] rounded-xl font-black text-[#1E293B] shadow-[4px_4px_0px_#1E293B]"
+  }, "\uD83D\uDD04 \u66F4\u63DB\u76E4\u9762"), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return setScreen('home');
     },
-    className: "plat-btn-hard plat-btn-hard-3 w-full py-2.5 bg-white border-[3px] border-slate-800 rounded-xl font-black text-slate-700 shadow-[3px_3px_0px_rgba(30,41,59,1)]"
-  }, "\u56DE\u4E3B\u9078\u55AE")))));
+    className: "plat-btn-hard plat-btn-hard-3 w-full py-2.5 bg-white border-4 border-[#1E293B] rounded-xl font-black text-[#1E293B] shadow-[4px_4px_0px_#1E293B]"
+  }, "\uD83C\uDFE0 \u56DE\u9996\u9801")))));
 }
 ReactDOM.createRoot(document.getElementById('mines-root')).render(React.createElement(window.PlatBoundary, null, React.createElement(MinesGame)));

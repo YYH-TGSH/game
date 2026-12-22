@@ -7,18 +7,50 @@
   --plat-ease-settle: cubic-bezier(0.25, 0.8, 0.25, 1);
   --plat-ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.275);
   --plat-ease-press-in: cubic-bezier(0.3, 0.7, 0.4, 1);
-  --plat-press-in: 80ms;
-  --plat-press-out: 220ms;
+  --plat-press-in: 120ms; /* v1.78.0 改版第 2 批：按壓回饋統一 120ms ease-out（design_system motion.press），進/出同速 */
+  --plat-press-out: 120ms;
   --plat-stagger: 60ms;
+  /* ===== 設計 token（改版第 0 批 v1.76.0，依 Stitch design_system.md；值與現行寫死色逐一相同，行為零變更）===== */
+  --plat-ink: #1e293b;
+  --plat-paper: #fffaf0;
+  --plat-paper-elevated: #fff;
+  --plat-surface: #f1f5f9;
+  --plat-surface-muted: #e2e8f0;
+  --plat-on-surface-muted: #475569;
+  --plat-outline-subtle: #cbd5e1;
+  --plat-sudoku: #ffcc00;
+  --plat-hashi: #4ade80;
+  --plat-mines: #fb923c;
+  --plat-akari: #60a5fa;
+  --plat-success: #16a34a;
+  --plat-warning: #d97706;
+  --plat-error: #dc2626;
+  --plat-radius-sm: 6px;
+  --plat-radius: 12px;
+  --plat-radius-lg: 16px;
+  --plat-radius-xl: 20px;
+  --plat-radius-full: 9999px;
+  --plat-shadow-sm: 2px 2px 0 #1e293b;
+  --plat-shadow: 4px 4px 0 #1e293b;
+  --plat-shadow-lg: 8px 8px 0 #1e293b;
+  --plat-space-xs: 4px;
+  --plat-space-sm: 8px;
+  --plat-space-md: 16px;
+  --plat-space-lg: 24px;
+  --plat-space-xl: 32px;
+  --plat-press-ms: 120ms;
   --plat-toast-rise: 10px; /* Toast 升起距離（v1.55.0，比照 Stageshow --ss-toast-rise 參數化） */
+  --plat-font-display: 'Boogaloo', 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
+  --plat-font-body: 'Truculenta', 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
+  --plat-font-mono: 'Courier Prime', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 body[data-view="home"] {
   overscroll-behavior-y: none;
-  background-color: #edf2f8;
-  background-image: radial-gradient(#b6c6da 2px, transparent 2px);
-  background-size: 12px 12px;
+  background-color: var(--plat-surface, #f1f5f9);
+  background-image: radial-gradient(var(--plat-outline-subtle, #cbd5e1) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
   margin: 0; padding: 0;
-  font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
+  font-family: var(--plat-font-body);
 }
 .plat-view { display: none; }
 .plat-view.active { display: block; animation: platViewIn .26s var(--plat-ease-settle); }
@@ -37,18 +69,19 @@ body[data-view="home"] {
 
 #plat-back {
   position: fixed; top: 10px; left: 10px; z-index: 9999;
-  background: #fff; border: 3px solid #1e293b; border-radius: 9999px;
-  padding: 6px 14px; font-weight: 900; font-size: 14px; color: #1e293b;
+  background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: 9999px;
+  padding: 6px 14px; font-weight: 900; font-size: 14px; color: var(--plat-ink);
   box-shadow: 3px 3px 0 rgba(30,41,59,1); cursor: pointer;
 }
+#plat-back { transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out; }
 #plat-back:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(30,41,59,1); }
 body[data-view="lobby"] {
   overscroll-behavior-y: none;
-  background-color: #edf2f8;
-  background-image: radial-gradient(#b6c6da 2px, transparent 2px);
-  background-size: 12px 12px;
+  background-color: var(--plat-surface, #f1f5f9);
+  background-image: radial-gradient(var(--plat-outline-subtle, #cbd5e1) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
   margin: 0; padding: 0;
-  font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
+  font-family: var(--plat-font-body);
 }
 /* v1.12.5：下方正方形 dock 條已刪除——聊天/視訊/離開房間統一在 PlatRoom 卡片內（膠囊＋離開鈕） */
 /* 視訊圓形頭像條（右側直排） */
@@ -59,58 +92,60 @@ body[data-view="lobby"] {
 .plat-vid:active { cursor: grabbing; }
 .plat-vid .circ {
   width: 56px; height: 56px; border-radius: 9999px; overflow: hidden;
-  border: 3px solid #1e293b; background: #475569; box-shadow: 2px 2px 0 rgba(30,41,59,1);
+  border: 3px solid var(--plat-ink); background: var(--plat-on-surface-muted); box-shadow: 2px 2px 0 rgba(30,41,59,1);
   display: flex; align-items: center; justify-content: center;
-  color: #fff; font-weight: 900; font-size: 20px;
+  color: var(--plat-paper-elevated); font-weight: 900; font-size: 20px;
 }
 .plat-vid video { width: 100%; height: 100%; object-fit: cover; }
-.plat-vid .nm { font-size: 10px; font-weight: 900; color: #1e293b; background: rgba(255,255,255,.85); border-radius: 6px; padding: 0 4px; margin-top: 2px; max-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plat-vid .nm { font-size: 10px; font-weight: 900; color: var(--plat-ink); background: rgba(255,250,240,.92); border: 2px solid var(--plat-ink); border-radius: 6px; padding: 0 4px; margin-top: 2px; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 發言提示橫幅 */
 #plat-speak {
   position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 99995;
-  background: #1e293b; color: #fff; font-weight: 900; font-size: 14px;
-  padding: 8px 12px; border-radius: 9999px; border: 3px solid #fff;
-  box-shadow: 3px 3px 0 rgba(30,41,59,.5); display: flex; gap: 10px; align-items: center;
+  background: var(--plat-paper); color: var(--plat-ink); font-weight: 900; font-size: 14px;
+  padding: 8px 12px; border-radius: 9999px; border: 3px solid var(--plat-ink);
+  box-shadow: var(--plat-shadow-sm); display: flex; gap: 10px; align-items: center;
   max-width: 94vw;
 }
-#plat-speak button { background: #60a5fa; color: #172554; border: 2px solid #052e16; border-radius: 9999px; padding: 2px 12px; font-weight: 900; cursor: pointer; }
-#plat-speak #plat-speak-no { background: #fff; color: #1e293b; border-color: #1e293b; padding: 2px 9px; }
+#plat-speak button { background: var(--plat-akari); color: #172554; border: 2px solid var(--plat-ink); border-radius: 9999px; padding: 2px 12px; font-weight: 900; cursor: pointer; box-shadow: var(--plat-shadow-sm); }
+#plat-speak #plat-speak-no { background: var(--plat-paper-elevated); color: var(--plat-ink); border-color: var(--plat-ink); padding: 2px 9px; }
 /* 聊天面板：釘在視窗底部置中、半透明、不出螢幕（比照數橋 v2.17 定案） */
 #plat-chat { position: fixed; inset: 0; z-index: 99992; pointer-events: none; }
 #plat-chat-panel {
   pointer-events: auto; position: absolute; left: 50%; transform: translateX(-50%);
   bottom: calc(96px + env(safe-area-inset-bottom, 0px)); width: min(560px, 94vw);
-  background: rgba(255,255,255,.92); backdrop-filter: blur(6px);
-  border: 3px solid #1e293b; border-radius: 16px; overflow: hidden;
-  box-shadow: 4px 4px 0 rgba(30,41,59,1); display: flex; flex-direction: column;
+  background: rgba(255,250,240,.96); /* v2.0.0：保留半透明、不加 backdrop-blur，overflow:visible 讓 😊 表情盤往上展開不裁切 */
+  border: 3px solid var(--plat-ink); border-radius: var(--plat-radius-lg); overflow: visible;
+  box-shadow: var(--plat-shadow); display: flex; flex-direction: column;
 }
 #plat-chat-head {
-  background: #60a5fa; padding: 8px 12px; font-weight: 900; color: #172554;
+  position: relative; z-index: 30;
+  background: var(--plat-akari); padding: 8px 12px; font-weight: 900; color: #172554; border-bottom: 3px solid var(--plat-ink);
+  border-radius: 13px 13px 0 0;
   display: flex; justify-content: space-between; align-items: center; cursor: pointer;
 }
 #plat-chat-head button { background: transparent; border: none; font-size: 15px; cursor: pointer; padding: 2px 6px; }
-#plat-chat-body { display: flex; flex-direction: column; }
+#plat-chat-body { position: relative; display: flex; flex-direction: column; border-radius: 0 0 13px 13px; }
 #plat-chat-list { height: 38vh; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-.plat-msg { font-size: 14px; font-weight: 700; color: #1e293b; word-break: break-word; }
+.plat-msg { font-size: 14px; font-weight: 700; color: var(--plat-ink); word-break: break-word; }
 /* v1.61.0 K2 泡泡造型（使用者拍板）：訊息列改 flex 對齊——自己靠右、他人靠左、系統置中；泡泡本體 .plat-bubble（面板本體與進場節奏不動）。 */
 #plat-chat-list .plat-msg { display: flex; justify-content: flex-start; }
 #plat-chat-list .plat-msg.mine { justify-content: flex-end; }
 #plat-chat-list .plat-msg.sys { justify-content: center; }
-.plat-bubble { max-width: 78%; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.95); box-shadow: 0 1px 2px rgba(15,23,42,.15); overflow-wrap: break-word; }
+.plat-bubble { max-width: 78%; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.95); border: 2px solid var(--plat-ink); box-shadow: var(--plat-shadow-sm); overflow-wrap: break-word; } /* v1.79.0：泡泡硬邊框硬陰影 */
 .plat-bubble .who { display: block; font-size: 11px; font-weight: 900; margin-bottom: 2px; }
-.plat-bubble-sys { background: #e2e8f0; color: #64748b; border-radius: 999px; padding: 3px 12px; font-size: 12px; text-align: center; }
-.plat-msg.sys { color: #64748b; font-size: 12px; }
-#plat-chat-inputrow { display: flex; gap: 8px; padding: 8px 10px; border-top: 2px solid rgba(30,41,59,.15); }
+.plat-bubble-sys { background: var(--plat-paper); color: var(--plat-ink); border: 2.5px solid var(--plat-ink); box-shadow: var(--plat-shadow-sm); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 900; text-align: center; }
+.plat-msg.sys { color: var(--plat-ink); font-size: 12px; }
+#plat-chat-inputrow { display: flex; gap: 8px; padding: 8px 10px; border-top: 2px solid rgba(30,41,59,.15); position: relative; }
 /* v1.61.3 聊天可見留白：聊天面板浮動於 bottom:96px、縮小態標題列約 46px → 捲動內容底部留 156px＋安全區，最後一列能完整捲到聊天列上方；聊天關閉（body 無 plat-chat-vis）留白自動歸零 */
 body.plat-chat-vis #view-lobby, body.plat-chat-vis #view-mines { padding-bottom: calc(156px + env(safe-area-inset-bottom, 0px)); }
 body.plat-chat-vis .plat-chat-clear { padding-bottom: calc(156px + env(safe-area-inset-bottom, 0px)); }
-#plat-chat-input { flex: 1; min-width: 0; border: 2px solid #1e293b; border-radius: 10px; padding: 7px 10px; font-weight: 700; }
-#plat-chat-send { background: #60a5fa; border: 2px solid #1e293b; border-radius: 10px; padding: 7px 16px; font-weight: 900; cursor: pointer; box-shadow: 2px 2px 0 rgba(30,41,59,1); }
-#plat-chat-emoji { background: #fff; border: 2px solid #1e293b; border-radius: 10px; padding: 7px 10px; font-size: 16px; line-height: 1; cursor: pointer; box-shadow: 2px 2px 0 rgba(30,41,59,1); }
-#plat-chat-emojis { grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 8px 10px; border-top: 2px solid rgba(30,41,59,.15); max-height: 168px; overflow-y: auto; background: rgba(255,255,255,.65); }
+#plat-chat-input { flex: 1; min-width: 0; border: 2px solid var(--plat-ink); border-radius: 10px; padding: 7px 10px; font-weight: 700; }
+#plat-chat-send { background: var(--plat-akari); border: 2px solid var(--plat-ink); border-radius: 10px; padding: 7px 16px; font-weight: 900; cursor: pointer; box-shadow: 2px 2px 0 rgba(30,41,59,1); }
+#plat-chat-emoji { background: var(--plat-paper-elevated); border: 2px solid var(--plat-ink); border-radius: 10px; padding: 7px 10px; font-size: 16px; line-height: 1; cursor: pointer; box-shadow: 2px 2px 0 rgba(30,41,59,1); }
+#plat-chat-emojis { position: absolute; bottom: 100%; left: 8px; right: 8px; margin-bottom: 6px; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 8px 10px; border: 3px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow); max-height: 168px; overflow-y: auto; background: var(--plat-paper); z-index: 25; }
 .plat-emoji-btn { background: transparent; border: none; font-size: 21px; line-height: 1.25; padding: 3px 0; cursor: pointer; border-radius: 8px; }
 .plat-emoji-btn:active { background: rgba(96,165,250,.35); }
-.plat-unread { background: #ef4444; color: #fff; border-radius: 9999px; font-size: 10px; padding: 1px 7px; font-weight: 900; }
+.plat-unread { background: var(--plat-error, #dc2626); color: #fff; border-radius: 9999px; border: 2px solid var(--plat-ink); font-size: 10px; min-width: 20px; height: 20px; line-height: 16px; padding: 0 5px; font-weight: 900; text-align: center; box-sizing: border-box; }
 /* 大廳 */
 /* 代表色摩天輪（v1.22.0 工廠化：大廳與選色覆蓋層共用 .fw-* 一份樣式；動畫由 JS 逐格驅動以維持車廂正立。
    狀態：未決定＝慢轉＋圓心「？」；選色＝加速後緩停；彩虹＝持續自轉＋色相動畫。彩虹顯示一律走 .plat-rainbow-anim 動態變色，不用靜態漸層） */
@@ -119,10 +154,10 @@ body.plat-chat-vis .plat-chat-clear { padding-bottom: calc(156px + env(safe-area
 .fw-wrap { position: relative; width: 216px; height: 254px; margin: 6px auto 14px; }
 .fw-wheel { position: absolute; left: 16px; top: 16px; width: 184px; height: 184px; border-radius: 9999px; border: 4.5px solid #334155; box-shadow: inset 0 0 0 2px rgba(148,163,184,.65), 2px 2px 0 rgba(30,41,59,.35); background: transparent; }
 .fw-stand { position: absolute; inset: 0; pointer-events: none; }
-.fw-leg { position: absolute; left: 50%; top: 130px; width: 9px; height: 104px; margin-left: -4.5px; background: #fff; border: 3px solid #1e293b; border-radius: 6px; transform-origin: 50% 6px; }
+.fw-leg { position: absolute; left: 50%; top: 130px; width: 9px; height: 104px; margin-left: -4.5px; background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: 6px; transform-origin: 50% 6px; }
 .fw-leg.l { transform: rotate(23deg); }
 .fw-leg.r { transform: rotate(-23deg); }
-.fw-base { position: absolute; left: 50%; top: 234px; transform: translateX(-50%); width: 172px; height: 13px; background: #fff; border: 3px solid #1e293b; border-radius: 8px; box-shadow: 2px 2px 0 rgba(30,41,59,.55); }
+.fw-base { position: absolute; left: 50%; top: 234px; transform: translateX(-50%); width: 172px; height: 13px; background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: 8px; box-shadow: 2px 2px 0 rgba(30,41,59,.55); }
 .fw-rotor { position: absolute; left: 0; top: 0; width: 216px; height: 216px; z-index: 1; will-change: transform; }
 .fw-ring { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); border-radius: 9999px; border: 3px solid rgba(100,116,139,.55); pointer-events: none; }
 .fw-ring.r1 { width: 112px; height: 112px; }
@@ -131,30 +166,31 @@ body.plat-chat-vis .plat-chat-clear { padding-bottom: calc(156px + env(safe-area
 .fw-rotor.spinning .cab { transition: transform 2.8s cubic-bezier(.83,0,.17,1); }
 .wseg { position: absolute; left: 50%; top: 50%; width: 0; height: 0; padding: 0; border: none; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cab-arm { position: absolute; left: -2px; top: -92px; width: 4px; height: 92px; background: #64748b; border-radius: 2px; }
-.wseg::after { content: ''; position: absolute; left: -4px; top: -96px; width: 8px; height: 8px; border-radius: 9999px; background: #1e293b; }
-.cab { position: absolute; left: 0; top: -84px; width: 24px; height: 22px; border-radius: 8px 8px 10px 10px; border: 2.5px solid #1e293b; box-shadow: inset 0 -6px 0 rgba(0,0,0,.12), 1px 2px 0 rgba(30,41,59,.30); transform-origin: 50% -8px; }
-.cab::before { content: ''; position: absolute; left: 50%; top: -8px; transform: translateX(-50%); border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 8px solid #1e293b; }
+.wseg::after { content: ''; position: absolute; left: -4px; top: -96px; width: 8px; height: 8px; border-radius: 9999px; background: var(--plat-ink); }
+.cab { position: absolute; left: 0; top: -84px; width: 24px; height: 22px; border-radius: 8px 8px 10px 10px; border: 2.5px solid var(--plat-ink); box-shadow: inset 0 -6px 0 rgba(0,0,0,.12), 1px 2px 0 rgba(30,41,59,.30); transform-origin: 50% -8px; }
+.cab::before { content: ''; position: absolute; left: 50%; top: -8px; transform: translateX(-50%); border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 8px solid var(--plat-ink); }
 .cab::after { content: ''; position: absolute; left: 50%; top: 4px; transform: translateX(-50%); width: 11px; height: 6px; border-radius: 4px; background: rgba(255,255,255,.55); }
 .fw-wrap.rainbow-mode .cab { background: linear-gradient(45deg, red, orange, yellow, green, blue, indigo, violet) !important; animation: platHue 2.2s linear infinite; }
-.fw-pointer { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); z-index: 3; font-size: 26px; line-height: 1; color: #1e293b; text-shadow: 0 2px 0 rgba(255,255,255,.85); pointer-events: none; }
-.fw-hub { position: absolute; left: 50%; top: 108px; width: 62px; height: 62px; transform: translate(-50%,-50%); border-radius: 9999px; border: 3px solid #1e293b; background: #fff; z-index: 2; box-shadow: 2px 2px 0 rgba(30,41,59,.55); pointer-events: none; display: flex; align-items: center; justify-content: center; font-weight: 900; }
-#lob-roster li { display: flex; align-items: center; gap: 8px; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 10px; padding: 6px 10px; font-weight: 900; color: #1e293b; }
-#lob-roster .dot { width: 16px; height: 16px; border-radius: 9999px; border: 2px solid #1e293b; flex-shrink: 0; }
+.fw-pointer { position: absolute; left: 50%; top: -9px; transform: translateX(-50%); z-index: 3; font-size: 26px; line-height: 1; color: var(--plat-ink); text-shadow: 0 2px 0 rgba(255,255,255,.85); pointer-events: none; }
+.fw-hub { position: absolute; left: 50%; top: 108px; width: 62px; height: 62px; transform: translate(-50%,-50%); border-radius: 9999px; border: 3px solid var(--plat-ink); background: var(--plat-paper-elevated); z-index: 2; box-shadow: 2px 2px 0 rgba(30,41,59,.55); pointer-events: none; display: flex; align-items: center; justify-content: center; font-weight: 900; }
+#lob-roster li { display: flex; align-items: center; gap: 8px; background: #f8fafc; border: 2px solid var(--plat-surface-muted); border-radius: 10px; padding: 6px 10px; font-weight: 900; color: var(--plat-ink); }
+#lob-roster .dot { width: 16px; height: 16px; border-radius: 9999px; border: 2px solid var(--plat-ink); flex-shrink: 0; }
 /* 大廳步驟：拉霸機 + 遊戲平台卡片 */
 #slot-display {
-  font-size: 34px; font-weight: 900; color: #1e293b; text-align: center;
-  background: #fffbeb; border: 3px dashed #1e293b; border-radius: 12px;
+  font-size: 34px; font-weight: 900; color: var(--plat-ink); text-align: center;
+  background: #fffbeb; border: 3px dashed var(--plat-ink); border-radius: 12px;
   padding: 10px 6px; margin: 6px 0 10px; min-height: 68px;
   display: flex; align-items: center; justify-content: center;
 }
-.lob-game-card { border: 3px solid #1e293b; border-radius: 12px; overflow: hidden; margin-bottom: 10px; box-shadow: 3px 3px 0 rgba(30,41,59,1); }
-.lob-game-title { font-weight: 900; color: #1e293b; padding: 6px 10px; border-bottom: 3px solid #1e293b; }
+.lob-game-card { background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius-lg); overflow: hidden; margin-bottom: 10px; box-shadow: var(--plat-shadow); }
+.lob-game-title { font-weight: 900; color: var(--plat-ink); padding: 8px 12px; border-bottom: 3px solid var(--plat-ink); font-size: 17px; }
 .lob-mode-btn {
-  flex: 1; padding: 10px 4px; background: #fff; border: 3px solid #1e293b; border-radius: 10px;
-  font-weight: 900; font-size: 17px; color: #1e293b; cursor: pointer;
+  flex: 1; padding: 10px 4px; background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: 10px;
+  font-weight: 900; font-size: 17px; color: var(--plat-ink); cursor: pointer;
   box-shadow: 2px 2px 0 rgba(30,41,59,1);
 }
-.lob-mode-btn:active { transform: translate(2px,2px); box-shadow: none; }
+.lob-mode-btn { transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out; }
+.lob-mode-btn:active { transform: translate(2px,2px); box-shadow: 0 0 0 rgba(30,41,59,1); }
 
 /* 拉霸機動畫：轉動時抖動＋名字快速翻動，停下時彈一下 */
 @keyframes slotShake { 0% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-2px) rotate(1.5deg); } 100% { transform: translateY(0) rotate(-1.5deg); } }
@@ -163,9 +199,9 @@ body.plat-chat-vis .plat-chat-clear { padding-bottom: calc(156px + env(safe-area
 #slot-display.slot-land { animation: slotLand .35s ease-out; }
 
 @keyframes platCountPulse { from { transform: scale(1); } to { transform: scale(1.07); } }
-.lob-tab { flex: 1; padding: 8px 4px; background: #fff; border: 3px solid #1e293b; border-radius: 12px; font-weight: 900; color: #475569; box-shadow: 3px 3px 0 rgba(30,41,59,1); transition: background-color 150ms ease, color 150ms ease, transform var(--plat-press-out) var(--plat-ease-spring), box-shadow var(--plat-press-out) var(--plat-ease-spring); cursor: pointer; }
+.lob-tab { flex: 1; padding: 8px 4px; background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius); font-weight: 900; color: var(--plat-on-surface-muted); box-shadow: 3px 3px 0 rgba(30,41,59,1); transition: background-color 150ms ease, color 150ms ease, transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out; cursor: pointer; }
 .lob-tab:active { transform: translate(2px,2px); box-shadow: none; }
-.lob-tab-on { background: #1e293b; color: #fff; }
+.lob-tab-on { background: var(--plat-ink); color: var(--plat-paper-elevated); }
 @keyframes podIn { from { transform: scale(.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes podDrop { 0% { transform: translateY(-52px); opacity: 0; } 60% { transform: translateY(4px); opacity: 1; } 100% { transform: translateY(0); opacity: 1; } }
 @keyframes podRoll { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(30px) rotate(660deg); opacity: 0; } }
@@ -175,7 +211,8 @@ body.plat-chat-vis .plat-chat-clear { padding-bottom: calc(156px + env(safe-area
 body.plat-room-on[data-view="lobby"],
 body.plat-room-on[data-view="sudoku"],
 body.plat-room-on[data-view="hashi"],
-body.plat-room-on[data-view="mines"] {
+body.plat-room-on[data-view="mines"],
+body.plat-room-on[data-view="akari"] {
   background-color: #2b3a55 !important;
   background-image: none !important;
 }
@@ -185,25 +222,25 @@ body.plat-room-on[data-view="mines"] {
    用 :where() 壓低特異度：已有 Tailwind transition/active 效果的按鈕以自身樣式為準（同特異度時其樣式表較晚載入勝出），
    本規則只補齊沒寫按壓效果的按鈕；transform 不撐版面，盤面格子按鈕也適用 */
 :where(button) { -webkit-tap-highlight-color: transparent; }
-:where(button):not(:disabled) { transition: transform var(--plat-press-out) var(--plat-ease-spring), filter var(--plat-press-out) var(--plat-ease-spring), box-shadow var(--plat-press-out) var(--plat-ease-spring), background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
-:where(button):not(:disabled):active { transform: translateY(2px) scale(0.97); filter: brightness(0.95); transition-duration: var(--plat-press-in); transition-timing-function: var(--plat-ease-press-in); }
+:where(button):not(:disabled) { transition: transform var(--plat-press-ms) ease-out, filter var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
+:where(button):not(:disabled):active { transform: translateY(2px) scale(0.97); filter: brightness(0.95); transition-duration: var(--plat-press-ms); transition-timing-function: ease-out; }
 @media (prefers-reduced-motion: reduce) { :where(button):not(:disabled) { transition: none; } }
 
 /* 硬陰影主力鈕（.plat-btn-hard）：位移與影子同步壓縮——按下時影子隨位移一起縮到 0（禁止瞬跳 none），
    放開以 spring 曲線回程。靜止外觀（影子距離/顏色）由各鈕原有 class 決定，本 class 只管動畫過程。
    --ph-press 為按壓位移量（大鈕可 inline 調大）。 */
-.plat-btn-hard { --ph-press: 2px; transition: transform var(--plat-press-out) var(--plat-ease-spring), box-shadow var(--plat-press-out) var(--plat-ease-spring), background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
-.plat-btn-hard:not(:disabled):active { transform: translate(var(--ph-press), var(--ph-press)); box-shadow: 0 0 0 rgba(30,41,59,1) !important; transition-duration: var(--plat-press-in) !important; transition-timing-function: var(--plat-ease-press-in) !important; }
+.plat-btn-hard { --ph-press: 2px; transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
+.plat-btn-hard:not(:disabled):active { transform: translate(var(--ph-press), var(--ph-press)); box-shadow: 0 0 0 rgba(30,41,59,1) !important; transition-duration: var(--plat-press-ms) !important; transition-timing-function: ease-out !important; }
 .plat-btn-hard-1 { --ph-sh: 1px; --ph-press: 1px; }
 .plat-btn-hard-2 { --ph-sh: 2px; }
 .plat-btn-hard-3 { --ph-sh: 3px; }
 .plat-btn-hard-6 { --ph-sh: 6px; --ph-press: 3px; }
 /* PlatBar 鈕（v1.54.0，C 批）：PlatBar 以 inline style 切換選取底色——補 background-color/color 150ms 滑動（原只有全域 transform/shadow 過渡、底色硬切）。
    specificity 高於全域 :where(button)，故把按壓的 transform/box-shadow 過渡一併列回來，不可只寫顏色兩項。 */
-#plat-bar button { transition: transform var(--plat-press-out) var(--plat-ease-spring), box-shadow var(--plat-press-out) var(--plat-ease-spring), background-color 150ms ease, color 150ms ease; }
+#plat-bar button { transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease; }
 /* 選取態填色（.plat-seg）：模式/段位切換鈕的已選填色與文字色 150ms 滑入滑出，不硬切 */
 .plat-seg { transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
-@media (hover: hover) { .plat-btn-hard:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--ph-sh, 4px) + 1px) calc(var(--ph-sh, 4px) + 1px) 0 rgba(30,41,59,1) !important; transition-duration: 150ms; transition-timing-function: var(--plat-ease-travel); } }
+@media (hover: hover) { .plat-btn-hard:hover { transform: translate(-1px, -1px); box-shadow: calc(var(--ph-sh, 4px) + 1px) calc(var(--ph-sh, 4px) + 1px) 0 rgba(30,41,59,1) !important; transition-duration: var(--plat-press-ms); transition-timing-function: ease-out; } }
 @media (prefers-reduced-motion: reduce) { .plat-btn-hard { transition: none !important; } }
 
 /* 進度條同步（.plat-pbar）：width 以 travel 曲線 400ms 移動，與 PlatCount 滾字同窗啟動同向同幅 */
@@ -267,7 +304,7 @@ body.plat-room-on[data-view="mines"] {
 @media (prefers-reduced-motion: reduce) { .plat-count-roll { animation: platCountPulse .45s ease-in-out infinite alternate; } }
 
 /* 房間頁懸浮操作列（使用者 2026-10-31 指示）：準備/開始固定在畫面底部，不隨設定捲動；朋友常漏按準備是主因 */
-.pr-actionbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 240; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: rgba(253,245,230,.95); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-top: 3px solid #1e293b; }
+.pr-actionbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 240; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: rgba(255,250,240,.96); border-top: 3px solid var(--plat-ink); } /* v1.79.0：半透明紙面、不加 backdrop-blur */
 .pr-actionbar:empty { display: none; }
 /* 飄動招手：還沒按的準備鈕、已解鎖的開始鈕上下浮動；狀態一變（已準備/未解鎖）CSS 條件不成立就自動停 */
 @keyframes plat-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
@@ -278,12 +315,12 @@ body.plat-room-on[data-view="mines"] {
    表單產生器不用逐個改樣式：容器掛 hub-locked 後整組壓灰，未來新增的設定欄位自動套用 */
 .hub-locked label { color: #94a3b8; }
 .hub-locked span { color: #94a3b8; }
-.hub-locked select, .hub-locked input[type="number"] { background-color: #f1f5f9; color: #94a3b8; border-color: #cbd5e1; }
-.hub-locked input[type="checkbox"] { accent-color: #cbd5e1; }
+.hub-locked select, .hub-locked input[type="number"] { background-color: var(--plat-surface); color: #94a3b8; border-color: var(--plat-outline-subtle); }
+.hub-locked input[type="checkbox"] { accent-color: var(--plat-outline-subtle); }
 .hub-locked [data-hub-mode] { opacity: .45; }
 
 /* 正式站錯誤橫幅（稽核 I-01）：❌ 級錯誤可見化，附重新載入；平常隱藏 */
-#plat-errbar { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 99999; max-width: min(92vw, 560px); align-items: center; gap: 8px; background: #fef2f2; color: #991b1b; border: 2.5px solid #dc2626; border-radius: 12px; padding: 8px 10px; font-size: 13px; font-weight: 800; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+#plat-errbar { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 99999; max-width: min(92vw, 560px); align-items: center; gap: 8px; background: #fef2f2; color: #991b1b; border: 2.5px solid var(--plat-error); border-radius: 12px; padding: 8px 10px; font-size: 13px; font-weight: 800; box-shadow: var(--plat-shadow); }
 #plat-errbar-text { flex: 1; word-break: break-word; }
 /* 錯誤橫幅進退場（審查 H2）：進場由上方小幅滑入＋淡入（transform 併入置中 translateX(-50%)，勿覆蓋）；退場淡出後才 display:none。文字在第一幀即完整（JS 先寫 textContent 再顯示），動畫不延遲訊息。 */
 @keyframes platErrIn { from { opacity: 0; transform: translateX(-50%) translateY(-10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
@@ -291,7 +328,7 @@ body.plat-room-on[data-view="mines"] {
 #plat-errbar.plat-err-in { animation: platErrIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 #plat-errbar.plat-err-out { animation: platErrOut 150ms ease-in both; }
 @media (prefers-reduced-motion: reduce) { #plat-errbar.plat-err-in, #plat-errbar.plat-err-out { animation: none; } }
-#plat-errbar button { flex-shrink: 0; border: 2px solid #991b1b; background: #fff; color: #991b1b; border-radius: 8px; padding: 3px 8px; font-weight: 900; cursor: pointer; }
+#plat-errbar button { flex-shrink: 0; border: 2px solid #991b1b; background: var(--plat-paper-elevated); color: #991b1b; border-radius: 8px; padding: 3px 8px; font-weight: 900; cursor: pointer; }
 /* 鍵盤焦點可見（稽核 F-03 快修：原本全站無 :focus-visible，鍵盤/開關操作看不到焦點） */
 :focus-visible { outline: 3px solid #2563eb !important; outline-offset: 2px; }
 
@@ -310,3 +347,219 @@ body.plat-room-on[data-view="mines"] {
 @keyframes platStarPop { 0% { transform: scale(0) rotate(-30deg); opacity: 0; } 70% { transform: scale(1.25) rotate(6deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
 @keyframes platGenIn { from { opacity: 0; transform: translateX(-50%) scale(.85); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
 .plat-gen-in { animation: platGenIn .18s cubic-bezier(.22,1,.36,1) both; }
+
+/* ===== 改版第 1 批：首頁大廳（依 Stitch _1 桌面/_2 手機；token 全引用 --plat-*，卡片不旋轉、僅 logo 字磚微傾）===== */
+.home-wrap { min-height: 100vh; min-height: 100dvh; width: 100%; display: flex; flex-direction: column; align-items: center; padding: var(--plat-space-md); box-sizing: border-box; position: relative; overflow-x: hidden; }
+.home-main { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 896px; }
+.home-sheet { background: var(--plat-paper); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-xl); box-shadow: var(--plat-shadow-lg); padding: var(--plat-space-xl); box-sizing: border-box; width: 100%; }
+.home-bricks { display: flex; justify-content: center; gap: 8px; flex-wrap: nowrap; margin: 0 0 var(--plat-space-md); }
+.home-brick { display: inline-block; padding: 8px 14px; border: 4px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow); font-family: var(--plat-font-display); font-size: 44px; line-height: 1.15; font-weight: 900; color: var(--plat-ink); }
+.home-brick-1 { background: var(--plat-sudoku); transform: rotate(-2deg); }
+.home-brick-2 { background: var(--plat-mines); transform: rotate(2deg); }
+.home-brick-3 { background: var(--plat-hashi); transform: rotate(-1deg); }
+.home-brick-4 { background: var(--plat-akari); transform: rotate(2deg); }
+.home-subtitle { text-align: center; font-weight: 900; font-size: 17px; letter-spacing: .25em; margin-bottom: var(--plat-space-md); white-space: nowrap; }
+.home-sub-sudoku { color: var(--plat-warning); } .home-sub-hashi { color: #16a34a; }
+.home-sub-mines { color: #ea580c; } .home-sub-akari { color: #2563eb; }
+.home-sub-dot { color: var(--plat-outline-subtle); margin: 0 2px; }
+.home-statusrow { display: flex; justify-content: center; gap: var(--plat-space-sm); flex-wrap: wrap; margin-bottom: var(--plat-space-lg); }
+.home-status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; background: var(--plat-paper-elevated); color: var(--plat-ink); border: 2px solid var(--plat-ink); border-radius: var(--plat-radius-full); box-shadow: var(--plat-shadow-sm); font-weight: 900; font-size: 14px; font-variant-numeric: tabular-nums; }
+.home-grid { display: grid; grid-template-columns: 1fr; gap: var(--plat-space-md); }
+.home-card { --ph-sh: 4px; display: flex; flex-direction: column; justify-content: space-between; gap: var(--plat-space-md); width: 100%; text-align: left; padding: var(--plat-space-lg); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-lg); box-shadow: var(--plat-shadow); color: var(--plat-ink); cursor: pointer; font-family: inherit; box-sizing: border-box; }
+.home-card-sudoku { background: var(--plat-sudoku); } .home-card-hashi { background: var(--plat-hashi); }
+.home-card-mines { background: var(--plat-mines); } .home-card-akari { background: var(--plat-akari); }
+.home-card-top { display: flex; align-items: flex-start; gap: var(--plat-space-md); width: 100%; }
+.home-ic-tile { width: 48px; height: 48px; flex-shrink: 0; border-radius: 8px; background: var(--plat-paper-elevated); border: 2px solid var(--plat-ink); display: flex; align-items: center; justify-content: center; color: var(--plat-ink); }
+.home-ic-tile-ink { background: var(--plat-ink); color: var(--plat-paper-elevated); }
+.home-ic { width: 30px; height: 30px; }
+.home-card-titles, .home-banner-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.home-card-name { font-family: var(--plat-font-display); font-size: 26px; font-weight: 900; line-height: 1.2; color: var(--plat-ink); }
+.home-card-sub { font-size: 13px; font-weight: 700; color: rgba(30,41,59,.72); }
+.home-card-arrow { width: 32px; height: 32px; flex-shrink: 0; border-radius: var(--plat-radius-full); background: var(--plat-paper-elevated); border: 2px solid var(--plat-ink); display: flex; align-items: center; justify-content: center; color: var(--plat-ink); }
+.home-card-arrow svg { width: 18px; height: 18px; }
+.home-card-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--plat-space-sm); width: 100%; }
+.home-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; background: var(--plat-paper-elevated); color: var(--plat-ink); border: 2px solid var(--plat-ink); border-radius: 6px; font-size: 12.5px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.home-pill-done { background: var(--plat-success); color: #fff; }
+.home-pill-best { font-family: var(--plat-font-mono); }
+.home-active-room { display: flex; align-items: center; justify-content: space-between; gap: var(--plat-space-sm); margin-top: var(--plat-space-md); padding: 10px 14px; background: #dcfce7; border: 3px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow-sm); color: var(--plat-ink); font-weight: 900; font-size: 14px; }
+.home-active-room-text { font-family: var(--plat-font-mono); font-weight: 900; }
+.home-active-room-btn { flex-shrink: 0; padding: 6px 14px; background: var(--plat-paper-elevated); color: var(--plat-ink); border: 2.5px solid var(--plat-ink); border-radius: 8px; box-shadow: var(--plat-shadow-sm); font-weight: 900; font-size: 13px; cursor: pointer; }
+.home-banner { --ph-sh: 4px; display: flex; align-items: center; gap: var(--plat-space-md); width: 100%; text-align: left; margin-top: var(--plat-space-md); padding: var(--plat-space-lg); background: var(--plat-paper-elevated); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-lg); box-shadow: var(--plat-shadow); color: var(--plat-ink); cursor: pointer; font-family: inherit; box-sizing: border-box; }
+.home-banner-cta { flex-shrink: 0; padding: 8px 18px; background: var(--plat-sudoku); border: 2px solid var(--plat-ink); border-radius: 8px; box-shadow: var(--plat-shadow-sm); font-weight: 900; font-size: 15px; color: var(--plat-ink); white-space: nowrap; }
+.home-mp-card { flex-direction: column; align-items: stretch; cursor: default; gap: 12px; }
+.home-mp-top { display: flex; align-items: center; gap: var(--plat-space-md); min-width: 0; }
+.home-mp-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.home-mp-input { flex: 1 1 120px; min-width: 0; padding: 8px 12px; border: 3px solid var(--plat-ink); border-radius: 10px; background: var(--plat-paper); color: var(--plat-ink); font-family: var(--plat-font-mono); font-weight: 900; font-size: 16px; letter-spacing: 0.12em; text-align: center; box-sizing: border-box; }
+.home-mp-input:focus { outline: 3px solid var(--plat-akari); outline-offset: 1px; }
+.home-mp-btn { flex: 0 0 auto; padding: 8px 14px; border: 3px solid var(--plat-ink); border-radius: 10px; box-shadow: var(--plat-shadow-sm); font-weight: 900; font-size: 14px; color: var(--plat-ink); cursor: pointer; white-space: nowrap; }
+.home-mp-btn-join { background: var(--plat-hashi); }
+.home-mp-btn-qr { background: var(--plat-paper-elevated); }
+.home-mp-btn-create { background: var(--plat-sudoku); }
+@media (max-width: 719px) {
+  .home-mp-card { gap: 8px; }
+  .home-mp-top { gap: 10px; }
+  .home-mp-controls { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
+  .home-mp-input { padding: 6px 8px; font-size: 14px; letter-spacing: 0.06em; }
+  .home-mp-btn { padding: 6px 10px; font-size: 13px; }
+  .home-mp-btn-create { grid-column: 1 / -1; }
+}
+.home-footer { flex-shrink: 0; padding: var(--plat-space-md) 0 var(--plat-space-sm); color: var(--plat-ink); font-weight: 900; font-size: 13px; opacity: .6; letter-spacing: .05em; text-align: center; }
+@media (min-width: 720px) { .home-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 719px) {
+  .home-sheet { padding: var(--plat-space-lg) var(--plat-space-md); }
+  .home-brick { font-size: 34px; padding: 6px 11px; }
+  .home-subtitle { font-size: 15px; }
+  .home-card { padding: var(--plat-space-md); gap: var(--plat-space-sm); }
+  .home-card-name { font-size: 22px; }
+  .home-banner { padding: var(--plat-space-md); }
+  .home-banner-cta { padding: 7px 12px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .home-card, .home-banner { transition: none !important; } }
+
+/* ===== 改版第 2 批 v1.78.0：統一框架換裝（PlatHome/PlatTopCard/PlatBar/PlatSetup/PlatTutorial/PlatLeaveMenu/月曆/拉霸）=====
+   依 design_system.md＋_3/_4：卡片/按鈕水平不旋轉（僅 logo 字磚微傾）、硬邊框＋硬陰影（2/4/8px 三級）、
+   框架圖示 inline SVG（.plat-ic，currentColor、1em）、按壓位移＋陰影收縮統一 120ms ease-out（--plat-press-ms）。 */
+.plat-ic { width: 1em; height: 1em; display: inline-block; vertical-align: -0.12em; flex-shrink: 0; }
+#slot-display .plat-ic { width: 1.15em; height: 1.15em; vertical-align: -0.18em; }
+#slot-spin .plat-ic { margin-right: 2px; }
+/* 框架按鈕（data 屬性錨點，不改 id/事件）：按壓過渡一律 120ms，即使未掛 .plat-btn-hard 的段位/日格也一致 */
+[data-ph], [data-ptc], [data-pb], [data-pr], [data-pse], [data-pse-opt], [data-pse-gopt], [data-ptu], [data-plm], [data-pcal] {
+  /* !important：壓過 Tailwind transition-all 的 150ms（同特異度時 CDN 樣式表較晚載入會勝出），按壓一律 120ms */
+  transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ph], [data-ptc], [data-pb], [data-pr], [data-pse], [data-pse-opt], [data-pse-gopt], [data-ptu], [data-plm], [data-pcal],
+  #plat-back, .lob-mode-btn, .lob-tab { transition: none !important; }
+}
+
+/* v1.77.1 手機首頁一屏不滾動：壓縮字磚/pill/四卡/banner/頁尾，桌面不動 */
+@media (max-width: 719px) {
+  .home-wrap { padding: 8px; height: 100dvh; box-sizing: border-box; }
+  .home-main { min-height: 0; }
+  .home-sheet { padding: 12px 12px 10px; border-width: 3px; box-shadow: 6px 6px 0 var(--plat-ink); }
+  .home-bricks { gap: 6px; margin-bottom: 6px; }
+  .home-brick { font-size: clamp(24px, 4.2dvh, 34px); padding: 4px 10px; border-width: 3px; }
+  .home-subtitle { font-size: 13px; margin-bottom: 8px; }
+  .home-statusrow { gap: 6px; margin-bottom: 10px; flex-wrap: nowrap; }
+  .home-status-pill { padding: 4px 10px; font-size: 12px; white-space: nowrap; }
+  .home-grid { gap: 10px; }
+  .home-card { padding: 10px 12px; gap: 6px; border-width: 3px; }
+  .home-card-top { gap: 10px; align-items: center; }
+  .home-ic-tile { width: 38px; height: 38px; }
+  .home-ic { width: 24px; height: 24px; }
+  .home-card-name { font-size: 19px; line-height: 1.15; }
+  .home-card-sub { font-size: 11.5px; }
+  .home-card-arrow { width: 26px; height: 26px; }
+  .home-pill { padding: 2px 8px; font-size: 11.5px; }
+  .home-banner { margin-top: 10px; padding: 10px 12px; gap: 10px; border-width: 3px; }
+  .home-banner-cta { padding: 6px 10px; font-size: 13px; }
+  .home-footer { padding: 8px 0 2px; font-size: 11px; }
+}
+@media (max-width: 719px) and (max-height: 720px) {
+  .home-brick { font-size: 22px; padding: 3px 8px; }
+  .home-subtitle { display: none; }
+  .home-card { padding: 8px 10px; }
+  .home-ic-tile { width: 32px; height: 32px; }
+  .home-card-name { font-size: 17px; }
+  .home-card-sub { display: none; }
+}
+
+/* ===== 改版第 3 批 v1.79.0：房間頁換裝（等待室 PlatRoom／連線設定 hub／錦標賽卡片選關）=====
+   依 design_system.md＋_5/_6 等待室、_7/_8 連線設定、_21/_22 錦標賽設定：紙面卡、3-4px 硬邊框、
+   硬陰影 2/4/8px、卡片按鈕不旋轉、框架圖示 inline SVG（.plat-ic）、按壓 120ms（--plat-press-ms）。
+   只換皮：id/data/事件/localStorage 行為零變更；聊天面板保留半透明、不加 backdrop-blur。 */
+.room-sheet { background: var(--plat-paper); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-xl); box-shadow: var(--plat-shadow-lg); box-sizing: border-box; }
+.room-title { font-weight: 900; font-size: 24px; color: var(--plat-ink); display: inline-block; border-bottom: 4px solid var(--plat-akari); padding-bottom: 4px; margin-bottom: 20px; }
+.room-entry { border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-lg); box-shadow: 6px 6px 0 var(--plat-ink); }
+.room-input { background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow-sm); color: var(--plat-ink); }
+.room-input:focus { outline: 3px solid var(--plat-akari); outline-offset: 1px; }
+.room-invite { background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius-lg); box-shadow: var(--plat-shadow); }
+.room-subcard { background: var(--plat-paper-elevated); border: 2px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow-sm); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.pr-card { background: var(--plat-paper); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-xl); box-shadow: var(--plat-shadow-lg); width: 100%; box-sizing: border-box; }
+.pr-code { background: var(--plat-ink); color: var(--plat-paper-elevated); font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 900; padding: 2px 10px; border-radius: 8px; letter-spacing: .18em; border: 2px solid var(--plat-ink); box-shadow: var(--plat-shadow-sm); }
+.pr-row { background: var(--plat-paper-elevated); border: 2px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow-sm); }
+.pr-dock { background: var(--plat-ink); border: 3px solid var(--plat-ink); border-radius: 16px; box-shadow: 3px 3px 0 rgba(30,41,59,.45); }
+.hub-settings-card { background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius-lg); padding: 16px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 10px; text-align: left; box-shadow: var(--plat-shadow); }
+.tourn-pick-card { background: var(--plat-paper-elevated); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow-sm); padding: 8px; }
+.tourn-pick-stage { font-size: 12px; font-weight: 900; color: var(--plat-ink); background: #f59e0b; border: 2px solid var(--plat-ink); border-radius: 6px; padding: 1px 8px; }
+.tourn-chip { box-shadow: var(--plat-shadow-sm); }
+[data-tpick], [data-tcount] { box-shadow: var(--plat-shadow-sm); }
+[data-tpick]:disabled, [data-tcount]:disabled { box-shadow: none; opacity: .8; cursor: not-allowed; }
+/* 重連/房主移交通知卡（聊天系統訊息）：紙面卡＋硬邊框，與一般系統膠囊區分；文案/行為不變 */
+.plat-notice-card { display: inline-flex; align-items: center; gap: 6px; background: var(--plat-paper); color: var(--plat-ink); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius); box-shadow: var(--plat-shadow-sm); padding: 8px 14px; font-size: 13px; font-weight: 900; text-align: left; }
+.plat-notice-card .plat-ic { width: 1.25em; height: 1.25em; }
+/* 房間頁按鈕按壓一律 120ms（即使未掛 .plat-btn-hard 的分頁/選關/複製鈕） */
+[data-rtab], [data-hub-mode], [data-tpick], [data-tcount], [data-id-edit], [data-id-wheel], [data-id-save], [data-id-cancel],
+#hub-invite-copy, #t-rotate, #t-next, #t-playoff, #t-abort, #t-forceend, #hub-resume-btn, #plat-chat-send, #plat-chat-emoji, #plat-chat-min, #plat-chat-close {
+  transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-rtab], [data-hub-mode], [data-tpick], [data-tcount], [data-id-edit], [data-id-wheel], [data-id-save], [data-id-cancel],
+  #hub-invite-copy, #t-rotate, #t-next, #t-playoff, #t-abort, #t-forceend, #hub-resume-btn, #plat-chat-send, #plat-chat-emoji, #plat-chat-min, #plat-chat-close { transition: none !important; }
+}
+
+/* ===== 改版第 4 批 v1.80.0：對局逐款換裝（棋盤/道具/操作區，依 _9-_14 對局參考）=====
+   只換皮：id/data/事件/縮放適應界線（PlatBar 頂）零變更。手機維持現行堆疊；
+   桌面（>=1024px）道具欄改右側欄、聊天改右側欄、操作列與外框同寬置中。 */
+#view-sudoku { --plat-accent: var(--plat-sudoku); --plat-accent-soft: #fef3c7; }
+#view-hashi { --plat-accent: var(--plat-hashi); --plat-accent-soft: #dcfce7; }
+#view-mines { --plat-accent: var(--plat-mines); --plat-accent-soft: #ffedd5; }
+#view-akari { --plat-accent: var(--plat-akari); --plat-accent-soft: #dbeafe; }
+/* 對局外框：奶油紙＋墨硬邊框＋硬陰影（token 化；各款 paper 已統一 #fffaf0） */
+[data-pframe="1"].plat-game-frame { border-color: var(--plat-ink); border-radius: var(--plat-radius-lg); box-shadow: var(--plat-shadow-lg); background: var(--plat-paper); overflow: visible !important; }
+#plat-bar, .plat-bar-inner { overflow: visible !important; }
+.plat-game-body { background: var(--plat-paper); }
+/* 道具欄（四款共用 class 掛載點）：手機維持各款現行浮動/堆疊，僅補紙面卡底（不改位置） */
+.plat-item-rail { }
+@media (min-width: 1024px) {
+  [data-pframe="1"].plat-game-frame { max-width: 1280px; }
+  /* 操作列（PlatBar）桌面與外框同寬置中、左右硬邊框接框（位置仍在底部：縮放適應以 bar 頂為界，不搬移） */
+  .plat-bar-inner { max-width: 1280px; margin: 0 auto; border-left: 4px solid var(--plat-ink); border-right: 4px solid var(--plat-ink); border-radius: 16px 16px 0 0; }
+  /* 道具右側欄（_9/_11/_13 aside）：固定右側直欄紙面卡；left/bottom/transform 全覆寫各款浮動定位 */
+  .plat-item-rail {
+    position: fixed !important; left: auto !important; right: 18px; top: 112px; bottom: auto !important;
+    transform: none !important; flex-direction: column !important; align-items: center !important;
+    gap: 12px !important; width: auto !important; max-width: 132px; padding: 12px 10px;
+    background: var(--plat-paper); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius-lg);
+    box-shadow: var(--plat-shadow); z-index: 90; pointer-events: auto;
+  }
+  /* 聊天右側欄（桌面）：貼右下、寬 360；進退場改無 X 位移版 keyframes（原 -50% 置中版會跳位） */
+  #plat-chat-panel { left: auto; right: 18px; transform: none; width: min(360px, 94vw); }
+  #plat-chat-panel.plat-pop-in-x { animation-name: platPopIn; }
+  #plat-chat-panel.plat-pop-out-x { animation-name: platPopOut; }
+  #plat-chat-list { height: 30vh; }
+}
+@media (prefers-reduced-motion: reduce) { .plat-item-rail { transition: none !important; } }
+
+/* ===== 改版第 5 批 v1.81.0：結算/頒獎台/總結算/上帝視角換裝（依 _15-_20）=====
+   只換皮：計分/名次/未到不擋結算/新局清暫存/完賽自動上帝/id/data/事件零變更；
+   overlay 半透明保留、去 backdrop-blur；獎牌 medal/trophy 金銀銅 SVG；按壓 120ms。 */
+[data-pres], #plat-errbar-reload, [id^="plat-boot-err-"] button {
+  transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease !important;
+}
+#plat-results .plat-ic, #plat-podium .plat-ic { vertical-align: -0.14em; }
+#lob-tourn table tr { border-bottom: 2px solid var(--plat-outline-subtle); }
+#lob-tourn table td { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { [data-pres], #plat-errbar-reload, [id^="plat-boot-err-"] button { transition: none !important; } }
+
+/* ===== 功能批a v1.82.0：QR 掃碼加入（相機 overlay）=====
+   紙面卡＋硬邊框＋硬陰影（換裝風格）；overlay 半透明不加 backdrop-blur；版面走自有 CSS 不靠 Tailwind CDN。 */
+#plat-qr-scan { position: fixed; inset: 0; z-index: 130; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+.qr-scan-backdrop { position: absolute; inset: 0; background: rgba(15,23,42,.55); }
+.qr-scan-card { position: relative; width: 340px; max-width: 100%; max-height: 92vh; overflow-y: auto; box-sizing: border-box; background: var(--plat-paper); border: 4px solid var(--plat-ink); border-radius: var(--plat-radius-xl); box-shadow: var(--plat-shadow-lg); padding: 16px; text-align: center; }
+.qr-scan-title { font-weight: 900; font-size: 20px; color: var(--plat-ink); margin-bottom: 12px; }
+.qr-scan-frame { position: relative; width: 100%; aspect-ratio: 1 / 1; background: #0f172a; border: 3px solid var(--plat-ink); border-radius: var(--plat-radius-lg); overflow: hidden; box-sizing: border-box; }
+#plat-qr-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.qr-scan-guide { position: absolute; inset: 12%; border: 3px dashed rgba(255,255,255,.9); border-radius: 14px; pointer-events: none; }
+.qr-scan-status { font-weight: 900; font-size: 14px; color: var(--plat-on-surface-muted); margin: 12px 0; min-height: 20px; }
+.qr-scan-status[data-err="1"] { color: var(--plat-error, #dc2626); }
+.qr-scan-cancel { width: 100%; padding: 12px; background: #fff; border: 3px solid var(--plat-ink); border-radius: 12px; font-weight: 900; font-size: 16px; color: var(--plat-ink); box-shadow: 3px 3px 0 rgba(30,41,59,1); cursor: pointer; }
+#lob-qr-scan, #lob-qr-scan2, #plat-qr-cancel { transition: transform var(--plat-press-ms) ease-out, box-shadow var(--plat-press-ms) ease-out, background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
+@media (prefers-reduced-motion: reduce) { #lob-qr-scan, #lob-qr-scan2, #plat-qr-cancel { transition: none !important; } }
+
+/* ===== v2.0.0 上帝視角喝采橫幅 (#plat-cheer-layer) ===== */
+#plat-cheer-layer { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 99993; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; max-width: 92vw; }
+.plat-cheer-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: var(--plat-paper); color: var(--plat-ink); border: 3px solid var(--plat-ink); border-radius: var(--plat-radius-full); box-shadow: var(--plat-shadow); font-weight: 900; font-size: 14px; white-space: nowrap; animation: platPopIn 180ms var(--plat-ease-settle) both; }
+.plat-cheer-dot { width: 12px; height: 12px; border-radius: 9999px; border: 2px solid var(--plat-ink); flex-shrink: 0; }
+.plat-cheer-pill.out { opacity: 0; transform: translateY(-6px) scale(0.96); transition: opacity 220ms ease, transform 220ms ease; }
+@media (prefers-reduced-motion: reduce) { .plat-cheer-pill { animation: none; } .plat-cheer-pill.out { transition: none; } }

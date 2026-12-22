@@ -492,6 +492,19 @@ function SudokuGame() {
     _useState112 = _slicedToArray(_useState111, 2),
     godUid = _useState112[0],
     setGodUid = _useState112[1]; // 上帝視角正在看的選手（v1.44 Q5：觀戰改單盤＋選手切換，比照數橋/地雷）
+  var _useState113 = useState(null),
+    _useState114 = _slicedToArray(_useState113, 2),
+    swappedPair = _useState114[0],
+    setSwappedPair = _useState114[1]; // 反擊被對調的兩個數字 [a, b]
+  var _useState115 = useState(null),
+    _useState116 = _slicedToArray(_useState115, 2),
+    swappedBy = _useState116[0],
+    setSwappedBy = _useState116[1]; // 反擊發動者暱稱
+  var errorCountRef = useRef(0);
+  var itemHitsRef = useRef(0);
+  var statsReportedRef = useRef(false);
+  var lobbySpectatorRef = useRef(false);
+  var lastWinStatsRef = useRef(null);
   var lastMilestoneRef = useRef(0); // 已跨越的 5% 里程碑數量（0~19，逐格補報不跳過）
   var giftCreditRef = useRef(0); // 禮物計量額度：每完成一個行/列/宮/數字 +0.5，湊滿 1 才送出
 
@@ -500,49 +513,49 @@ function SudokuGame() {
   var scrambledCharsRef = useRef(new Set());
   var modeIcons = ['🖋️', '✏️', '🖌️'];
   var modeTitles = ['填答模式', '草稿模式', '畫筆作記號'];
-  var _useState113 = useState(3),
-    _useState114 = _slicedToArray(_useState113, 2),
-    zoomModeIdx = _useState114[0],
-    setZoomModeIdx = _useState114[1];
-  var _useState115 = useState({
+  var _useState117 = useState(3),
+    _useState118 = _slicedToArray(_useState117, 2),
+    zoomModeIdx = _useState118[0],
+    setZoomModeIdx = _useState118[1];
+  var _useState119 = useState({
       value: 1.0,
       visible: false
     }),
-    _useState116 = _slicedToArray(_useState115, 2),
-    zoomIndicator = _useState116[0],
-    setZoomIndicator = _useState116[1];
+    _useState120 = _slicedToArray(_useState119, 2),
+    zoomIndicator = _useState120[0],
+    setZoomIndicator = _useState120[1];
   var zoomIndicatorTimer = useRef(null);
-  var _useState117 = useState(false),
-    _useState118 = _slicedToArray(_useState117, 2),
-    isClosingModal = _useState118[0],
-    setIsClosingModal = _useState118[1];
+  var _useState121 = useState(false),
+    _useState122 = _slicedToArray(_useState121, 2),
+    isClosingModal = _useState122[0],
+    setIsClosingModal = _useState122[1];
 
   // --- 漂浮選單分身術 (Zoom 與 Mode 獨立系統) ---
-  var _useState119 = useState(false),
-    _useState120 = _slicedToArray(_useState119, 2),
-    zoomMenuOpen = _useState120[0],
-    setZoomMenuOpen = _useState120[1];
-  var _useState121 = useState({
+  var _useState123 = useState(false),
+    _useState124 = _slicedToArray(_useState123, 2),
+    zoomMenuOpen = _useState124[0],
+    setZoomMenuOpen = _useState124[1];
+  var _useState125 = useState({
       x: -1,
       y: -1
     }),
-    _useState122 = _slicedToArray(_useState121, 2),
-    zoomMenuPos = _useState122[0],
-    setZoomMenuPos = _useState122[1];
-  var _useState123 = useState(false),
-    _useState124 = _slicedToArray(_useState123, 2),
-    isDraggingZoom = _useState124[0],
-    setIsDraggingZoom = _useState124[1];
-  var wasZoomDragged = useRef(false);
-  var zoomDragTimer = useRef(null);
-  var _useState125 = useState(false),
     _useState126 = _slicedToArray(_useState125, 2),
-    modeSubOpen = _useState126[0],
-    setModeSubOpen = _useState126[1];
+    zoomMenuPos = _useState126[0],
+    setZoomMenuPos = _useState126[1];
   var _useState127 = useState(false),
     _useState128 = _slicedToArray(_useState127, 2),
-    zoomOpen = _useState128[0],
-    setZoomOpen = _useState128[1];
+    isDraggingZoom = _useState128[0],
+    setIsDraggingZoom = _useState128[1];
+  var wasZoomDragged = useRef(false);
+  var zoomDragTimer = useRef(null);
+  var _useState129 = useState(false),
+    _useState130 = _slicedToArray(_useState129, 2),
+    modeSubOpen = _useState130[0],
+    setModeSubOpen = _useState130[1];
+  var _useState131 = useState(false),
+    _useState132 = _slicedToArray(_useState131, 2),
+    zoomOpen = _useState132[0],
+    setZoomOpen = _useState132[1];
   var advanceInteractionMode = function advanceInteractionMode() {
     var next = (interactionMode + 1) % 3;
     setInteractionMode(next);
@@ -556,61 +569,61 @@ function SudokuGame() {
     }
     advanceInteractionMode();
   };
-  var _useState129 = useState({
+  var _useState133 = useState({
       x: -1,
       y: -1
     }),
-    _useState130 = _slicedToArray(_useState129, 2),
-    modeMenuPos = _useState130[0],
-    setModeMenuPos = _useState130[1];
-  var _useState131 = useState(false),
-    _useState132 = _slicedToArray(_useState131, 2),
-    isDraggingMode = _useState132[0],
-    setIsDraggingMode = _useState132[1];
-  var wasModeDragged = useRef(false);
-  var modeDragTimer = useRef(null);
-  var _useState133 = useState(true),
     _useState134 = _slicedToArray(_useState133, 2),
-    menuVertical = _useState134[0],
-    setMenuVertical = _useState134[1]; // 共用排列方向偏好
+    modeMenuPos = _useState134[0],
+    setModeMenuPos = _useState134[1];
   var _useState135 = useState(false),
     _useState136 = _slicedToArray(_useState135, 2),
-    isGenerating = _useState136[0],
-    setIsGenerating = _useState136[1];
-  var _useState137 = useState(""),
+    isDraggingMode = _useState136[0],
+    setIsDraggingMode = _useState136[1];
+  var wasModeDragged = useRef(false);
+  var modeDragTimer = useRef(null);
+  var _useState137 = useState(true),
     _useState138 = _slicedToArray(_useState137, 2),
-    genProgress = _useState138[0],
-    setGenProgress = _useState138[1];
-  var isAutoFillingRef = useRef(false);
-  var _useState139 = useState(null),
+    menuVertical = _useState138[0],
+    setMenuVertical = _useState138[1]; // 共用排列方向偏好
+  var _useState139 = useState(false),
     _useState140 = _slicedToArray(_useState139, 2),
-    colorPickerTarget = _useState140[0],
-    setColorPickerTarget = _useState140[1];
-  var _useState141 = useState([]),
+    isGenerating = _useState140[0],
+    setIsGenerating = _useState140[1];
+  var _useState141 = useState(""),
     _useState142 = _slicedToArray(_useState141, 2),
-    colorSeq = _useState142[0],
-    setColorSeq = _useState142[1];
-  var _useState143 = useState(""),
+    genProgress = _useState142[0],
+    setGenProgress = _useState142[1];
+  var isAutoFillingRef = useRef(false);
+  var _useState143 = useState(null),
     _useState144 = _slicedToArray(_useState143, 2),
-    editName = _useState144[0],
-    setEditName = _useState144[1];
-  var _useState145 = useState(""),
+    colorPickerTarget = _useState144[0],
+    setColorPickerTarget = _useState144[1];
+  var _useState145 = useState([]),
     _useState146 = _slicedToArray(_useState145, 2),
-    roomId = _useState146[0],
-    setRoomId = _useState146[1];
-  var _useState147 = useState(false),
+    colorSeq = _useState146[0],
+    setColorSeq = _useState146[1];
+  var _useState147 = useState(""),
     _useState148 = _slicedToArray(_useState147, 2),
-    isHost = _useState148[0],
-    setIsHost = _useState148[1];
-  var isHostRef = useRef(false);
+    editName = _useState148[0],
+    setEditName = _useState148[1];
   var _useState149 = useState(""),
     _useState150 = _slicedToArray(_useState149, 2),
-    tempRoomId = _useState150[0],
-    setTempRoomId = _useState150[1];
-  var _useState151 = useState(""),
+    roomId = _useState150[0],
+    setRoomId = _useState150[1];
+  var _useState151 = useState(false),
     _useState152 = _slicedToArray(_useState151, 2),
-    tempPlayerName = _useState152[0],
-    setTempPlayerName = _useState152[1];
+    isHost = _useState152[0],
+    setIsHost = _useState152[1];
+  var isHostRef = useRef(false);
+  var _useState153 = useState(""),
+    _useState154 = _slicedToArray(_useState153, 2),
+    tempRoomId = _useState154[0],
+    setTempRoomId = _useState154[1];
+  var _useState155 = useState(""),
+    _useState156 = _slicedToArray(_useState155, 2),
+    tempPlayerName = _useState156[0],
+    setTempPlayerName = _useState156[1];
   // ===== 每日一題（比照數橋） =====
   var dailyTodayStr = function dailyTodayStr() {
     var d = new Date();
@@ -621,27 +634,27 @@ function SudokuGame() {
     d.setDate(d.getDate() + delta);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   };
-  var _useState153 = useState(function () {
+  var _useState157 = useState(function () {
       return dailyTodayStr();
     }),
-    _useState154 = _slicedToArray(_useState153, 2),
-    dailyPickDate = _useState154[0],
-    setDailyPickDate = _useState154[1];
-  var _useState155 = useState(null),
-    _useState156 = _slicedToArray(_useState155, 2),
-    dailyDate = _useState156[0],
-    setDailyDate = _useState156[1]; // 進行中的每日題日期（null=非每日模式）
+    _useState158 = _slicedToArray(_useState157, 2),
+    dailyPickDate = _useState158[0],
+    setDailyPickDate = _useState158[1];
+  var _useState159 = useState(null),
+    _useState160 = _slicedToArray(_useState159, 2),
+    dailyDate = _useState160[0],
+    setDailyDate = _useState160[1]; // 進行中的每日題日期（null=非每日模式）
   var dailyRef = useRef(null);
   var dailyRecordedRef = useRef(false);
-  var _useState157 = useState(function () {
+  var _useState161 = useState(function () {
       return platSave().read('sudoku_daily_records', {
         fallback: {}
       });
     }),
-    _useState158 = _slicedToArray(_useState157, 2),
-    dailyRecords = _useState158[0],
-    setDailyRecords = _useState158[1];
-  var _useState159 = useState(function () {
+    _useState162 = _slicedToArray(_useState161, 2),
+    dailyRecords = _useState162[0],
+    setDailyRecords = _useState162[1];
+  var _useState163 = useState(function () {
       return platSave().read('sudoku_daily_streak', {
         fallback: {
           count: 0,
@@ -649,10 +662,10 @@ function SudokuGame() {
         }
       });
     }),
-    _useState160 = _slicedToArray(_useState159, 2),
-    dailyStreak = _useState160[0],
-    setDailyStreak = _useState160[1];
-  var _useState161 = useState([{
+    _useState164 = _slicedToArray(_useState163, 2),
+    dailyStreak = _useState164[0],
+    setDailyStreak = _useState164[1];
+  var _useState165 = useState([{
       id: myId,
       name: "單機玩家",
       isHost: true,
@@ -660,41 +673,41 @@ function SudokuGame() {
       isReady: false,
       isSpectator: false
     }]),
-    _useState162 = _slicedToArray(_useState161, 2),
-    playersList = _useState162[0],
-    setPlayersList = _useState162[1];
-  var _useState163 = useState(false),
-    _useState164 = _slicedToArray(_useState163, 2),
-    isConnecting = _useState164[0],
-    setIsConnecting = _useState164[1];
-  var _useState165 = useState(""),
     _useState166 = _slicedToArray(_useState165, 2),
-    connectionStatus = _useState166[0],
-    setConnectionStatus = _useState166[1];
+    playersList = _useState166[0],
+    setPlayersList = _useState166[1];
   var _useState167 = useState(false),
     _useState168 = _slicedToArray(_useState167, 2),
-    showCancelButton = _useState168[0],
-    setShowCancelButton = _useState168[1];
-  var _useState169 = useState(true),
+    isConnecting = _useState168[0],
+    setIsConnecting = _useState168[1];
+  var _useState169 = useState(""),
     _useState170 = _slicedToArray(_useState169, 2),
-    showOtherCursors = _useState170[0],
-    setShowOtherCursors = _useState170[1];
-  var _useState171 = useState(true),
+    connectionStatus = _useState170[0],
+    setConnectionStatus = _useState170[1];
+  var _useState171 = useState(false),
     _useState172 = _slicedToArray(_useState171, 2),
-    showGhostProgress = _useState172[0],
-    setShowGhostProgress = _useState172[1];
-  var _useState173 = useState({}),
+    showCancelButton = _useState172[0],
+    setShowCancelButton = _useState172[1];
+  var _useState173 = useState(true),
     _useState174 = _slicedToArray(_useState173, 2),
-    cursors = _useState174[0],
-    setCursors = _useState174[1];
-  var _useState175 = useState([]),
+    showOtherCursors = _useState174[0],
+    setShowOtherCursors = _useState174[1];
+  var _useState175 = useState(true),
     _useState176 = _slicedToArray(_useState175, 2),
-    ripples = _useState176[0],
-    setRipples = _useState176[1];
-  var _useState177 = useState(null),
+    showGhostProgress = _useState176[0],
+    setShowGhostProgress = _useState176[1];
+  var _useState177 = useState({}),
     _useState178 = _slicedToArray(_useState177, 2),
-    pressedCellId = _useState178[0],
-    setPressedCellId = _useState178[1]; // C 類按壓回饋（v1.54.0）：純顯示層覆蓋，不碰選格/輸入/長按邏輯
+    cursors = _useState178[0],
+    setCursors = _useState178[1];
+  var _useState179 = useState([]),
+    _useState180 = _slicedToArray(_useState179, 2),
+    ripples = _useState180[0],
+    setRipples = _useState180[1];
+  var _useState181 = useState(null),
+    _useState182 = _slicedToArray(_useState181, 2),
+    pressedCellId = _useState182[0],
+    setPressedCellId = _useState182[1]; // C 類按壓回饋（v1.54.0）：純顯示層覆蓋，不碰選格/輸入/長按邏輯
 
   var isMultiplayer = engine === 'peerjs';
   var svgRef = useRef(null);
@@ -968,10 +981,19 @@ function SudokuGame() {
       toggleSpectator(myId, true, true);
       showToast("👁️ 已轉變為上帝模式，您可以繼續觀看其他玩家比賽");
     };
+    var myWinEntry = brawlWinners.find(function (w) {
+      return w.id === myId;
+    });
+    var myTimeText = myWinEntry && myWinEntry.time || lastWinInfoRef.current && lastWinInfoRef.current.time || formatTime(Math.max(0, Math.floor(((endTime || Date.now()) - (matchStartTime || startTime)) / 1000)));
     window.PlatResults.show({
       accent: '#ffcc00',
       title: '大亂鬥結果',
       entries: entries,
+      myStats: {
+        errors: errorCountRef.current,
+        itemHits: itemHitsRef.current,
+        timeText: myTimeText
+      },
       verdict: finishedPhase ? iWon ? '🎉 你贏了！' : iFinished ? '完賽了，名次如上！' : '比賽結束，結果如上' : null,
       waitingText: !finishedPhase ? '比賽尚未結束，等待其他玩家完成…' : null,
       note: finishedPhase && !canControl ? '⏳ 等待房主決定下一局...' : null,
@@ -1596,15 +1618,33 @@ function SudokuGame() {
           var me = playersList.find(function (p) {
             return p.id === myId;
           });
+          var winTimeMs = Math.max(0, finishTime - (matchStartTime || startTime));
           var winInfo = {
             id: myId,
             name: me ? me.name : "玩家",
             color: me ? me.color : COLORS[0],
-            time: formatTime(Math.floor((finishTime - (matchStartTime || startTime)) / 1000)),
+            time: formatTime(Math.floor(winTimeMs / 1000)),
             isBrawl: isBrawl
           };
           lastWinInfoRef.current = winInfo;
+          lastWinStatsRef.current = {
+            timeMs: winTimeMs,
+            errorCount: errorCountRef.current,
+            itemHits: itemHitsRef.current
+          };
           winResentRef.current = 0;
+          if (!statsReportedRef.current) {
+            statsReportedRef.current = true;
+            if (typeof window !== 'undefined' && typeof window.__PLAT_REPORT_STATS === 'function') {
+              window.__PLAT_REPORT_STATS({
+                game: 'sudoku',
+                timeMs: winTimeMs,
+                errors: errorCountRef.current,
+                itemHits: itemHitsRef.current,
+                outcome: 'finished'
+              });
+            }
+          }
 
           // 客戶端先本地同步一份獲勝名單，增加即時感 (v3.10.4)
           if (isBrawl) setBrawlWinners(function (prev) {
@@ -1619,7 +1659,10 @@ function SudokuGame() {
             senderUid: myId,
             id: msgId,
             time: finishTime,
-            winInfo: winInfo
+            winInfo: winInfo,
+            timeMs: winTimeMs,
+            errorCount: errorCountRef.current,
+            itemHits: itemHitsRef.current
           };
           if (engineRef.current === 'peerjs') {
             if (isHostRef.current) {
@@ -1637,10 +1680,24 @@ function SudokuGame() {
         }
       } else {
         if (!isWon) {
+          var soloFinish = Date.now();
           setIsWon(true);
-          setEndTime(Date.now());
+          setEndTime(soloFinish);
           setHideVictoryModal(false);
           setMatchPhase('finished');
+          if (!statsReportedRef.current) {
+            statsReportedRef.current = true;
+            var soloMs = Math.max(0, soloFinish - (matchStartTime || startTime));
+            if (typeof window !== 'undefined' && typeof window.__PLAT_REPORT_STATS === 'function') {
+              window.__PLAT_REPORT_STATS({
+                game: 'sudoku',
+                timeMs: soloMs,
+                errors: errorCountRef.current,
+                itemHits: itemHitsRef.current,
+                outcome: 'finished'
+              });
+            }
+          }
         }
       }
     } else {
@@ -1928,9 +1985,11 @@ function SudokuGame() {
     }
   };
   var triggerCounterAttack = function triggerCounterAttack(targetUid) {
+    itemHitsRef.current += 1;
     var msg = {
       type: 'GIFT_COUNTER_ATTACK',
       targetUid: targetUid,
+      senderUid: myId,
       id: Math.random().toString(36).substring(2, 10),
       timestamp: Date.now()
     };
@@ -1940,37 +1999,38 @@ function SudokuGame() {
       });else if (connRef.current) connRef.current.send(msg);
     }
   };
-  handleReceiveCounterAttackRef.current = function () {
+  handleReceiveCounterAttackRef.current = function (msg) {
     if (isSpectator) return;
     if (stateRef.current.matchPhase !== 'playing' || stateRef.current.brawlWinners.some(function (w) {
       return w.id === myId;
     })) return; // 非對局中/已完賽不受理：遲到訊息不可污染下一局或已完成的盤面（稽核修）
-    showToast("💥 遭到反擊！數字按鍵順序大亂！");
-    setKeyMapping(function (prev) {
-      var newMap = _toConsumableArray(prev);
-      if (newMap.length >= 2) {
-        var idx1 = Math.floor(Math.random() * newMap.length);
-        var idx2 = Math.floor(Math.random() * newMap.length);
-        while (idx1 === idx2) idx2 = Math.floor(Math.random() * newMap.length);
-        var temp = newMap[idx1];
-        newMap[idx1] = newMap[idx2];
-        newMap[idx2] = temp;
-
-        // 記錄被打亂的數字
-        scrambledCharsRef.current.add(newMap[idx1]);
-        scrambledCharsRef.current.add(newMap[idx2]);
-
-        // 觸發翻轉動畫
-        setFlippedKeys([idx1, idx2]);
-        setTimeout(function () {
-          return setFlippedKeys([]);
-        }, 600);
-      }
+    var sObj = msg && msg.senderUid ? playersListRef.current.find(function (p) {
+      return p.id === msg.senderUid;
+    }) : null;
+    var senderName = sObj && sObj.name || '對手';
+    showToast("\uD83D\uDCA5 \u906D\u5230 ".concat(senderName, " \u53CD\u64CA\uFF01\u6578\u5B57\u6309\u9375\u9806\u5E8F\u5927\u4E82\uFF01"));
+    var prevMap = stateRef.current.keyMapping || [];
+    if (prevMap.length >= 2) {
+      var newMap = _toConsumableArray(prevMap);
+      var idx1 = Math.floor(Math.random() * newMap.length);
+      var idx2 = Math.floor(Math.random() * newMap.length);
+      while (idx1 === idx2) idx2 = Math.floor(Math.random() * newMap.length);
+      var temp = newMap[idx1];
+      newMap[idx1] = newMap[idx2];
+      newMap[idx2] = temp;
+      scrambledCharsRef.current.add(newMap[idx1]);
+      scrambledCharsRef.current.add(newMap[idx2]);
+      setSwappedPair([newMap[idx1], newMap[idx2]]);
+      setSwappedBy(senderName);
+      setFlippedKeys([idx1, idx2]);
+      setTimeout(function () {
+        return setFlippedKeys([]);
+      }, 600);
+      setKeyMapping(newMap);
       syncState({
         keyMapping: newMap
       }, false);
-      return newMap;
-    });
+    }
   };
 
   // ================================================================
@@ -2359,6 +2419,7 @@ function SudokuGame() {
     });
     var targetUid = platPickWeighted(validPlayers, platProgWeights(foeProgs, 'attack')).id;
     var hitType = weaponType === 'balloon' ? 'WEAPON_HIT_FOG' : 'WEAPON_HIT_ERASE';
+    itemHitsRef.current += 1;
     var wMsg = {
       type: hitType,
       targetUid: targetUid,
@@ -2591,6 +2652,12 @@ function SudokuGame() {
         completedRegionsRef.current.clear();
         scrambledCharsRef.current.clear();
         setBrawlWinners([]);
+        setSwappedPair(null);
+        setSwappedBy(null);
+        errorCountRef.current = 0;
+        itemHitsRef.current = 0;
+        statsReportedRef.current = false;
+        lastWinStatsRef.current = null;
         // 恢復大廳設定的觀戰狀態
         var me = playersListRef.current.find(function (p) {
           return p.id === myId;
@@ -4164,6 +4231,7 @@ function SudokuGame() {
         } finally {
           _iterator7.f();
         }
+        if (clash) errorCountRef.current += 1;
         try {
           platAudio().play(clash ? 'error' : 'place');
         } catch (e) {}
@@ -4584,13 +4652,21 @@ function SudokuGame() {
       if (winResentRef.current >= 6) return;
       if (!connRef.current || !connRef.current.open) return;
       winResentRef.current++;
+      var st = lastWinStatsRef.current || {
+        timeMs: 0,
+        errorCount: errorCountRef.current,
+        itemHits: itemHitsRef.current
+      };
       try {
         connRef.current.send({
           type: 'GHOST_I_WON',
           senderUid: myId,
           id: Math.random().toString(36).substring(2, 10),
           time: Date.now(),
-          winInfo: lastWinInfoRef.current
+          winInfo: lastWinInfoRef.current,
+          timeMs: st.timeMs,
+          errorCount: st.errorCount,
+          itemHits: st.itemHits
         });
       } catch (e) {}
     }, 3000);
@@ -4770,6 +4846,7 @@ function SudokuGame() {
   useEffect(function () {
     if (typeof window.PlatBar === 'undefined' || !window.PlatBar.isAttached()) return;
     if (typeof window !== 'undefined' && window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'sudoku') return;
+    if (screen !== 'game') return;
     var st = {
       mode: interactionMode,
       modes: [{
@@ -5314,7 +5391,14 @@ function SudokuGame() {
         newPhase = 'playing';
       }
     }
-    setIsSpectator(false);
+    var keepSpec = !!lobbySpectatorRef.current && engineRef.current === 'peerjs';
+    errorCountRef.current = 0;
+    itemHitsRef.current = 0;
+    statsReportedRef.current = false;
+    lastWinStatsRef.current = null;
+    setSwappedPair(null);
+    setSwappedBy(null);
+    setIsSpectator(keepSpec);
     autoGodRef.current = false; // 新局：重置「完賽自動轉上帝」的一次性旗標
     syncState({
       isGenerating: true,
@@ -5325,13 +5409,13 @@ function SudokuGame() {
       countdownTarget: cdTarget,
       giftEvents: [],
       brawlWinners: [],
-      finishViewMode: 'my'
+      finishViewMode: keepSpec ? 'god' : 'my'
     }, true);
     setPlayersList(function (prev) {
       var nList = prev.map(function (p) {
         return _objectSpread(_objectSpread({}, p), {}, {
           isReady: engineRef.current === 'none',
-          isSpectator: !!p.isLobbySpectator
+          isSpectator: p.id === myId && keepSpec ? true : !!p.isLobbySpectator
         });
       });
       if (engineRef.current === 'peerjs' && isHostRef.current) connsRef.current.forEach(function (c) {
@@ -5362,7 +5446,7 @@ function SudokuGame() {
         isGenerating: false,
         selectedChar: null,
         keyMapping: newData.sizeDef.chars,
-        finishViewMode: 'my'
+        finishViewMode: keepSpec ? 'god' : 'my'
       }, true);
       setIsWon(false);
       resetUndo();
@@ -5424,14 +5508,14 @@ function SudokuGame() {
   handleRegenerateRandomRef.current = function () {
     return generateAndSync(sizeId, diffId);
   };
-  var _useState179 = useState(false),
-    _useState180 = _slicedToArray(_useState179, 2),
-    platTournLock = _useState180[0],
-    setPlatTournLock = _useState180[1];
-  var _useState181 = useState(false),
-    _useState182 = _slicedToArray(_useState181, 2),
-    platHub = _useState182[0],
-    setPlatHub = _useState182[1]; // v1.11.0：本局由殼房間框架啟動（等待室改在殼端，本遊戲不顯示自己的等待室）
+  var _useState183 = useState(false),
+    _useState184 = _slicedToArray(_useState183, 2),
+    platTournLock = _useState184[0],
+    setPlatTournLock = _useState184[1];
+  var _useState185 = useState(false),
+    _useState186 = _slicedToArray(_useState185, 2),
+    platHub = _useState186[0],
+    setPlatHub = _useState186[1]; // v1.11.0：本局由殼房間框架啟動（等待室改在殼端，本遊戲不顯示自己的等待室）
   var platHubRef = useRef(false);
   var platSessRef = useRef(null); // 殼 launch 的原始 sess（hub 判斷與代表色 sess.color 的來源；exit 時清空）
   var isShellColor = function isShellColor(c) {
@@ -5439,14 +5523,14 @@ function SudokuGame() {
   }; // 殼代表色合法值：20 色之一或彩虹
   var hubStartTimerRef = useRef(null);
   var joinRetryRef = useRef(null); // 來賓 JOIN 重送計時器：JOIN 只送一次時，訊息一掉就永遠進不了局（2026-10-31 卡死案）
-  var _useState183 = useState(null),
-    _useState184 = _slicedToArray(_useState183, 2),
-    tournRoundInfo = _useState184[0],
-    setTournRoundInfo = _useState184[1]; // 錦標賽本局資訊（第幾局/共幾局/加賽/應到人數），每局等待卡顯示與門檻用
+  var _useState187 = useState(null),
+    _useState188 = _slicedToArray(_useState187, 2),
+    tournRoundInfo = _useState188[0],
+    setTournRoundInfo = _useState188[1]; // 錦標賽本局資訊（第幾局/共幾局/加賽/應到人數），每局等待卡顯示與門檻用
   var tournWaitSinceRef = useRef(null); // 本局等待起點（等滿 1 分鐘房主可強制開始）
-  var _useState185 = useState(0),
-    _useState186 = _slicedToArray(_useState185, 2),
-    setTournTick = _useState186[1];
+  var _useState189 = useState(0),
+    _useState190 = _slicedToArray(_useState189, 2),
+    setTournTick = _useState190[1];
   useEffect(function () {
     if (!(platHub && platTournLock)) return;
     var t = setInterval(function () {
@@ -5499,6 +5583,16 @@ function SudokuGame() {
       enter: function enter(sess) {
         // 開新局先清掉上一局的結算暫存（同數橋）：贏家/完賽名單/比賽階段全歸零，免得舊結算在新局重播
         matchTokenRef.current = null; // 世代代幣歸零：新房間的第一則 SYNC 重新認領，避免舊房間的代幣把新局 SYNC 全擋掉
+        var isSpec = !!(sess && sess.spectator);
+        lobbySpectatorRef.current = isSpec;
+        errorCountRef.current = 0;
+        itemHitsRef.current = 0;
+        statsReportedRef.current = false;
+        lastWinStatsRef.current = null;
+        setSwappedPair(null);
+        setSwappedBy(null);
+        setIsSpectator(isSpec);
+        setFinishViewMode(isSpec ? 'god' : 'my');
         setWinner(null);
         setIsWon(false);
         setEndTime(null);
@@ -5513,7 +5607,8 @@ function SudokuGame() {
         resetUndo(); // v1.75.0：進新房間先清 undo/redo 堆疊（開新局/回座/離房重置，比照美術燈）
         setMatchPhase('waiting');
         stateRef.current = _objectSpread(_objectSpread({}, stateRef.current), {}, {
-          matchPhase: 'waiting'
+          matchPhase: 'waiting',
+          finishViewMode: isSpec ? 'god' : 'my'
         });
         setPlatTournLock(!!sess.tourn);
         platTournLockRef.current = !!sess.tourn;
@@ -5843,9 +5938,10 @@ function SudokuGame() {
         var hasLevelData = stateRef.current.levelData !== null;
         var isMigrating = hasLevelData && (currentPhase === 'playing' || currentPhase === 'countdown');
         var targetPhase = isMigrating ? currentPhase : 'waiting';
+        var hostIsSpec = !!lobbySpectatorRef.current;
         setIsHost(true);
         isHostRef.current = true;
-        setIsSpectator(false);
+        setIsSpectator(hostIsSpec);
         setRoomId(rId);
         setScreen('game');
         if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(false);
@@ -5867,7 +5963,8 @@ function SudokuGame() {
             name: pName,
             isHost: true,
             isReady: false,
-            isSpectator: false
+            isSpectator: hostIsSpec,
+            isLobbySpectator: hostIsSpec
           });
           // 平台 hub：房主自己的代表色以殼 sess.color 為準（非 hub 照舊：沿用既有條目色，沒有條目才隨機分配）
           if (platSessRef.current && platSessRef.current.hub && isShellColor(platSessRef.current.color)) myEntry.color = platSessRef.current.color;
@@ -5949,7 +6046,7 @@ function SudokuGame() {
               var existingPlayer = playersListRef.current.find(function (pl) {
                 return pl.id === m.uid;
               });
-              var isSpec = existingPlayer ? existingPlayer.isSpectator : stateRef.current.isBrawlMode && stateRef.current.matchPhase === 'playing';
+              var isSpec = !!m.spectator || (existingPlayer ? existingPlayer.isSpectator : stateRef.current.isBrawlMode && stateRef.current.matchPhase === 'playing');
               setPlayersList(function (prev) {
                 var nList;
                 if (prev.find(function (pl) {
@@ -5957,7 +6054,8 @@ function SudokuGame() {
                 })) nList = prev.map(function (pl) {
                   return pl.id === m.uid ? _objectSpread(_objectSpread({}, pl), {}, {
                     name: m.pName,
-                    isSpectator: isSpec
+                    isSpectator: isSpec,
+                    isLobbySpectator: !!m.spectator
                   }) : pl;
                 });else {
                   var pendIdx = prev.findIndex(function (pl) {
@@ -5972,7 +6070,8 @@ function SudokuGame() {
                       isHost: false,
                       color: prev[pendIdx].color,
                       isReady: false,
-                      isSpectator: isSpec
+                      isSpectator: isSpec,
+                      isLobbySpectator: !!m.spectator
                     };
                   } else nList = [].concat(_toConsumableArray(prev), [{
                     id: m.uid,
@@ -5980,7 +6079,8 @@ function SudokuGame() {
                     isHost: false,
                     color: platHubRef.current && isShellColor(m.color) ? m.color : getAvailableColor(prev),
                     isReady: false,
-                    isSpectator: isSpec
+                    isSpectator: isSpec,
+                    isLobbySpectator: !!m.spectator
                   }]);
                 }
                 connsRef.current.forEach(function (conn) {
@@ -6136,7 +6236,7 @@ function SudokuGame() {
               });
             } else if (m.type === 'GIFT_COUNTER_ATTACK') {
               if (m.targetUid === myId) {
-                if (handleReceiveCounterAttackRef.current) handleReceiveCounterAttackRef.current();
+                if (handleReceiveCounterAttackRef.current) handleReceiveCounterAttackRef.current(m);
               }
               connsRef.current.forEach(function (conn) {
                 if (conn.open && conn !== c) conn.send(m);
@@ -6204,7 +6304,8 @@ function SudokuGame() {
             type: 'JOIN',
             pName: pName,
             uid: myId,
-            color: myColorRef.current
+            color: myColorRef.current,
+            spectator: !!lobbySpectatorRef.current
           });
           // JOIN 重送保險：開局瞬間訊息遺失（連線重建/房主端 handler 晚註冊）時，單次 JOIN 一掉就永遠卡在同步畫面。
           // 房主的 JOIN handler 冪等（已在名單者只更新並回最新 INIT 快照），所以在 waiting 階段每 3 秒重送直到開局。
@@ -6223,7 +6324,8 @@ function SudokuGame() {
                   type: 'JOIN',
                   pName: pName,
                   uid: myId,
-                  color: myColorRef.current
+                  color: myColorRef.current,
+                  spectator: !!lobbySpectatorRef.current
                 });
               } catch (e) {}
             }
@@ -6242,7 +6344,7 @@ function SudokuGame() {
             setIsConnecting(false);
             syncState(m.data, false, true);
             setPlayersList(adoptHubPlayers(m.players));
-            setIsSpectator(m.isSpectator);
+            setIsSpectator(!!m.isSpectator || !!lobbySpectatorRef.current);
             // 回座還原（v1.33 設計：本地存檔優先）：房主分支在 setup 時有還原、來賓分支漏了——INIT 以題面重設 localCells，
             // 來賓中途離開回座後進度全失（2026-11-21 test-resume 探針實證：prog 存檔完好、還原從未套用）。
             // 題面吻合（題面每個 given 在存檔同位同值）才套用，防房號撞號殘檔污染新局；套用後以還原盤面回存，避免存檔被 INIT 資料覆寫。
@@ -6347,7 +6449,7 @@ function SudokuGame() {
             }
           } else if (m.type === 'GIFT_COUNTER_ATTACK') {
             if (m.targetUid === myId) {
-              if (handleReceiveCounterAttackRef.current) handleReceiveCounterAttackRef.current();
+              if (handleReceiveCounterAttackRef.current) handleReceiveCounterAttackRef.current(m);
             }
           } else if (m.type === 'RECEIVE_WEAPON') {
             if (handleReceiveWeaponRef.current) handleReceiveWeaponRef.current(m);
@@ -6394,13 +6496,48 @@ function SudokuGame() {
     }
   };
   var renderHostGodView = function renderHostGodView() {
-    // v1.44 Q5 拍板：廢多盤面總覽，改單盤＋選手切換（與數橋/地雷觀戰同式：主欄白卡、標題統一）
+    // v2.0.0 上帝視角：含入場情境標籤、看我的盤面切換、隱藏數字模式、3 顆加油鈕與統一退出選單
     var activePlayers = playersList.filter(function (p) {
       return !p.isSpectator;
     });
+    var myWinIdx = brawlWinners.findIndex(function (w) {
+      return w.id === myId;
+    });
+    var iFinished = myWinIdx >= 0;
+    var entryBadge = iFinished ? myWinIdx === 0 ? '#1 率先完賽' : "#".concat(myWinIdx + 1, " \u5B8C\u8CFD") : '👁️ 觀戰者模式';
+    var openGodLeaveMenu = function openGodLeaveMenu() {
+      if (window.PlatLeaveMenu) {
+        var btns = [].concat(_toConsumableArray(typeof window !== 'undefined' && window.__PLAT_TOURN_CAN_FORCEEND && window.__PLAT_TOURN_CAN_FORCEEND() ? [{
+          id: 'forceend',
+          label: '⏹️ 結束本局',
+          kind: 'danger'
+        }] : []), _toConsumableArray(isHostRef.current ? [{
+          id: 'lobby',
+          label: '🏁 回等待室'
+        }] : []), [{
+          id: 'leave',
+          label: '🚪 退出（回大廳）',
+          kind: isHostRef.current ? undefined : 'primary'
+        }]);
+        window.PlatLeaveMenu.show({
+          title: '要離開對局嗎？',
+          buttons: btns,
+          onAction: function onAction(id) {
+            if (id === 'lobby') handleBackToLobby();else if (id === 'leave') handleGoHome('leave');else if (id === 'forceend' && window.__PLAT_TOURN_FORCEEND) window.__PLAT_TOURN_FORCEEND();
+          }
+        });
+      } else {
+        handleGoHome('leave');
+      }
+    };
     if (activePlayers.length === 0) return /*#__PURE__*/React.createElement("div", {
-      className: "text-slate-500 text-2xl font-black flex items-center justify-center flex-1"
-    }, "\u7B49\u5F85\u73A9\u5BB6\u52A0\u5165...");
+      className: "w-full max-w-md mx-auto bg-[#FFFAF0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1E293B] p-6 text-center my-4"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "text-slate-600 text-xl font-black mb-4"
+    }, "\u7B49\u5F85\u73A9\u5BB6\u52A0\u5165..."), /*#__PURE__*/React.createElement("button", {
+      onClick: openGodLeaveMenu,
+      className: "plat-btn-hard plat-btn-hard-2 px-4 py-2 bg-white border-2 border-slate-800 rounded-xl font-black text-sm text-slate-800 shadow-[2px_2px_0_#1E293B]"
+    }, "\uD83D\uDEAA \u9000\u51FA"));
     var others = activePlayers.filter(function (p) {
       return p.id !== myId;
     });
@@ -6408,26 +6545,28 @@ function SudokuGame() {
     var sel = watchable.find(function (p) {
       return p.id === godUid;
     }) || watchable[0];
-    var iFinished = stateRef.current.brawlWinners.some(function (w) {
-      return w.id === myId;
-    }); // 大亂鬥的 winner 要等全場結束才設定；「我已完賽」看 brawlWinners 才準（標題與數橋/地雷同式）
     var size = cSizeDef.size;
     var CS = 40,
       pw = size * CS;
     return /*#__PURE__*/React.createElement("div", {
-      className: "w-full max-w-md mx-auto bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-4 md:p-5 animate-fadeIn my-4"
+      className: "w-full max-w-lg mx-auto bg-[#FFFAF0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1E293B] p-4 md:p-5 animate-fadeIn my-4"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "font-black text-xl text-slate-800 text-center mb-3"
+      className: "flex items-center justify-between gap-2 mb-3 flex-wrap"
     }, /*#__PURE__*/React.createElement("span", {
-      key: winner || iFinished ? 'fin' : 'spec',
-      className: "plat-lite-in",
-      style: {
-        display: 'inline-block'
-      }
-    }, /*#__PURE__*/React.createElement(PlatIc, {
-      name: winner || iFinished ? 'flag' : 'eye',
-      fallback: winner || iFinished ? '🏁' : '👁️'
-    }), " ", winner || iFinished ? '已完賽・觀戰中' : '觀戰中')), /*#__PURE__*/React.createElement("div", {
+      key: entryBadge,
+      className: "plat-lite-in px-3 py-1 bg-[#FFCC00] border-2 border-slate-800 rounded-full font-black text-xs text-slate-900 shadow-[2px_2px_0_#1E293B]"
+    }, entryBadge), /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-2 ml-auto"
+    }, !lobbySpectatorRef.current && isWon && /*#__PURE__*/React.createElement("button", {
+      onClick: function onClick() {
+        setFinishViewMode('my');
+        toggleSpectator(myId, true, false);
+      },
+      className: "plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-white hover:bg-[#FEF3C7] border-2 border-slate-800 rounded-xl font-black text-xs text-slate-800 shadow-[2px_2px_0_#1E293B]"
+    }, "\uD83D\uDC64 \u770B\u6211\u7684\u76E4\u9762"), /*#__PURE__*/React.createElement("button", {
+      onClick: openGodLeaveMenu,
+      className: "plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-white hover:bg-rose-50 border-2 border-slate-800 rounded-xl font-black text-xs text-slate-800 shadow-[2px_2px_0_#1E293B]"
+    }, "\uD83D\uDEAA \u9000\u51FA"))), /*#__PURE__*/React.createElement("div", {
       className: "flex flex-wrap justify-center gap-1.5 mb-3"
     }, watchable.map(function (p) {
       return /*#__PURE__*/React.createElement("button", {
@@ -6447,7 +6586,7 @@ function SudokuGame() {
       }), " ", ghostProgress[p.id] || 0, "%");
     })), /*#__PURE__*/React.createElement("svg", {
       viewBox: "0 0 ".concat(pw, " ").concat(pw),
-      className: "w-full h-auto",
+      className: "w-full h-auto border-2 border-slate-800",
       style: {
         aspectRatio: '1/1',
         background: '#1e293b',
@@ -6526,18 +6665,42 @@ function SudokuGame() {
     }), sel.name, " ", sel.isHost && /*#__PURE__*/React.createElement(PlatIc, {
       name: "crown",
       fallback: "\uD83D\uDC51"
-    }), " \u7684\u76E4\u9762\u30FB\u9032\u5EA6 ", ghostProgress[sel.id] || 0, "%", stateRef.current.brawlWinners.some(function (w) {
+    }), " \u7684\u76E4\u9762\u30FB\u9032\u5EA6 ", ghostProgress[sel.id] || 0, "%", !brawlSettings.showNumbersInGodMode && /*#__PURE__*/React.createElement("span", {
+      className: "text-[10px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded-full border border-slate-800 font-black"
+    }, "\u96B1\u85CF\u6578\u5B57"), stateRef.current.brawlWinners.some(function (w) {
       return w.id === sel.id;
     }) && /*#__PURE__*/React.createElement("span", {
-      className: "text-[10px] bg-yellow-400 text-slate-800 px-1.5 py-0.5 rounded font-black shadow-[1px_1px_0px_#000]"
-    }, "\u5DF2\u5B8C\u6210")));
+      className: "text-[10px] bg-[#FFCC00] text-slate-900 px-2 py-0.5 rounded-full border border-slate-800 font-black shadow-[1px_1px_0px_#1E293B]"
+    }, "\u5DF2\u5B8C\u6210")), /*#__PURE__*/React.createElement("div", {
+      className: "mt-3 pt-3 border-t-2 border-slate-200 flex flex-wrap items-center justify-center gap-2"
+    }, [{
+      id: 'cheer',
+      emoji: '📣',
+      label: '送出加油'
+    }, {
+      id: 'clap',
+      emoji: '👏',
+      label: '全場拍手'
+    }, {
+      id: 'wow',
+      emoji: '😮',
+      label: '驚呼連連'
+    }].map(function (ch) {
+      return /*#__PURE__*/React.createElement("button", {
+        key: ch.id,
+        onClick: function onClick() {
+          if (window.PlatCheer) window.PlatCheer.send(ch.id);
+        },
+        className: "plat-btn-hard plat-btn-hard-2 px-3 py-1.5 bg-white hover:bg-[#FFCC00] border-2 border-slate-800 rounded-xl font-black text-xs text-slate-800 shadow-[2px_2px_0_#1E293B] flex items-center gap-1"
+      }, /*#__PURE__*/React.createElement("span", null, ch.emoji), /*#__PURE__*/React.createElement("span", null, ch.label));
+    })));
   };
   // ==========================================
   // 新增：連線狀態蓋板 (v3.8.14)
   // ==========================================
   if (isConnecting) {
     return /*#__PURE__*/React.createElement("div", {
-      className: "fixed inset-0 z-[200] bg-slate-900/90 backdrop-blur-md flex flex-col items-center justify-center p-4 animate-fadeIn"
+      className: "fixed inset-0 z-[200] bg-slate-900/75 flex flex-col items-center justify-center p-4 animate-fadeIn"
     }, /*#__PURE__*/React.createElement("div", {
       className: "bg-[#fffaf0] p-8 rounded-3xl border-4 border-slate-800 shadow-[10px_10px_0px_rgba(30,41,59,1)] text-center max-sm w-full transform rotate-1"
     }, /*#__PURE__*/React.createElement("div", {
@@ -6566,8 +6729,36 @@ function SudokuGame() {
   if (screen === 'home') {
     return /*#__PURE__*/React.createElement("div", {
       key: "sudoku-home",
-      className: "h-screen w-screen flex flex-col items-center justify-center p-4 relative overflow-hidden animate-fadeIn"
+      className: "min-h-screen w-full flex flex-col items-center p-4 relative overflow-x-hidden animate-fadeIn"
     }, /*#__PURE__*/React.createElement("div", {
+      className: "w-full max-w-md mb-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] z-10",
+      "aria-label": "\u5FEB\u901F\u958B\u5C40\u8A2D\u5B9A"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "grid grid-cols-3 gap-2 mb-2"
+    }, SIZES.map(function (s) {
+      return /*#__PURE__*/React.createElement("button", {
+        key: s.id,
+        type: "button",
+        onClick: function onClick() {
+          setSizeId(s.id);
+          startSinglePlayer();
+          generateAndSync(s.id, diffId);
+          setMatchPhase('playing');
+        },
+        className: "plat-btn-hard plat-btn-hard-2 py-2 px-1.5 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] truncate " + (sizeId === s.id ? "bg-[#ffcc00] text-[#1E293B]" : "bg-white text-[#1E293B]")
+      }, s.size, "\xD7", s.size);
+    })), /*#__PURE__*/React.createElement("div", {
+      className: "grid grid-cols-3 gap-2"
+    }, DIFFICULTIES.map(function (d) {
+      return /*#__PURE__*/React.createElement("button", {
+        key: d.id,
+        type: "button",
+        onClick: function onClick() {
+          return setDiffId(d.id);
+        },
+        className: "plat-btn-hard plat-btn-hard-2 py-1.5 px-1.5 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] truncate " + (diffId === d.id ? "bg-[#fde047] text-[#1E293B]" : "bg-white text-[#1E293B]")
+      }, d.name);
+    }))), /*#__PURE__*/React.createElement("div", {
       ref: platHomeRef,
       className: "contents"
     }), !platHomeMounted && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
@@ -6790,7 +6981,7 @@ function SudokuGame() {
       textShadow: '6px 6px 0 #fff, -6px -6px 0 #fff, 6px -6px 0 #fff, -6px 6px 0 #fff'
     }
   }, countdownValue)), showBrawlSettings && /*#__PURE__*/React.createElement("div", {
-    className: "absolute inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-md pointer-events-auto animate-fadeIn p-4"
+    className: "absolute inset-0 z-[100] flex items-center justify-center bg-slate-900/70 pointer-events-auto animate-fadeIn p-4"
   }, /*#__PURE__*/React.createElement("div", {
     className: "bg-white rounded-2xl p-6 border-[4px] border-[#1e293b] shadow-[10px_10px_0px_#1e293b] relative flex flex-col gap-4 min-w-[300px] max-w-sm w-full mx-auto my-auto"
   }, /*#__PURE__*/React.createElement("h2", {
@@ -6974,33 +7165,23 @@ function SudokuGame() {
     name: "gear",
     fallback: "\u2699\uFE0F"
   }), " \u8A2D\u5B9A"), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-1.5 items-center ml-auto shrink-0"
+    className: "grid grid-cols-5 gap-1.5 items-center ml-auto shrink-0"
   }, /*#__PURE__*/React.createElement("button", {
-    onClick: handlePlayAgain,
-    disabled: isMultiplayer && !isHost,
-    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-3 md:py-1.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1 shrink-0",
-    title: "\u65B0\u984C"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "dice",
-    fallback: "\uD83C\uDFB2"
-  }), /*#__PURE__*/React.createElement("span", {
-    className: "hidden sm:inline"
-  }, "\u65B0\u984C")), /*#__PURE__*/React.createElement("button", {
     "data-sudoku-undo": true,
     onClick: handleUndo,
     disabled: isWon || isSpectator || (isMultiplayer && !isBrawlMode ? coopHistLen === 0 : history.length === 0),
-    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-3 md:py-1.5 bg-white border-2 border-[#1e293b] rounded font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-50 disabled:shadow-none flex items-center gap-1 text-[#1e293b] shrink-0",
+    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-white border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-1 text-[#1e293b] shrink-0",
     title: "\u5FA9\u539F"
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "back",
-    fallback: "\u21A9\uFE0F"
+    fallback: "\u21A9"
   }), /*#__PURE__*/React.createElement("span", {
     className: "hidden sm:inline"
   }, "\u5FA9\u539F")), /*#__PURE__*/React.createElement("button", {
     "data-sudoku-redo": true,
     onClick: handleRedo,
     disabled: isWon || isSpectator || (isMultiplayer && !isBrawlMode ? coopFutureLen === 0 : future.length === 0),
-    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-3 md:py-1.5 bg-white border-2 border-[#1e293b] rounded font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-50 disabled:shadow-none flex items-center gap-1 text-[#1e293b] shrink-0",
+    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-white border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-1 text-[#1e293b] shrink-0",
     title: "\u91CD\u505A"
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "redo",
@@ -7009,7 +7190,7 @@ function SudokuGame() {
     className: "hidden sm:inline"
   }, "\u91CD\u505A")), /*#__PURE__*/React.createElement("button", {
     onClick: handleReset,
-    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-3 md:py-1.5 bg-red-500 text-white border-2 border-[#1e293b] rounded font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center gap-1 shrink-0",
+    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-red-500 text-white border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center justify-center gap-1 shrink-0",
     title: "\u91CD\u7F6E"
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "refresh",
@@ -7017,10 +7198,20 @@ function SudokuGame() {
   }), /*#__PURE__*/React.createElement("span", {
     className: "hidden sm:inline"
   }, "\u91CD\u7F6E")), /*#__PURE__*/React.createElement("button", {
+    onClick: handlePlayAgain,
+    disabled: isMultiplayer && !isHost,
+    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-[#FFCC00] text-[#1e293b] border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1 shrink-0",
+    title: "\u65B0\u984C"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "dice",
+    fallback: "\uD83C\uDFB2"
+  }), /*#__PURE__*/React.createElement("span", {
+    className: "hidden sm:inline"
+  }, "\u65B0\u984C")), /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return setShowSaveModal(true);
     },
-    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-3 md:py-1.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center gap-1 shrink-0",
+    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center justify-center gap-1 shrink-0",
     title: "\u5B58\u6A94/\u8B80\u6A94"
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "save",
@@ -7129,7 +7320,7 @@ function SudokuGame() {
   }, "\u652F\u63F4\u6ED1\u9F20\u62D6\u66F3\u3001\u6EFE\u8F2A\u7E2E\u653E\uFF1B\u4E0B\u65B9\u5DE5\u5177\u5217\u53EF\u5207\u63DB\u6A21\u5F0F\u8207\u7E2E\u653E\u3002", ' (v' + (window.PLAT_VERSION || '3.13.4') + ')'), /*#__PURE__*/React.createElement("span", {
     className: "text-[10px] md:text-sm md:hidden"
   }, "\u9EDE\u9078\u4E0A\u65B9\u6578\u5B57\u518D\u9EDE\u64CA\u65B9\u683C\u3002\u652F\u63F4\u96D9\u6307\u7E2E\u653E\u8207\u5E73\u79FB\u3002")), /*#__PURE__*/React.createElement("div", {
-    className: "relative z-0 flex-1 flex flex-col min-h-0 bg-[#fffaf0]"
+    className: "relative z-0 flex-1 flex flex-col md:flex-row-reverse min-h-0 bg-[#fffaf0]"
   }, isGenerating && /*#__PURE__*/React.createElement("div", {
     className: "absolute inset-0 z-[40] flex flex-col items-center justify-center pointer-events-none bg-[#fffaf0]/80"
   }, /*#__PURE__*/React.createElement("div", {
@@ -7143,13 +7334,20 @@ function SudokuGame() {
   }, genProgress), /*#__PURE__*/React.createElement("div", {
     className: "text-emerald-600 font-bold text-xs mt-2 opacity-80"
   }, "*\u56B4\u683C\u552F\u4E00\u89E3\u904B\u7B97\u8F03\u8017\u6642\uFF0C\u8ACB\u7A0D\u5019*")), !isSpectator && /*#__PURE__*/React.createElement("div", {
-    className: "plat-keypad flex flex-nowrap gap-0.5 sm:gap-1 md:gap-2 justify-center w-full px-1 sm:px-2 py-2 md:py-3 bg-[#fffaf0] border-b-[3px] border-slate-800 shrink-0 z-20 select-none",
+    className: "bg-[#FFFAF0] border-b-[3px] md:border-b-0 md:border-l-[3px] border-slate-800 shrink-0 z-20 select-none md:w-[260px] lg:w-[300px] md:flex md:flex-col md:justify-center md:px-4 md:py-4 md:pb-24"
+  }, swappedPair && /*#__PURE__*/React.createElement("div", {
+    className: "mx-2 mt-1.5 px-3 py-1.5 bg-[#FFFAF0] border-2 border-slate-800 rounded-xl shadow-[2px_2px_0_#1E293B] flex items-center justify-center gap-2 text-xs md:text-sm font-black text-slate-800 flex-wrap"
+  }, /*#__PURE__*/React.createElement("span", null, "\uD83D\uDCA5 \u906D\u5230 ", swappedBy || '對手', " \u53CD\u64CA\uFF1A\u6578\u5B57 ", swappedPair[0], " \u8207 ", swappedPair[1], " \u6309\u9375\u5DF2\u5C0D\u8ABF"), /*#__PURE__*/React.createElement("span", {
+    className: "px-2 py-0.5 bg-[#4ADE80] border-2 border-slate-800 rounded-full text-[11px] font-black text-slate-900 shrink-0"
+  }, "\u672C\u5C40\u6301\u7E8C")), /*#__PURE__*/React.createElement("div", {
+    className: "plat-keypad flex flex-nowrap gap-0.5 sm:gap-1 md:gap-2.5 justify-center w-full px-1 sm:px-2 py-2 md:py-3 md:grid md:content-center ".concat(keyMapping.length <= 4 ? 'md:grid-cols-2' : keyMapping.length > 9 ? 'md:grid-cols-4' : 'md:grid-cols-3'),
     style: {
       perspective: '1000px'
     }
   }, keyMapping.map(function (c, idx) {
     var isCompleted = completedChars.has(c);
     var isFlipping = flippedKeys.includes(idx);
+    var isSwapped = !!(swappedPair && (swappedPair[0] === c || swappedPair[1] === c));
     return /*#__PURE__*/React.createElement("button", {
       key: "keybtn-".concat(idx),
       onPointerDown: function onPointerDown(e) {
@@ -7183,9 +7381,11 @@ function SudokuGame() {
         onNumClick(e, c);
       },
       title: isCompleted ? "\u5DF2\u7D93\u586B\u6EFF ".concat(c) : "\u9EDE\u64CA\u9078\u53D6 ".concat(c),
-      className: "select-none flex-1 min-w-[24px] max-w-[48px] aspect-square rounded-md sm:rounded-lg md:rounded-xl text-sm sm:text-lg md:text-2xl font-black border-2 md:border-[3px] border-slate-800 flex items-center justify-center p-0 key-btn ".concat(keyMapping.length > 9 ? 'plat-key-many' : keyMapping.length <= 4 ? 'plat-key-few' : '', "\n                       ").concat(isFlipping ? 'anim-key-flip' : '', "\n                       ").concat(isCompleted ? 'bg-[#e2e8f0] text-[#475569] opacity-60 cursor-pointer shadow-none' : selectedChar === c ? 'bg-[#ffcc00] text-[#1e293b] scale-110 shadow-[2px_2px_0px_rgba(30,41,59,1)] sm:shadow-[4px_4px_0px_rgba(30,41,59,1)] hover:scale-110' : 'bg-white text-[#1e293b] hover:bg-[#fef3c7] shadow-[1px_1px_0px_rgba(30,41,59,1)] sm:shadow-[2px_2px_0px_rgba(30,41,59,1)]', "\n                       ").concat(!isCompleted && !isFlipping ? 'active:translate-y-1 active:shadow-none' : '')
-    }, c);
-  })), /*#__PURE__*/React.createElement("div", {
+      className: "relative select-none flex-1 min-w-[24px] max-w-[48px] md:min-w-0 md:max-w-none aspect-square rounded-md sm:rounded-lg md:rounded-xl text-sm sm:text-lg md:text-2xl font-black border-2 md:border-[3px] border-slate-800 flex items-center justify-center p-0 key-btn ".concat(keyMapping.length > 9 ? 'plat-key-many' : keyMapping.length <= 4 ? 'plat-key-few' : '', "\n                           ").concat(isFlipping ? 'anim-key-flip' : '', "\n                           ").concat(isSwapped ? 'bg-[#4ADE80] border-2 border-dashed border-slate-800 text-slate-900 shadow-[2px_2px_0_#1E293B]' : isCompleted ? 'bg-[#e2e8f0] text-[#475569] opacity-60 cursor-pointer shadow-none' : selectedChar === c ? 'bg-[#ffcc00] text-[#1e293b] scale-110 shadow-[2px_2px_0px_rgba(30,41,59,1)] sm:shadow-[4px_4px_0px_rgba(30,41,59,1)] hover:scale-110' : 'bg-white text-[#1e293b] hover:bg-[#fef3c7] shadow-[1px_1px_0px_rgba(30,41,59,1)] sm:shadow-[2px_2px_0px_rgba(30,41,59,1)]', "\n                           ").concat(!isCompleted && !isFlipping ? 'active:translate-y-1 active:shadow-none' : '')
+    }, c, isSwapped && /*#__PURE__*/React.createElement("span", {
+      className: "absolute -top-1.5 -right-1.5 w-4 h-4 bg-[#1E293B] text-[#4ADE80] rounded-full text-[10px] font-black flex items-center justify-center leading-none border border-slate-800"
+    }, "\u21C4"));
+  }))), /*#__PURE__*/React.createElement("div", {
     ref: zoomContainerRef,
     className: "px-2 pt-2 pb-28 md:px-6 md:pt-6 md:pb-24 flex-1 overflow-auto custom-scrollbar plat-chat-clear relative z-0 flex flex-col"
   }, isSpectator || isBrawlMode && winner && finishViewMode === 'god' ? isBrawlMode ? renderHostGodView() : /*#__PURE__*/React.createElement("div", {
@@ -7239,7 +7439,7 @@ function SudokuGame() {
     } : {
       transition: 'filter 0.3s'
     }
-  }, /*#__PURE__*/React.createElement("svg", {
+  }, !isGenerating && /*#__PURE__*/React.createElement("svg", {
     ref: svgRef,
     onPointerMove: handlePointerMove,
     onPointerDown: handlePointerDown,
@@ -7297,16 +7497,13 @@ function SudokuGame() {
     r: "65%"
   }, /*#__PURE__*/React.createElement("stop", {
     offset: "0%",
-    stopColor: "#e0f2fe",
-    stopOpacity: "0.97"
+    stopColor: "rgba(224,242,254,0.98)"
   }), /*#__PURE__*/React.createElement("stop", {
     offset: "55%",
-    stopColor: "#7dd3fc",
-    stopOpacity: "0.95"
+    stopColor: "rgba(125,211,252,0.97)"
   }), /*#__PURE__*/React.createElement("stop", {
     offset: "100%",
-    stopColor: "#0284c7",
-    stopOpacity: "0.92"
+    stopColor: "rgba(14,165,233,0.96)"
   }))), /*#__PURE__*/React.createElement("g", {
     transform: "translate(".concat(PADDING, ", ").concat(PADDING, ")")
   }, activeCells.map(function (cell) {
@@ -7649,6 +7846,7 @@ function SudokuGame() {
     var by = boxRow * cSizeDef.boxH * CELL_SIZE;
     var bw = cSizeDef.boxW * CELL_SIZE;
     var bh = cSizeDef.boxH * CELL_SIZE;
+    var remSec = Math.max(1, Math.ceil((expiry - Date.now()) / 1000));
     return /*#__PURE__*/React.createElement("g", {
       key: "fog-".concat(boxId),
       style: {
@@ -7661,20 +7859,43 @@ function SudokuGame() {
       width: bw,
       height: bh,
       fill: "url(#frostGrad)",
-      stroke: "#38bdf8",
-      strokeWidth: "2.5"
+      stroke: "#0284C7",
+      strokeWidth: "3",
+      rx: "6"
     }), /*#__PURE__*/React.createElement("text", {
       x: bx + bw / 2,
-      y: by + bh / 2,
+      y: by + bh * 0.42,
       textAnchor: "middle",
       dominantBaseline: "middle",
-      fontSize: "".concat(Math.min(bw, bh) * 0.62, "px"),
+      fontSize: "".concat(Math.min(bw, bh) * 0.44, "px"),
       className: "pointer-events-none",
       style: {
         userSelect: 'none',
         pointerEvents: 'none'
       }
-    }, "\u2744\uFE0F"));
+    }, "\u2744\uFE0F"), /*#__PURE__*/React.createElement("rect", {
+      x: bx + bw / 2 - Math.min(bw * 0.44, 62),
+      y: by + bh * 0.62,
+      width: Math.min(bw * 0.88, 124),
+      height: "24",
+      rx: "12",
+      fill: "#1E293B",
+      stroke: "#FFFFFF",
+      strokeWidth: "1.5"
+    }), /*#__PURE__*/React.createElement("text", {
+      x: bx + bw / 2,
+      y: by + bh * 0.62 + 12.5,
+      textAnchor: "middle",
+      dominantBaseline: "middle",
+      fill: "#FFFFFF",
+      fontSize: "11",
+      fontWeight: "900",
+      className: "pointer-events-none",
+      style: {
+        userSelect: 'none',
+        pointerEvents: 'none'
+      }
+    }, "\uD83D\uDCA7 \u6C34\u7403\u51CD\u7D50 ".concat(remSec, "s")));
   }))))), (isWon || isBrawlMode && winner) && !hideVictoryModal && !(isBrawlMode && typeof window !== 'undefined' && window.PlatResults) && /*#__PURE__*/React.createElement("div", {
     className: "absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/40 pointer-events-auto ".concat(isClosingModal ? 'animate-fadeOut' : 'animate-fadeIn')
   }, /*#__PURE__*/React.createElement("div", {
@@ -7749,26 +7970,32 @@ function SudokuGame() {
   }, "\u5C1A\u7121\u5B8C\u6210\u8005")), /*#__PURE__*/React.createElement("div", {
     className: "border-t-2 border-dashed border-slate-200 pt-3 mb-2"
   })) : /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
-    className: "text-6xl mb-3"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "boom",
-    fallback: "\uD83D\uDCA5"
-  }), /*#__PURE__*/React.createElement(PlatIc, {
-    name: "trophyGold",
-    fallback: "\uD83C\uDFC6"
+    className: "flex justify-center gap-2 mb-3"
+  }, [0, 1, 2].map(function (si) {
+    return /*#__PURE__*/React.createElement("svg", {
+      key: si,
+      className: "w-10 h-10",
+      viewBox: "0 0 24 24",
+      fill: "#FFCC00",
+      stroke: "#1E293B",
+      strokeWidth: "2",
+      strokeLinejoin: "round"
+    }, /*#__PURE__*/React.createElement("polygon", {
+      points: "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+    }));
   })), /*#__PURE__*/React.createElement("h2", {
     className: "text-3xl font-black text-[#1e293b] mb-1 uppercase tracking-wide"
   }, "\u5B8C\u7F8E\u901A\u95DC\uFF01"), /*#__PURE__*/React.createElement("p", {
-    className: "text-slate-600 mb-6 text-sm font-bold border-b-2 border-dashed border-slate-300 pb-4"
+    className: "text-slate-600 mb-6 text-sm font-bold font-mono border-b-2 border-dashed border-slate-300 pb-4"
   }, "\u5B8C\u6210\u6642\u9593\uFF1A", endTime ? formatTime(Math.floor((endTime - startTime) / 1000)) : "00:00")), /*#__PURE__*/React.createElement("div", {
     className: "flex justify-center gap-3 flex-wrap w-full mt-4"
   }, !isMultiplayer ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
     onClick: handlePlayAgain,
     className: "plat-btn-hard flex-1 px-3 py-3 bg-[#ffcc00] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-sm sm:text-base"
-  }, "\u4E0B\u4E00\u984C (\u540C\u8A2D\u5B9A)"), /*#__PURE__*/React.createElement("button", {
+  }, "\uD83D\uDD01 \u518D\u4F86\u4E00\u5C40"), /*#__PURE__*/React.createElement("button", {
     onClick: handleGoHome,
     className: "plat-btn-hard flex-1 px-3 py-3 bg-white text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-sm sm:text-base"
-  }, "\u8FD4\u56DE\u4E3B\u9078\u55AE")) : /*#__PURE__*/React.createElement(React.Fragment, null, matchPhase === 'finished' ? isHostRef.current || stateRef.current.brawlSettings.allowOthersToPlayAgain !== false ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
+  }, "\uD83C\uDFE0 \u56DE\u9996\u9801")) : /*#__PURE__*/React.createElement(React.Fragment, null, matchPhase === 'finished' ? isHostRef.current || stateRef.current.brawlSettings.allowOthersToPlayAgain !== false ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("button", {
     onClick: handlePlayAgain,
     className: "plat-btn-hard flex-1 px-3 py-3 bg-[#ffcc00] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-sm sm:text-base"
   }, "\u518D\u4F86\u4E00\u5C40 (\u540C\u8A2D\u5B9A)"), /*#__PURE__*/React.createElement("button", {
@@ -7875,14 +8102,14 @@ function SudokuGame() {
       fill: "freeze"
     })));
   })), colorPickerTarget && /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm pointer-events-auto animate-fadeIn",
+    className: "fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/70 pointer-events-auto animate-fadeIn",
     onClick: function onClick(e) {
       e.stopPropagation();
       setColorPickerTarget(null);
       setColorSeq([]);
     }
   }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-[#fffdfa] border-[3px] border-slate-800 rounded-xl p-4 shadow-[10px_10px_0px_rgba(30,41,59,1)] animate-popUpCenter max-w-[280px] w-full mx-4",
+    className: "bg-[#FFFAF0] border-4 border-slate-800 rounded-xl p-4 shadow-[8px_8px_0px_#1E293B] animate-popUpCenter max-w-[280px] w-full mx-4",
     onClick: function onClick(e) {
       return e.stopPropagation();
     }
@@ -7963,19 +8190,19 @@ function SudokuGame() {
       title: color
     });
   })))), showSaveModal && /*#__PURE__*/React.createElement("div", {
-    className: "fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
+    className: "fixed inset-0 bg-slate-900/70 z-[100] flex items-center justify-center p-4"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "bg-[#fffdfa] border-[4px] border-[#1e293b] rounded-2xl p-6 shadow-[10px_10px_0px_rgba(30,41,59,1)] w-full max-w-md animate-popUpCenter"
+    className: "bg-[#FFFAF0] border-4 border-[#1E293B] rounded-2xl p-6 shadow-[8px_8px_0px_#1E293B] w-full max-w-md animate-popUpCenter"
   }, /*#__PURE__*/React.createElement("h2", {
-    className: "text-2xl font-black text-slate-800 mb-2 border-b-4 border-blue-500 inline-block pb-1"
-  }, "\uD83D\uDCBE \u5B58\u6A94\u8207\u8B80\u6A94"), /*#__PURE__*/React.createElement("p", {
+    className: "text-2xl font-black text-slate-800 mb-2 border-b-4 border-[#FFCC00] inline-block pb-1"
+  }, "\uD83D\uDCBE \u5B58\u6A94\u8207\u8B80\u53D6\u9032\u5EA6"), /*#__PURE__*/React.createElement("p", {
     className: "text-sm font-bold text-slate-600 mb-4"
   }, "\u5C07\u9032\u5EA6\u8F49\u63DB\u70BA\u4EE3\u78BC\uFF0C\u4E0B\u6B21\u8CBC\u4E0A\u4EE3\u78BC\u5373\u53EF\u6062\u5FA9\uFF01"), /*#__PURE__*/React.createElement("div", {
     className: "mb-6"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: handleSaveCode,
-    className: "plat-btn-hard w-full py-3 bg-blue-500 text-white border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)] mb-3 text-base md:text-lg"
-  }, "\u7522\u751F\u9032\u5EA6\u4EE3\u78BC (\u81EA\u52D5\u8907\u88FD)"), /*#__PURE__*/React.createElement("div", {
+    className: "plat-btn-hard w-full py-3 bg-[#FFCC00] text-[#1E293B] border-2 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_#1E293B] mb-3 text-base md:text-lg"
+  }, "\uD83D\uDCCB \u7522\u751F\u4E26\u8907\u88FD\u4EE3\u78BC"), /*#__PURE__*/React.createElement("div", {
     className: "relative"
   }, /*#__PURE__*/React.createElement("textarea", {
     id: "saveCodeTextarea",
@@ -7985,21 +8212,21 @@ function SudokuGame() {
     },
     placeholder: "\u9EDE\u64CA\u4E0A\u65B9\u6309\u9215\u751F\u6210\uFF0C\u6216\u662F\u624B\u52D5\u8CBC\u4E0A\u820A\u4EE3\u78BC\u81F3\u6B64\u8655",
     rows: "4",
-    className: "w-full border-4 border-slate-800 rounded-xl p-3 pb-12 font-mono text-sm shadow-inner outline-none focus:bg-blue-50 break-all bg-white"
+    className: "w-full border-2 border-slate-800 rounded-xl p-3 pb-12 font-mono text-sm outline-none focus:bg-[#FEF9C3] break-all bg-white"
   }), /*#__PURE__*/React.createElement("button", {
     onClick: handleQuickPaste,
-    className: "plat-btn-hard plat-btn-hard-2 absolute bottom-3 right-3 bg-[#ffcc00] text-slate-900 px-3 py-1.5 rounded-lg text-sm font-black border-2 border-slate-800 hover:bg-[#e6b800] shadow-[2px_2px_0px_rgba(30,41,59,1)]"
+    className: "plat-btn-hard plat-btn-hard-2 absolute bottom-3 right-3 bg-white text-slate-900 px-3 py-1.5 rounded-lg text-sm font-black border-2 border-slate-800 hover:bg-[#FEF3C7] shadow-[2px_2px_0px_#1E293B]"
   }, "\uD83D\uDCCB \u5FEB\u901F\u8CBC\u4E0A"))), /*#__PURE__*/React.createElement("div", {
     className: "flex gap-4"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return setShowSaveModal(false);
     },
-    className: "plat-btn-hard flex-1 py-3 bg-white border-4 border-slate-800 rounded-xl font-black text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]"
+    className: "plat-btn-hard flex-1 py-3 bg-white border-2 border-slate-800 rounded-xl font-black text-slate-800 shadow-[4px_4px_0px_#1E293B]"
   }, "\u95DC\u9589"), /*#__PURE__*/React.createElement("button", {
     onClick: handleLoadCode,
-    className: "plat-btn-hard flex-1 py-3 bg-emerald-400 text-slate-900 border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)]"
-  }, "\u8F09\u5165\u4EE3\u78BC")))), toastMsg && /*#__PURE__*/React.createElement("div", {
+    className: "plat-btn-hard flex-1 py-3 bg-[#4ADE80] text-slate-900 border-2 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_#1E293B]"
+  }, "\uD83D\uDCE5 \u8CBC\u4E0A\u4E26\u8F09\u5165\u9032\u5EA6")))), toastMsg && /*#__PURE__*/React.createElement("div", {
     className: "fixed top-10 left-1/2 transform -translate-x-1/2 bg-white text-slate-800 px-6 py-3 rounded-xl border-[3px] border-slate-800 font-black shadow-[4px_4px_0px_rgba(30,41,59,1)] z-[100] animate-slideUpFade flex items-center justify-center gap-2 whitespace-pre-line text-center"
   }, toastMsg), !isSpectator && screen === 'game' && /*#__PURE__*/React.createElement("div", {
     className: "fixed bottom-0 left-0 right-0 z-[100] pb-safe"
@@ -8055,7 +8282,7 @@ function SudokuGame() {
   })))), typeof window.PlatBar !== 'undefined' ? /*#__PURE__*/React.createElement("div", {
     ref: platBarRef
   }) : /*#__PURE__*/React.createElement(React.Fragment, null, ")}", /*#__PURE__*/React.createElement("div", {
-    className: "bg-[#fffdfa]/95 backdrop-blur-md border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-wrap items-center justify-between gap-y-1 py-1 px-3 md:px-6 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]"
+    className: "bg-[#FFFFFF] border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-wrap items-center justify-between gap-y-1 py-1 px-3 md:px-6 shadow-[0_-4px_0_#1E293B]"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-1.5 md:gap-3 bg-slate-100 p-1 rounded-xl border-2 border-slate-300 relative"
   }, /*#__PURE__*/React.createElement("button", {

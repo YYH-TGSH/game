@@ -17,6 +17,16 @@ function PlatPct(props) {
   return <span ref={ref}></span>;
 }
 
+// PlatIc：框架/操作圖示 SVG（v1.80.0 對局換裝）——殼 window.PlatIcon 渲染；無殼/混版舊殼退 emoji 文字。棋盤內 💡🚩💣 不走這裡、保留原樣。
+function PlatIc(props) {
+  var ref = useRef(null);
+  useEffect(function () {
+    if (ref.current && typeof window !== 'undefined' && typeof window.PlatIcon === 'function') ref.current.innerHTML = window.PlatIcon(props.name);
+  }, [props.name]);
+  if (typeof window === 'undefined' || typeof window.PlatIcon !== 'function') return <span>{props.fallback || ''}</span>;
+  return <span ref={ref} className="plat-ic-wrap" aria-hidden="true" />;
+}
+
 // ---------- 小工具 ----------
 function sGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
 function sSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
@@ -93,7 +103,7 @@ function platTapNew(opts) {
 }
 
 // ---------- 常數 ----------
-const ACCENT = '#3b82f6'; // 主題色（2026-11-21 使用者裁示改藍：原琥珀與數獨黃太近）
+const ACCENT = '#60a5fa'; // 主題藍 --plat-akari（2026-11-21 改藍裁示；v1.80.0 對齊 token，原 #3b82f6）
 const SIZES = {
   7: { id: 7, w: 7, h: 7, wallTarget: 0.20, stripRatio: 0.5, name: '7×7・小', short: '7×7' },
   10: { id: 10, w: 10, h: 10, wallTarget: 0.22, stripRatio: 0.5, name: '10×10・中', short: '10×10' },
@@ -125,8 +135,15 @@ function AkariGame() {
   const [status, setStatus] = useState('ready'); // ready | playing | won
   const [isDaily, setIsDaily] = useState(false);
   const [dailyDate, setDailyDate] = useState(null);
+  // v1.85.0 提示政策：次數/冷卻由殼 PlatHint 持有（每局每人 5 次、冷卻 20 秒）；高亮只在本機、不同步
+  const [hintVer, setHintVer] = useState(0);
+  const hintRef = useRef(null);
+  const [hintPolicyOn, setHintPolicyOn] = useState(true);
+  const hintPolicyRef = useRef(true); hintPolicyRef.current = hintPolicyOn;
   const [dailySel, setDailySel] = useState(todayStr());
   const [elapsed, setElapsed] = useState(0);
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [saveCode, setSaveCode] = useState('');
   const [mode, setMode] = useState('tap'); // tap 鉛筆 | draft 草稿 | cross 塗叉（PlatBar 模式循環，比照數橋三模式）
   const [zoom, setZoom] = useState(1);
   // 適應模式循環（2026-11-21 項2：比照數獨/數橋補齊；0=手動 1=適應寬度 2=適應高度 3=自動）。預設手動、zoom=1 基線不變
@@ -229,6 +246,57 @@ function AkariGame() {
     if (isCoop()) { coopUndo(); return; } if (!canPlayNow()) return; const H = histRef.current; if (!H.past.length) return; const prev = H.past.pop(); H.future.push(cellsRef.current.slice()); setHistVer(v => v + 1); histRestore(prev); }
   function doRedo() {
     if (isCoop()) { coopRedo(); return; } if (!canPlayNow()) return; const H = histRef.current; if (!H.future.length) return; const nxt = H.future.pop(); H.past.push(cellsRef.current.slice()); setHistVer(v => v + 1); histRestore(nxt); }
+  function doReset() {
+    if (isCoop() || !canPlayNow()) return;
+    const cur = cellsRef.current;
+    let changed = false;
+    const next = cur.slice();
+    for (let i = 0; i < next.length; i++) {
+      if (next[i] !== 0 && next[i] !== 3) { next[i] = 0; changed = true; } // 保留禮物鎖定燈 (3)
+    }
+    if (!changed) return;
+    histPush(cur);
+    applyCells(next);
+  }
+  function handleSaveCode() {
+    if (!puzzle) return;
+    const data = { g: 'akari', v: 1, sz: puzzle.w, d: isDaily ? dailyDate : null, p: puzzle, c: cellsRef.current.slice(), t: elapsed };
+    try {
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+      setSaveCode(code);
+      const ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); itemSay('✅ 已產生並複製代碼！'); } catch (e) {}
+      document.body.removeChild(ta);
+    } catch (e) { itemSay('❌ 產生代碼失敗'); }
+  }
+  function handleQuickPaste() {
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then(text => { if (text) { setSaveCode(text); itemSay('✅ 貼上成功！'); } }).catch(() => { const t2 = document.getElementById('akariSaveCodeTextarea'); if (t2) t2.focus(); itemSay('⚠️ 瀏覽器阻擋自動貼上，請手動貼上'); });
+      } else throw new Error();
+    } catch (e) { const t3 = document.getElementById('akariSaveCodeTextarea'); if (t3) t3.focus(); itemSay('⚠️ 瀏覽器阻擋自動貼上，請手動貼上'); }
+  }
+  function handleLoadCode() {
+    if (!saveCode.trim()) return itemSay('⚠️ 請先貼上代碼');
+    try {
+      const data = JSON.parse(decodeURIComponent(escape(atob(saveCode.trim()))));
+      if (!data || data.g !== 'akari' || !data.p || !Array.isArray(data.c)) throw new Error('bad');
+      const p = data.p;
+      if (!p.w || !p.h || data.c.length !== p.w * p.h) throw new Error('bad');
+      const arr = puzzleArrays(p);
+      puzzleRef.current = arraysToSets(arr);
+      histReset();
+      setSizeId(SIZES[p.w] ? p.w : 10);
+      setPuzzle(arr);
+      const loaded = data.c.map(v => Number(v) || 0);
+      setCells(loaded); cellsRef.current = loaded;
+      setIsDaily(!!data.d); setDailyDate(data.d || null);
+      setElapsed(Math.max(0, Math.floor(data.t || 0)));
+      startedAtRef.current = Date.now() - Math.max(0, Math.floor(data.t || 0)) * 1000;
+      setStatus('playing'); setWinInfo(null); setShowSaveModal(false); setScreen('game');
+      itemSay('✅ 讀檔成功！');
+    } catch (e) { itemSay('❌ 代碼無效或已損壞'); }
+  }
   const platBarRef = useRef(null);
   const platHomeRef = useRef(null); // PlatHome 掛載點（框架層 F1）
   const platFrameRef = useRef(null); // PlatFrame 掛載點（框架修正批 v1.70.0：對局外框改殼持有）
@@ -249,6 +317,7 @@ function AkariGame() {
   const [myItems, setMyItems] = useState({ trap: 0 });
   const [outageUntil, setOutageUntil] = useState(0);
   const [specUid, setSpecUid] = useState(null);
+  const [viewMyBoard, setViewMyBoard] = useState(false);
   const [myReadySt, setMyReadySt] = useState(false);
   const [leaveArm, setLeaveArm] = useState(false);
   const [waitTick, setWaitTick] = useState(0);
@@ -264,6 +333,8 @@ function AkariGame() {
   const giftCreditRef = useRef(0);
   const milestoneRef = useRef(0);
   const countedWallsRef = useRef({});
+  const errorCountRef = useRef(0);
+  const itemHitsRef = useRef(0);
   const lastProgRef = useRef(-1);
   const lastStateRef = useRef(0);
   const dismissRef = useRef(null);
@@ -279,6 +350,24 @@ function AkariGame() {
   function setPlayersBoth(list) { playersRef.current = list; setPlayers(list); }
   function godSet(uid, patch) { const g = Object.assign({}, godRef.current); g[uid] = Object.assign({}, g[uid] || { progress: 0, state: 'playing' }, patch); godRef.current = g; setGodBoards(g); }
   function itemSay(msg) { setItemToast(msg); if (itemToastTimerRef.current) clearTimeout(itemToastTimerRef.current); itemToastTimerRef.current = setTimeout(() => setItemToast(null), 4200); }
+  function checkBulbError(pz, nextCells, idx) {
+    const bulbs = placedBulbs(nextCells);
+    const conf = window.Akari.conflicts(pz.w, pz.h, pz.walls, pz.numbers, bulbs);
+    let isErr = conf.badBulbs.has(idx);
+    if (!isErr) {
+      const x = idx % pz.w, y = Math.floor(idx / pz.w);
+      const nbs = [];
+      if (x > 0) nbs.push(idx - 1);
+      if (x < pz.w - 1) nbs.push(idx + 1);
+      if (y > 0) nbs.push(idx - pz.w);
+      if (y < pz.h - 1) nbs.push(idx + pz.w);
+      for (let k = 0; k < nbs.length; k++) {
+        if (conf.numState.get(nbs[k]) === 'over') { isErr = true; break; }
+      }
+    }
+    if (isErr) errorCountRef.current += 1;
+    return conf;
+  }
 
   const P = puzzle ? arraysToSets(puzzle) : null;
 
@@ -398,6 +487,7 @@ function AkariGame() {
     if (prev === v) return;
     const next = cellsRef.current.slice(); next[idx] = v;
     cellsRef.current = next; setCells(next);
+    if (v === 1 && uid === myId) checkBulbError(pz, next, idx);
     const no = ownersRef.current.slice(); while (no.length < next.length) no.push('');
     no[idx] = v === 0 ? '' : uid; ownersRef.current = no; setOwners(no);
     if (uid === myId && !noHist) { coopHistRef.current.past.push({ gid: actGidRef.current, idx: idx, prev: prev, v: v }); if (coopHistRef.current.past.length > 400) coopHistRef.current.past.splice(0, 100); coopHistRef.current.future = []; }
@@ -491,8 +581,7 @@ function AkariGame() {
     next[idx] = nv;
     if (nv === 1) {
       newBulbRef.current = idx;
-      const bulbs = placedBulbs(next);
-      const conf = window.Akari.conflicts(pz.w, pz.h, pz.walls, pz.numbers, bulbs);
+      const conf = checkBulbError(pz, next, idx);
       try { platAudio().play(conf.badBulbs.has(idx) ? 'error' : 'place'); } catch (e) {}
     }
     applyCells(next);
@@ -572,7 +661,7 @@ function AkariGame() {
   function platTimeOffset() { try { return (window.__PLAT_NET && window.__PLAT_NET.timeOffset) || 0; } catch (e) { return 0; } }
   function myPlayer() { return playersRef.current.find(p => p.id === myId) || null; }
   function iAmSpec() { const mp = myPlayer(); return !!mp && !!mp.spectator; }
-  function itemsLive() { return mpRef.current.on && mpRef.current.itemsAllow; }
+  function itemsLive() { return mpRef.current.on && mpRef.current.mode !== 'coop' && mpRef.current.itemsAllow; } // v1.85.0 合作無道具（模式守衛＋launch 政策雙層）
   function progOf(uid) { const g = godRef.current[uid]; return g ? (g.progress || 0) : 0; }
   function unfinishedRacers() { return playersRef.current.filter(p => { if (p.spectator || p.pending) return false; if (p.id === myId) return !outcomeRef.current; const g = godRef.current[p.id]; return !g || g.state === 'playing'; }); }
   function amLastOne() { const u = unfinishedRacers(); return u.length === 1 && u[0].id === myId && playersRef.current.filter(p => !p.spectator && !p.pending).length > 1; }
@@ -589,9 +678,10 @@ function AkariGame() {
     connsRef.current = []; hostConnRef.current = null;
     mpRef.current.on = false; mpRef.current.phase = 'waiting';
     setMpOn(false); setMpPhase('waiting'); setPlayersBoth([]); godRef.current = {}; setGodBoards({});
-    setRaceFinal(null); finalRef.current = null; setMyOutcome(null); outcomeRef.current = null;
+    setRaceFinal(null); finalRef.current = null; setMyOutcome(null); outcomeRef.current = null; setViewMyBoard(false);
     setCdNum(null); iAmSpecRef.current = false; itemsRef.current = { trap: 0 }; setMyItems({ trap: 0 });
     giftCreditRef.current = 0; milestoneRef.current = 0; countedWallsRef.current = {}; lastOneDoneRef.current = false;
+    errorCountRef.current = 0; itemHitsRef.current = 0;
     setOutageUntil(0); outageRef.current = 0; dismissRef.current = null; setSpecUid(null);
   }
   // 數字牆「正確滿足」：相鄰燈數＝數字，且相鄰燈全是解答燈（規格第 5 節禮物額度來源）
@@ -625,7 +715,11 @@ function AkariGame() {
     const prog = window.Akari.progressOf(pz.solution, bulbs);
     godSet(myId, { progress: prog });
     const pi = Math.floor(prog * 100);
-    if (pi !== lastProgRef.current) { lastProgRef.current = pi; mpSend({ type: 'AKARI_PROGRESS', uid: myId, progress: prog }); }
+    if (pi !== lastProgRef.current) {
+      lastProgRef.current = pi;
+      const tmsP = mpRef.current.startAt ? Math.max(0, Date.now() - mpRef.current.startAt) : 0;
+      mpSend({ type: 'AKARI_PROGRESS', uid: myId, progress: prog, timeMs: tmsP, errorCount: errorCountRef.current, itemHits: itemHitsRef.current });
+    }
     // 里程碑只認「自己放的」正確燈（不含禮物鎖定燈）：一盞燈≈10% 進度（7×7），禮物燈若也鑄里程碑會自我連鎖（禮物→里程碑→禮物…數秒完賽雙邊，實測抓到）；官方進度/完賽仍計全部正確燈
     let selfCorrect = 0; for (let si = 0; si < next.length; si++) if (next[si] === 1 && pz.solution.has(si)) selfCorrect++;
     const selfProg = pz.solution.size ? selfCorrect / pz.solution.size : 0;
@@ -655,9 +749,11 @@ function AkariGame() {
     try { platAudio().play('complete'); } catch (e) {}
     setTimeout(() => { try { platAudio().play('win'); } catch (e) {} }, 350);
     const cs = next.map(v => v === 4 ? 0 : v).join('');
-    godSet(myId, { state: 'finished', timeMs: tms, progress: 1, cells: cs });
+    const errsF = errorCountRef.current, hitsF = itemHitsRef.current;
+    godSet(myId, { state: 'finished', timeMs: tms, progress: 1, cells: cs, errorCount: errsF, itemHits: hitsF });
     mpSend({ type: 'AKARI_STATE', uid: myId, cells: cs, progress: 1 });
-    mpSend({ type: 'AKARI_FINISH', uid: myId, timeMs: tms });
+    mpSend({ type: 'AKARI_FINISH', uid: myId, timeMs: tms, errorCount: errsF, itemHits: hitsF });
+    if (typeof window !== 'undefined' && window.__PLAT_REPORT_STATS) window.__PLAT_REPORT_STATS({ game: 'akari', timeMs: tms, errors: errsF, itemHits: hitsF, outcome: 'finished' });
     itemSay('🏁 你完賽了！自動轉觀戰，看大家的盤面');
     checkRaceEnd();
   }
@@ -724,6 +820,7 @@ function AkariGame() {
     if (!tgts.length) { itemSay('目前沒有可斷電的對手'); return; }
     const tgt = pickWeighted(tgts, p => Math.pow(progOf(p.id), 2) + 0.1); // 攻擊權重（打強者）定版公式
     const ni = { trap: itemsRef.current.trap - 1 }; itemsRef.current = ni; setMyItems(ni);
+    itemHitsRef.current += 1;
     sendItemMsg({ type: 'AKARI_HIT', uid: myId, fromUid: myId, fromName: (myPlayer() || {}).name || '', toUid: tgt.id, kind: 'outage' });
     itemSay('⚡ 已讓 ' + tgt.name + ' 斷電 5 秒！');
   }
@@ -802,9 +899,10 @@ function AkariGame() {
     startAt = startAt - platTimeOffset();
     const d = derivePuzzle(seed, szId); if (!d) return;
     mpRef.current.seed = d.seed; mpRef.current.sizeId = szId; mpRef.current.startAt = startAt; mpRef.current.phase = 'countdown';
-    setRaceFinal(null); finalRef.current = null; setMyOutcome(null); outcomeRef.current = null;
+    setRaceFinal(null); finalRef.current = null; setMyOutcome(null); outcomeRef.current = null; setViewMyBoard(false);
     godRef.current = {}; setGodBoards({}); dismissRef.current = null; setSpecUid(null);
     itemsRef.current = { trap: 0 }; setMyItems({ trap: 0 }); giftCreditRef.current = 0; milestoneRef.current = 0; countedWallsRef.current = {}; lastOneDoneRef.current = false; lastProgRef.current = -1; lastStateRef.current = 0;
+    errorCountRef.current = 0; itemHitsRef.current = 0;
     ownersRef.current = []; setOwners([]); coopDraftRef.current = new Set(); coopHistRef.current = { past: [], future: [] }; coopWonRef.current = 0; setCoopWonMs(0);
     setOutageUntil(0); outageRef.current = 0;
     setMyReadySt(false); myReadyRef.current = false;
@@ -839,13 +937,14 @@ function AkariGame() {
     conn.__uid = m.uid;
     const phase = mpRef.current.phase;
     const lateSpec = (phase === 'countdown' || phase === 'playing');
+    const wantSpec = lateSpec || !!m.spectator;
     let list = playersRef.current.slice();
     const ex = list.find(p => p.id === m.uid);
-    if (ex) list = list.map(p => p.id === m.uid ? Object.assign({}, p, { name: m.pName, offline: false }) : p);
+    if (ex) list = list.map(p => p.id === m.uid ? Object.assign({}, p, { name: m.pName, offline: false, spectator: (phase === 'waiting' && m.spectator != null) ? !!m.spectator : p.spectator }) : p);
     else {
       const pend = list.findIndex(p => p.pending && normName(p.name) === normName(m.pName || ''));
       const color = (typeof m.color === 'string' && m.color) ? m.color : MP_COLORS[list.filter(p => !p.pending).length % MP_COLORS.length];
-      const entry = { id: m.uid, name: m.pName || '玩家', color: pend >= 0 ? list[pend].color : color, isHost: false, spectator: lateSpec, ready: false, offline: false };
+      const entry = { id: m.uid, name: m.pName || '玩家', color: pend >= 0 ? list[pend].color : color, isHost: false, spectator: wantSpec, ready: false, offline: false };
       if (pend >= 0) list[pend] = entry; else list.push(entry);
     }
     setPlayersBoth(list);
@@ -925,9 +1024,9 @@ function AkariGame() {
       case 'AKARI_ACT': if (H && isCoop()) { const plA = playersRef.current.find(p => p.id === m.uid); if (plA && !plA.spectator && mpRef.current.phase === 'playing') coopApply(m.idx, m.v, m.uid, false, !!m.noHist); } break; // 房主權威：觀戰者/非進行中的 ACT 不受理（比照地雷）
       case 'AKARI_DO': if (!H && isCoop()) coopApply(m.idx, m.v, m.uid, true, !!m.noHist); break;
       case 'AKARI_COOP_WIN': if (isCoop() && !coopWonRef.current) { coopWonRef.current = m.ms || 1; setCoopWonMs(m.ms || 1); if (!iAmSpecRef.current) { setStatus('won'); statusRef.current = 'won'; } try { platAudio().play('win'); } catch (e) {}; } break;
-      case 'AKARI_PROGRESS': godSet(m.uid, { progress: m.progress || 0 }); if (H) hostBroadcast(m, conn); break;
+      case 'AKARI_PROGRESS': { const pp = { progress: m.progress || 0 }; if (typeof m.errorCount === 'number') pp.errorCount = m.errorCount; if (typeof m.itemHits === 'number') pp.itemHits = m.itemHits; godSet(m.uid, pp); if (H) hostBroadcast(m, conn); break; }
       case 'AKARI_STATE': godSet(m.uid, { cells: m.cells, progress: m.progress || 0 }); if (H) hostBroadcast(m, conn); break;
-      case 'AKARI_FINISH': godSet(m.uid, { state: 'finished', timeMs: m.timeMs, progress: 1 }); if (H) hostBroadcast(m, conn); checkRaceEnd(); tryConvertLastOne(); break;
+      case 'AKARI_FINISH': { const ppF = { state: 'finished', timeMs: m.timeMs, progress: 1 }; if (typeof m.errorCount === 'number') ppF.errorCount = m.errorCount; if (typeof m.itemHits === 'number') ppF.itemHits = m.itemHits; godSet(m.uid, ppF); if (H) hostBroadcast(m, conn); checkRaceEnd(); tryConvertLastOne(); break; }
       case 'AKARI_MILESTONE': if (H) hostHandleMilestone(m.uid); break;
       case 'AKARI_GRANT': if (!H) processItemMsg(m); break; // 房主發出時已在 sendItemMsg 本地處理；來賓鍛造的 GRANT 房主不受理
       case 'AKARI_GIFT': if (H) hostBroadcast(m, conn); processItemMsg(m); break;
@@ -975,7 +1074,7 @@ function AkariGame() {
     p.on('open', () => {
       const c = p.connect(sess.code + '-host');
       hostConnRef.current = c;
-      c.on('open', () => { try { const jm = { type: 'JOIN', uid: myId, pName: sess.name }; if (hubColorRef.current) jm.color = hubColorRef.current; c.send(jm); } catch (e) {} });
+      c.on('open', () => { try { const jm = { type: 'JOIN', uid: myId, pName: sess.name, spectator: !!(sess && sess.spectator) }; if (hubColorRef.current) jm.color = hubColorRef.current; c.send(jm); } catch (e) {} });
       c.on('data', (m) => onMpData(m, c));
       c.on('close', () => onHostConnClose());
     });
@@ -985,11 +1084,16 @@ function AkariGame() {
     const st = sess.settings || {};
     let itemDelayS = Number(st.itemStartTime); if (isNaN(itemDelayS)) itemDelayS = 60; itemDelayS = Math.max(0, Math.min(600, itemDelayS));
     const szId = [7, 10, 12].indexOf(Number(st.sizeId)) >= 0 ? Number(st.sizeId) : 10;
-    mpRef.current = { on: true, isHost: !!sess.isHost, mode: (sess.mode === 'coop' || st.mode === 'coop') ? 'coop' : 'race', tourn: !!sess.tourn, tournInfo: sess.tourn || null, hub: !!sess.hub, code: sess.code, sizeId: szId, seed: 0, startAt: 0, phase: 'waiting', itemsAllow: st.allowItems !== false, itemDelay: itemDelayS };
+    mpRef.current = { on: true, isHost: !!sess.isHost, mode: (sess.mode === 'coop' || st.mode === 'coop') ? 'coop' : 'race', tourn: !!sess.tourn, tournInfo: sess.tourn || null, hub: !!sess.hub, code: sess.code, sizeId: szId, seed: 0, startAt: 0, phase: 'waiting', itemsAllow: st.allowItems !== false, itemDelay: itemDelayS, hintOn: typeof st.hintOn === 'boolean' ? st.hintOn : (sess.mode === 'coop' || st.mode === 'coop') }; // v1.85.0 提示政策（附加欄位、舊房主依模式預設）
+    iAmSpecRef.current = !!(sess && sess.spectator);
+    setHintPolicyOn(mpRef.current.hintOn);
+    hintPolicyRef.current = mpRef.current.hintOn;
+    hintRef.current = null;
+    setHintVer(v => v + 1);
     setMpOn(true); setMpPhase('waiting'); waitSinceRef.current = Date.now();
     setScreen('mp');
     if (sess.isHost) {
-      const list = [{ id: myId, name: sess.name, color: (sess.hub && hubColorRef.current) ? hubColorRef.current : MP_COLORS[0], isHost: true, spectator: false, ready: false, offline: false }];
+      const list = [{ id: myId, name: sess.name, color: (sess.hub && hubColorRef.current) ? hubColorRef.current : MP_COLORS[0], isHost: true, spectator: !!(sess && sess.spectator), ready: false, offline: false }];
       if (sess.tourn && sess.tourn.roster) sess.tourn.roster.forEach(e => { if (e && e.name && normName(e.name) !== normName(sess.name)) list.push({ id: 'pending:' + e.name, name: e.name, color: e.color || MP_COLORS[list.length % MP_COLORS.length], isHost: false, spectator: false, ready: false, offline: false, pending: true }); });
       setPlayersBoth(list);
       becomeHost(false);
@@ -1037,15 +1141,103 @@ function AkariGame() {
   }
 
   // ---------- PlatBar（只掛對局畫面；自我修復 attach 比照 v1.55.1） ----------
-  const platBarCfgStable = useRef(null);
-  if (!platBarCfgStable.current) platBarCfgStable.current = {
+  // v1.85.0 確定步推理（只讀當前盤面、不讀 puzzle.solution 解答鍵；草稿燈不算燈、叉不假設正確）：
+  // 數字牆還差 need、候選格=cand：need==cand 數 → 候選全是燈；need==0 → 候選確定標記（不能放燈）；
+  // 未照亮格在十字射線內只剩一個可放燈位 → 那裡是燈。燈互照/牆超額 → 矛盾回 null。不自動放燈/標記。
+  function findAkariHint(pzIn, cellsIn) {
+    var pz = pzIn || puzzleRef.current;
+    var cs = cellsIn || cellsRef.current;
+    if (!pz || !cs || cs.length !== pz.w * pz.h) return null;
+    var w = pz.w, h = pz.h;
+    var walls = pz.walls instanceof Set ? pz.walls : new Set(pz.walls || []);
+    var numbers = pz.numbers instanceof Map ? pz.numbers : new Map(pz.numbers || []);
+    var isBulb = function (i) { return cs[i] === 1 || cs[i] === 3; };
+    var ray = function (i) {
+      var x = i % w, y = (i / w) | 0, out = [i];
+      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      dirs.forEach(function (d) {
+        var nx = x, ny = y;
+        for (;;) {
+          nx += d[0]; ny += d[1];
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) break;
+          var j = ny * w + nx;
+          if (walls.has(j)) break;
+          out.push(j);
+        }
+      });
+      return out;
+    };
+    var lit = {};
+    for (var i = 0; i < w * h; i++) if (isBulb(i)) {
+      var r = ray(i);
+      for (var k = 1; k < r.length; k++) if (isBulb(r[k])) return null; // 燈互照＝矛盾
+      r.forEach(function (j) { lit[j] = 1; });
+    }
+    var markCand = null;
+    var bad = false;
+    numbers.forEach(function (n, wi) {
+      if (bad) return;
+      var x = wi % w, y = (wi / w) | 0, bulbs = 0, cand = [];
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+        var nx = x + d[0], ny = y + d[1];
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) return;
+        var j = ny * w + nx;
+        if (walls.has(j)) return;
+        if (isBulb(j)) bulbs++; else cand.push(j);
+      });
+      var need = n - bulbs;
+      if (need < 0 || need > cand.length) { bad = true; return; }
+      if (need > 0 && need === cand.length && !markCand) markCand = { idx: cand[0], kind: 'bulb', text: '高亮格確定要放燈' };
+      else if (need === 0 && cand.length && !markCand) {
+        var empty = cand.filter(function (j) { return cs[j] === 0 || cs[j] === 4; });
+        if (empty.length) markCand = { idx: empty[0], kind: 'mark', text: '高亮格確定不能放燈，可以標記' };
+      }
+    });
+    if (bad) return null;
+    if (markCand && markCand.kind === 'bulb') return markCand;
+    // 未照亮格的唯一燈位（候選＝射線內未被照亮的格；被照亮的格放燈會與既有燈互照）
+    for (var u = 0; u < w * h; u++) {
+      if (walls.has(u) || lit[u]) continue;
+      var spots = ray(u).filter(function (j) { return !lit[j] && !isBulb(j); });
+      if (!spots.length) return null;
+      if (spots.length === 1) return { idx: spots[0], kind: 'bulb', text: '高亮格確定要放燈' };
+    }
+    return markCand;
+  }
+  function hintKeyNow() {
+    return 'akari-' + ((mpRef.current.on && mpRef.current.code) || 'solo') + '-' + ((mpRef.current.on && mpRef.current.startAt) || startedAtRef.current || 'pre');
+  }
+  function hintEnsure() {
+    if (typeof window !== 'undefined' && window.PlatHint) hintRef.current = window.PlatHint.ensure(hintRef.current, hintKeyNow());
+    return hintRef.current;
+  }
+  function hintEnabledNow() {
+    if (screen !== 'game' || isDaily) return false;
+    if (mpRef.current.on) return mpPhase === 'playing' && !myOutcome && !iAmSpecRef.current && hintPolicyOn;
+    return status !== 'won';
+  }
+  function onHintPress() {
+    if (typeof window === 'undefined' || !window.PlatHint || !hintEnabledNow()) return;
+    hintEnsure();
+    window.PlatHint.use(hintRef.current, function () { return findAkariHint(); });
+    setHintVer(v => v + 1);
+  }
+  // cfg 走 ref 轉發（同他款）：stable 物件首 render 閉包會凍結 screen/mode，hint 的 hintEnabledNow 因此永遠 false
+  const platBarCfgRef = useRef(null);
+  platBarCfgRef.current = {
     accent: ACCENT,
     onAction: (name) => {
+      if (name === 'hint') onHintPress();
       if (name === 'mode-press') setMode(m => (m === 'tap' ? 'draft' : (m === 'draft' ? 'cross' : 'tap')));
       else if (name === 'zoom-in') { zoomModeIdxRef.current = 0; setZoomModeIdx(0); setZoom(z => Math.min(2, Math.round((z + 0.25) * 100) / 100)); }
       else if (name === 'zoom-out') { zoomModeIdxRef.current = 0; setZoomModeIdx(0); setZoom(z => Math.max(z < 1 ? 0.5 : 1, Math.round((z - 0.25) * 100) / 100)); }
       else if (name === 'zoom-cycle') { if (cycleRef.current) cycleRef.current(); }
     }
+  };
+  const platBarCfgStable = useRef(null);
+  if (!platBarCfgStable.current) platBarCfgStable.current = {
+    accent: ACCENT,
+    onAction: (n, p) => { if (platBarCfgRef.current) platBarCfgRef.current.onAction(n, p); }
   };
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.PlatBar === 'undefined') return;
@@ -1067,7 +1259,8 @@ function AkariGame() {
       modeTitle: '切換模式（點按／草稿／塗叉）',
       zoomLabel: zoomModeIdx === 0 ? (zoom > 1 ? Math.round(zoom * 100) + '%' : '🔍') : ZOOM_GLYPHS[zoomModeIdx],
       zoomGlyph: ZOOM_GLYPHS[zoomModeIdx],
-      showInput: false, inputMode: 'num', showDraw: false
+      showInput: false, inputMode: 'num', showDraw: false,
+      hint: (hintEnabledNow() && typeof window !== 'undefined' && window.PlatHint) ? window.PlatHint.barState(hintEnsure(), true) : null
     });
   });
 
@@ -1096,7 +1289,7 @@ function AkariGame() {
   }
   const platHomeCfgStable = useRef(null);
   if (!platHomeCfgStable.current) platHomeCfgStable.current = {
-    accent: ACCENT, titleChars: ['美', '術', '燈'], enName: 'Akari Light Up',
+    accent: ACCENT, titleChars: ['美', '術', '燈'], enName: 'Akari Light Up', subtitle: '燈泡照明 · 點亮全場且光線互不照射',
     onAction: (name) => {
       if (name === 'solo') openAkariSetup();
       else if (name === 'daily') startDaily(dailySelRef.current);
@@ -1140,7 +1333,7 @@ function AkariGame() {
     }
   };
   const platFrameCfgStable = useRef(null);
-  if (!platFrameCfgStable.current) platFrameCfgStable.current = { paper: '#f4f9ff' }; // 外框紙色（藍調紙面，隨改藍裁示）
+  if (!platFrameCfgStable.current) platFrameCfgStable.current = { paper: '#FFFAF0', bodyCls: 'flex-1 w-full flex flex-col min-h-0 overflow-visible' }; // 外框紙色＋overflow-visible 讓 PlatBar 向上彈層不裁切
   useEffect(() => { // PlatFrame 自我修復 attach（先於 PlatTopCard effect 宣告：同輪先建框、再掛頂欄）
     if (typeof window === 'undefined' || typeof window.PlatFrame === 'undefined') return;
     if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'akari') return;
@@ -1226,14 +1419,16 @@ function AkariGame() {
     const inTourn = !!mpRef.current.tourn;
     const stdBtns = [{ id: 'watch', label: '👁️ 看盤面' }].concat(inTourn ? [{ id: 'lobby', label: '🏁 回等待室', kind: 'primary' }] : [{ id: 'rematch', label: '🔁 再來一局', kind: 'primary' }, { id: 'lobby', label: '🏁 回等待室' }]).concat([homeBtn]);
     let specR = null;
+    const myTms = (godRef.current[myId] && godRef.current[myId].timeMs) || (startedAtRef.current ? Math.max(0, Date.now() - startedAtRef.current) : elapsed * 1000);
+    const myStatsObj = iAmSpec() ? undefined : { errors: errorCountRef.current, itemHits: itemHitsRef.current, timeText: fmtMS(myTms) };
     if (stage === 'fin') {
-      specR = { accent: ACCENT, title: '競速結果', entries: raceFinal.entries,
+      specR = { accent: ACCENT, title: '競速結果', entries: raceFinal.entries, myStats: myStatsObj,
         verdict: raceFinal.winnerUid === myId ? '🎉 你贏了！' : (myOutcome === 'finished' ? '完賽了，本場名次如上！' : '本場比賽結束，名次如上。'),
         buttons: stdBtns, onAction: acts };
     } else {
       const res2 = playersRef.current.filter(p => !p.spectator && !p.pending).map(p => ({ p: p, g: godRef.current[p.id] || { progress: 0, state: 'playing' } })).filter(e => e.g.state === 'finished');
       res2.sort((a, b) => (a.g.timeMs || 0) - (b.g.timeMs || 0));
-      specR = { accent: ACCENT, title: '本場成績', waitingText: '等待其他玩家完成…',
+      specR = { accent: ACCENT, title: '本場成績', waitingText: '等待其他玩家完成…', myStats: myStatsObj,
         entries: res2.map(e => ({ key: e.p.id, name: e.p.name, color: e.p.color, isMe: e.p.id === myId, right: '⏱ ' + fmtMS(e.g.timeMs || 0) })),
         verdict: '🏁 你已完賽，先看看大家的盤面吧',
         buttons: [{ id: 'watch', label: '👁️ 轉變為上帝模式（觀戰）', kind: 'primary' }, homeBtn], onAction: acts };
@@ -1271,7 +1466,11 @@ function AkariGame() {
         mp: { on: mpRef.current.on, isHost: mpRef.current.isHost, mode: mpRef.current.mode, phase: mpRef.current.phase, tourn: mpRef.current.tourn, seed: mpRef.current.seed, sizeId: mpRef.current.sizeId },
         players: playersRef.current, god: godRef.current, final: finalRef.current,
         items: Object.assign({}, itemsRef.current), giftCredit: giftCreditRef.current, milestone: milestoneRef.current, owners: ownersRef.current.slice(), coopWonMs: coopWonRef.current, coopDrafts: Array.from(coopDraftRef.current),
-        outageUntil: outageRef.current, myOutcome: outcomeRef.current
+        outageUntil: outageRef.current, myOutcome: outcomeRef.current,
+        errorCount: errorCountRef.current, itemHits: itemHitsRef.current,
+        hint: (typeof window !== 'undefined' && window.PlatHint) ? window.PlatHint.debug(hintRef.current) : null,
+        hintPolicyOn: hintPolicyRef.current,
+        hintFind: findAkariHint
       })
     };
     window.__AKARI_PREGEN_STATS = preGenStatsRef.current;
@@ -1299,16 +1498,27 @@ function AkariGame() {
 
   // ---------- 畫面 ----------
   if (screen === 'home') {
-    // 主畫面由殼 PlatHome 單一實作渲染（框架層 F1）；無殼環境（獨立開啟）才用下方最小備援
+    // 主畫面由殼 PlatHome 單一實作渲染（框架層 F1）；上方補 Stitch v2 (_29) 尺寸預設膠囊（嚴守 Decision #2：7×7 / 10×10 / 12×12，絕無 14×14）
     return (
       <div key="akari-home" className="min-h-screen flex flex-col items-center p-4">
+        <div className="w-full max-w-md mb-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] z-10" aria-label="快速開局尺寸">
+          <div className="grid grid-cols-3 gap-2">
+            {SIZE_IDS.map(id => (
+              <button key={id} type="button" onClick={() => { setSizeId(id); platSave().setStr('akari_last_size', String(id)); startSolo(id); }} className={"plat-btn-hard plat-btn-hard-2 py-2 px-2 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] " + (sizeId === id ? "bg-[#60A5FA] text-[#1E293B]" : "bg-white text-[#1E293B]")}>
+                {SIZES[id].name}
+              </button>
+            ))}
+          </div>
+        </div>
         <div ref={platHomeRef} className="contents"></div>
         {typeof window !== 'undefined' && !window.PlatHome && (
-          <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 p-4">
-            <div className="text-6xl">💡</div>
-            <div className="font-black text-3xl text-slate-800">美術燈 Akari</div>
-            <button onClick={() => startSolo(sizeId)} className="plat-btn-hard px-6 py-3 bg-blue-400 border-4 border-slate-800 rounded-xl font-black text-xl">🎮 單機挑戰</button>
-            <button onClick={() => startDaily(todayStr())} className="plat-btn-hard px-6 py-3 bg-white border-4 border-slate-800 rounded-xl font-black text-xl">📅 每日一題</button>
+          <div className="fixed inset-0 flex flex-col items-center justify-center p-4">
+            <div className="bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] shadow-[8px_8px_0px_#1E293B] p-8 max-w-md w-full text-center flex flex-col items-center gap-4">
+              <div className="flex items-center gap-2"><span className="px-3 py-1 bg-[#60A5FA] text-[#1E293B] border-4 border-[#1E293B] rounded-md font-black text-3xl shadow-[4px_4px_0px_#1E293B] -rotate-2">美</span><span className="px-3 py-1 bg-[#60A5FA] text-[#1E293B] border-4 border-[#1E293B] rounded-md font-black text-3xl shadow-[4px_4px_0px_#1E293B] rotate-2">術</span><span className="px-3 py-1 bg-[#60A5FA] text-[#1E293B] border-4 border-[#1E293B] rounded-md font-black text-3xl shadow-[4px_4px_0px_#1E293B] -rotate-1">燈</span></div>
+              <div className="font-black text-sm text-[#475569]">燈泡照明 · 點亮全場且光線互不照射</div>
+              <button onClick={() => startSolo(sizeId)} className="plat-btn-hard w-full py-3 bg-[#60A5FA] text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black text-xl shadow-[4px_4px_0px_#1E293B]">🎮 單機挑戰</button>
+              <button onClick={() => startDaily(todayStr())} className="plat-btn-hard w-full py-3 bg-white text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black text-xl shadow-[4px_4px_0px_#1E293B]">📅 每日一題</button>
+            </div>
           </div>
         )}
       </div>
@@ -1322,8 +1532,8 @@ function AkariGame() {
       return (
         <div key="akari-mp" className="min-h-screen w-full flex flex-col items-center p-4 relative">
           <div className="flex-1 flex items-center justify-center w-full">
-            <div className="bg-white border-4 border-slate-800 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,1)] p-8 text-center max-w-sm w-full animate-fadeIn">
-              <div className="text-5xl mb-3">⏳</div>
+            <div className="bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-8 text-center max-w-sm w-full animate-fadeIn">
+              <div className="text-5xl mb-3"><PlatIc name="clock" fallback="⏳" /></div>
               <div className="font-black text-2xl text-slate-800 animate-pulse">等房主開始對局…</div>
               <div className="font-semibold text-slate-400 text-sm mt-2">準備和設定都在房間頁完成了，馬上開始</div>
               <button onClick={leaveMatch} className="plat-btn-hard mt-5 px-4 py-2 bg-slate-100 border-[3px] border-slate-800 rounded-xl font-black text-slate-600 shadow-[2px_2px_0px_rgba(30,41,59,1)]">離開</button>
@@ -1343,26 +1553,26 @@ function AkariGame() {
     return (
       <div key="akari-mp" className="min-h-screen w-full flex flex-col items-center p-4 relative">
         <div className="flex-1 flex items-center justify-center w-full">
-        <div className="w-full max-w-md bg-[#fffaf0] border-4 border-slate-800 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,1)] p-6 z-10 animate-fadeIn">
-          <div className="text-center text-4xl mb-1">🏆</div>
+        <div className="w-full max-w-md bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-6 z-10 animate-fadeIn">
+          <div className="text-center text-4xl mb-1"><PlatIc name="trophyGold" fallback="🏆" /></div>
           <div className="font-black text-2xl text-slate-800 text-center">錦標賽・第 {tInfo.round || '?'} 局</div>
           <div className="font-semibold text-slate-400 text-sm text-center mt-1 mb-4">本局：美術燈競速・{szName}・全員準備好房主才能開始，或等滿 1 分鐘強制開始</div>
           <div className="flex flex-col gap-2 mb-4">
             {players.map(p => (
               <div key={p.id} className="flex items-center gap-2 bg-slate-50 border-2 border-slate-800 rounded-xl px-3 py-2 font-black text-slate-800">
                 <span className="w-4 h-4 rounded-full border-2 border-slate-800 shrink-0" style={{ background: p.color }}></span>
-                <span className="truncate">{p.name}{p.isHost ? ' 👑' : ''}{p.id === myId ? '（你）' : ''}</span>
-                <span className="ml-auto shrink-0">{p.pending ? <span className="text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md">未到</span> : p.offline ? <span className="text-[10px] bg-rose-100 border border-rose-400 text-rose-600 px-1.5 py-0.5 rounded-md">離線</span> : p.spectator ? <span className="text-[10px] bg-sky-100 border border-sky-400 text-sky-700 px-1.5 py-0.5 rounded-md">👁️ 觀戰</span> : (p.ready ? <span className="text-[10px] bg-emerald-100 border border-emerald-500 text-emerald-700 px-1.5 py-0.5 rounded-md">✅ 準備好了</span> : <span className="text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md">未準備</span>)}</span>
+                <span className="truncate">{p.name}{p.isHost ? <React.Fragment> <PlatIc name="crown" fallback="👑" /></React.Fragment> : ''}{p.id === myId ? '（你）' : ''}</span>
+                <span className="ml-auto shrink-0">{p.pending ? <span className="text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md">未到</span> : p.offline ? <span className="text-[10px] bg-rose-100 border border-rose-400 text-rose-600 px-1.5 py-0.5 rounded-md">離線</span> : p.spectator ? <span className="text-[10px] bg-sky-100 border border-sky-400 text-sky-700 px-1.5 py-0.5 rounded-md"><PlatIc name="eye" fallback="👁️" /> 觀戰</span> : (p.ready ? <span className="text-[10px] bg-emerald-100 border border-emerald-500 text-emerald-700 px-1.5 py-0.5 rounded-md"><PlatIc name="check" fallback="✅" /> 準備好了</span> : <span className="text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md">未準備</span>)}</span>
               </div>
             ))}
             {!players.length && <p className="font-bold text-slate-400 text-center py-2">連線中…</p>}
           </div>
           {myEntryW && !myEntryW.pending && !myEntryW.spectator && (
-            <button onClick={toggleMyReady} className={"plat-btn-hard plat-btn-hard-3 w-full py-3 mb-2 rounded-xl border-[3px] border-slate-800 font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)]" + (myReadySt ? ' bg-blue-400 text-slate-900' : ' bg-white text-slate-500')}>{myReadySt ? '✅ 已準備（點擊取消）' : '✋ 準備好了'}</button>
+            <button onClick={toggleMyReady} className={"plat-btn-hard plat-btn-hard-3 w-full py-3 mb-2 rounded-xl border-[3px] border-slate-800 font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)]" + (myReadySt ? ' bg-blue-400 text-slate-900' : ' bg-white text-slate-500')}>{myReadySt ? <React.Fragment><PlatIc name="check" fallback="✅" /> 已準備（點擊取消）</React.Fragment> : <React.Fragment><PlatIc name="hand" fallback="✋" /> 準備好了</React.Fragment>}</button>
           )}
           {M.isHost ? (
             <div>
-              <button disabled={!canStartW} onClick={startMatch} className="plat-btn-hard plat-btn-hard-3 w-full py-3 bg-red-500 text-white border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none">🏁 開始本局</button>
+              <button disabled={!canStartW} onClick={startMatch} className="plat-btn-hard plat-btn-hard-3 w-full py-3 bg-red-500 text-white border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none"><PlatIc name="flag" fallback="🏁" /> 開始本局</button>
               {startNoteW && <p className="text-xs text-slate-500 font-semibold text-center mt-2">{startNoteW}</p>}
             </div>
           ) : (
@@ -1377,115 +1587,246 @@ function AkariGame() {
   // game 畫面
   const cellPxBase = puzzle ? Math.max(24, Math.min(52, Math.floor((Math.min(window.innerWidth || 400, 560) - 24) / puzzle.w))) : 36;
   const cellPx = Math.round(cellPxBase * zoom);
+  const openGodLeaveMenu = () => {
+    if (typeof window !== 'undefined' && window.PlatLeaveMenu) {
+      const canFE = !!(mpOn && typeof window.__PLAT_TOURN_CAN_FORCEEND === 'function' && window.__PLAT_TOURN_CAN_FORCEEND());
+      const btns = [{ id: 'lobby', label: '🏁 回等待室', kind: 'primary' }, { id: 'leave', label: '🚪 離開房間', kind: 'danger' }];
+      if (canFE) btns.push({ id: 'forceend', label: '🛑 強制結束錦標賽', kind: 'danger' });
+      window.PlatLeaveMenu.show({
+        title: '要離開對局嗎？',
+        buttons: btns,
+        onAction: function (id) {
+          if (id === 'lobby') requestLobby();
+          else if (id === 'leave') leaveMatch();
+          else if (id === 'forceend' && window.__PLAT_TOURN_FORCEEND) window.__PLAT_TOURN_FORCEEND();
+        }
+      });
+    } else {
+      requestLobby();
+    }
+  };
+  const giftPct = Math.min(100, Math.round((giftCreditRef.current % 1 || (giftCreditRef.current >= 1 ? 1 : 0)) * 100));
+  const oppsList = players.filter(p => !p.spectator && !p.pending && p.id !== myId);
+  const selSpecUid = (specUid && oppsList.some(p => p.id === specUid)) ? specUid : (oppsList[0] ? oppsList[0].id : null);
+  const selSpecP = oppsList.find(p => p.id === selSpecUid);
+  const myGodEntry = godBoards[myId] || {};
+  const myFinTms = myGodEntry.timeMs || 0;
+  const finsBeforeMe = players.filter(p => p.id !== myId && godBoards[p.id] && godBoards[p.id].state === 'finished' && (godBoards[p.id].timeMs || 0) < myFinTms);
+  const isFirstAkari = myOutcome === 'finished' && finsBeforeMe.length === 0;
   return (
-    <div key="akari-game" className="min-h-screen flex flex-col items-center p-2 md:p-4 pb-28">
+    <div key="akari-game" className="min-h-screen flex flex-col items-center p-2 md:p-4 pb-28 overflow-visible">
       {/* 對局外框：殼 PlatFrame 單一實作（v1.70.0）——頂欄 PlatTopCard 掛外框頂區（band 併入外框）、盤面 portal 進外框內容區；頂欄與盤面同框同寬 */}
-      <div ref={platFrameRef} className="w-full"></div>
+      <div ref={platFrameRef} className="w-full overflow-visible"></div>
       {ptcSlot && ReactDOM.createPortal((
           <div>
             <div className="flex items-center gap-2">
-              <div className="flex-1 h-3.5 bg-white/80 border-2 border-slate-800 rounded-full overflow-hidden">
-                <div className="h-full bg-slate-800 transition-all duration-300 plat-pbar" style={{ width: Math.round(dispProgress * 100) + '%' }}></div>
+              <div className="flex-1 h-3.5 bg-white border-2 border-[#1E293B] rounded-full overflow-hidden">
+                <div className="h-full bg-[#1E293B] transition-all duration-300 plat-pbar" style={{ width: Math.round(dispProgress * 100) + '%' }}></div>
               </div>
-              <span className="font-black text-xs text-slate-900 whitespace-nowrap">進度 <PlatPct value={Math.round(dispProgress * 100)} />・照亮 <PlatPct value={litPct} /></span>
+              <span className="font-black text-xs text-[#1E293B] whitespace-nowrap">進度 <PlatPct value={Math.round(dispProgress * 100)} />・照亮 <PlatPct value={litPct} /></span>
             </div>
-            {!(mpOn && (iAmSpecRef.current || myOutcome)) && (
-              <div className="flex items-center gap-1.5 mt-1.5">
-                <button data-akari-undo onClick={doUndo} disabled={!(mpRef.current.mode === 'coop' ? coopHistRef.current.past.length : histRef.current.past.length) || !canPlayNow()} className="plat-btn-hard px-2 py-0.5 bg-white border-2 border-slate-800 rounded font-bold text-[11px] shadow-[1px_1px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none text-slate-800" title="上一步（復原）">↩️ 上一步</button>
-                <button data-akari-redo onClick={doRedo} disabled={!(mpRef.current.mode === 'coop' ? coopHistRef.current.future.length : histRef.current.future.length) || !canPlayNow()} className="plat-btn-hard px-2 py-0.5 bg-white border-2 border-slate-800 rounded font-bold text-[11px] shadow-[1px_1px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none text-slate-800" title="下一步（重做）">↪ 下一步</button>
-                <span className="hidden">{histVer}</span>
-              </div>
-            )}
-            {mpOn && itemsLive() && !iAmSpecRef.current && !myOutcome && mpPhase === 'playing' && (
-              <div className="flex items-center gap-1.5 mt-1.5 justify-end">
-                <span className="font-black text-[11px] text-slate-900" title="數字牆正確滿足累積的禮物額度（滿 1 自動送較弱的對手）">🎁 額度 {giftCreditRef.current.toFixed(1)}</span>
-                <button onClick={fireTrap} disabled={(myItems.trap || 0) <= 0} className="plat-btn-hard px-2 py-0.5 bg-violet-100 border-2 border-slate-800 rounded-full font-black text-[11px] text-violet-800 shadow-[1px_1px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none" title="斷電陷阱：讓一位對手的燈光暈消失 5 秒">⚡ 斷電 ×{myItems.trap || 0}</button>
-              </div>
-            )}
-            {outaged && <div className="mt-2 bg-slate-800 text-blue-300 font-black text-sm rounded-lg px-3 py-1.5 text-center animate-pulse">⚡ 斷電中…光暈暫時消失（燈都還在）</div>}
-            {itemToast && <div className="mt-2 bg-white/90 border-2 border-slate-800 text-slate-800 font-black text-sm rounded-lg px-3 py-1.5 text-center">{itemToast}</div>}
+            {outaged && <div className="mt-2 bg-[#1E293B] text-[#60A5FA] border-2 border-[#1E293B] font-black text-sm rounded-lg px-3 py-1.5 text-center animate-pulse">⚡ 斷電中…光暈暫時消失（5s）</div>}
+            {itemToast && <div className="mt-2 bg-white border-2 border-[#1E293B] text-[#1E293B] font-black text-sm rounded-lg px-3 py-1.5 text-center shadow-[2px_2px_0px_#1E293B]">{itemToast}</div>}
           </div>
         ), ptcSlot)}
       {frameBody && ReactDOM.createPortal((
-        <div className="w-full flex flex-col items-center">
-        {/* 盤面 */}
-        <div ref={boardScrollRef} className={"akari-board-scroll overflow-auto flex justify-center w-full" + (mpOn && iAmSpecRef.current ? " hidden" : "")} onPointerMove={onBoardMove} onPointerCancel={onBoardCancel}>
-          <div className="inline-grid gap-[3px] p-[6px] bg-blue-100 border-[3px] border-slate-800 rounded-2xl" style={{ gridTemplateColumns: 'repeat(' + (puzzle ? puzzle.w : 10) + ', ' + cellPx + 'px)' }}>
-            {puzzle && cells.map((cv, i) => {
-              const isWall = P.walls.has(i);
-              if (isWall) {
-                const n = P.numbers.has(i) ? P.numbers.get(i) : null;
-                const nst = n != null ? numState.get(i) : null;
-                return (
-                  <div key={i} className="flex items-center justify-center bg-slate-800 rounded-[4px] font-black select-none" style={{ width: cellPx, height: cellPx, fontSize: Math.round(cellPx * 0.5) }}>
-                    {n != null ? <span style={{ color: nst === 'ok' ? '#4ade80' : (nst === 'over' ? '#f87171' : '#60a5fa') }}>{n}</span> : null}
-                  </div>
-                );
-              }
-              const isBulb = cv === 1, isLocked = cv === 3, isCross = cv === 2, isDraft = cv === 4, lit = litVis.has(i), bad = confBad.has(i);
-              const ownUid = mpRef.current.mode === 'coop' ? (owners[i] || '') : '';
-              const partner = ownUid && ownUid !== myId ? players.find(p => p.id === ownUid) : null;
-              const coopDraft = mpRef.current.mode === 'coop' && cv === 0 && coopDraftRef.current.has(i);
-              return (
-                <button key={i} data-cell={i}
-                  onPointerDown={e => onCellDown(i, e)} onPointerUp={e => onCellUp(i, e)} onClick={() => onCellClick(i)}
-                  className={"relative flex items-center justify-center rounded-[4px] border select-none touch-none" + (bad ? " border-red-500" : " border-blue-200") + (isBulb && newBulbRef.current === i ? " akari-bulb-new" : "")}
-                  style={{ width: cellPx, height: cellPx, fontSize: Math.round(cellPx * 0.52), background: (isBulb || isLocked) ? '#60a5fa' : (lit ? '#dbeafe' : '#ffffff'), boxShadow: bad ? 'inset 0 0 0 2px #ef4444' : (isLocked ? 'inset 0 0 0 2px #1d4ed8, 0 0 10px 2px rgba(59,130,246,0.55)' : (partner && isBulb ? 'inset 0 0 0 3px ' + partner.color + ', 0 0 10px 2px rgba(59,130,246,0.55)' : (isBulb && !outaged ? '0 0 10px 2px rgba(59,130,246,0.55)' : 'none'))) }}>
-                  {(isBulb || isLocked) ? '💡' : (isCross ? <span className="font-black" style={{ color: partner ? partner.color : '#94a3b8' }}>✕</span> : ((isDraft || coopDraft) ? <span data-draft="1" className="flex items-center justify-center rounded-full" style={{ width: '82%', height: '82%', border: '2px dashed #2563eb', opacity: 0.8 }}><span style={{ fontSize: Math.round(cellPx * 0.34), opacity: 0.55, filter: 'grayscale(0.3)' }}>💡</span></span> : ''))}
-                  {isLocked && <span className="absolute bottom-0 right-0 leading-none" style={{ fontSize: Math.max(9, Math.round(cellPx * 0.3)) }}>🔒</span>}
-                  {partner && isBulb && <span data-partner-dot="1" className="absolute top-0 right-0 rounded-full border border-white" style={{ width: Math.max(8, Math.round(cellPx * 0.26)), height: Math.max(8, Math.round(cellPx * 0.26)), background: partner.color }}></span>}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        {mpOn && mpRef.current.mode !== 'coop' && (myOutcome || iAmSpecRef.current) && puzzle && (
-          <div className="mt-4 w-full max-w-[560px] bg-white border-[3px] border-slate-800 rounded-2xl shadow-[3px_3px_0px_rgba(30,41,59,1)] p-4">
-            <div className="font-black text-slate-800 mb-2">👁️ 觀戰（點選手看他的盤面）</div>
-            <div className="flex gap-1.5 flex-wrap mb-3">
-              {players.filter(p => !p.spectator && !p.pending && p.id !== myId).map(p => {
-                const g = godBoards[p.id] || { progress: 0, state: 'playing' };
-                return (
-                  <button key={p.id} onClick={() => setSpecUid(p.id)} className={"plat-btn-hard px-2.5 py-1 rounded-full border-2 border-slate-800 font-black text-xs shadow-[1px_1px_0px_rgba(30,41,59,1)]" + (specUid === p.id ? " bg-blue-400 text-slate-900" : " bg-white text-slate-700")}>
-                    <span className="inline-block w-2.5 h-2.5 rounded-full border border-slate-800 mr-1" style={{ background: p.color }}></span>{p.name}・{g.state === 'finished' ? '🏁' : <PlatPct value={Math.floor((g.progress || 0) * 100)} />}
-                  </button>
-                );
-              })}
+        <div className="w-full flex flex-col items-center overflow-visible">
+        {/* 2-col desktop / compact mobile frame */}
+        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* 盤面 */}
+          <div className={"lg:col-span-7 flex justify-center w-full" + (mpOn && iAmSpecRef.current ? " hidden" : "")}>
+            <div ref={boardScrollRef} className="akari-board-scroll overflow-auto flex justify-center w-full" onPointerMove={onBoardMove} onPointerCancel={onBoardCancel}>
+              <div className="inline-grid gap-[3px] p-[6px] bg-white border-4 border-[#1E293B] rounded-2xl shadow-[4px_4px_0px_#1E293B]" style={{ gridTemplateColumns: 'repeat(' + (puzzle ? puzzle.w : 10) + ', ' + cellPx + 'px)' }}>
+                {puzzle && cells.map((cv, i) => {
+                  const isWall = P.walls.has(i);
+                  if (isWall) {
+                    const n = P.numbers.has(i) ? P.numbers.get(i) : null;
+                    const nst = n != null ? numState.get(i) : null;
+                    return (
+                      <div key={i} className="flex items-center justify-center bg-[#1E293B] rounded-[4px] font-black select-none" style={{ width: cellPx, height: cellPx, fontSize: Math.round(cellPx * 0.5) }}>
+                        {n != null ? <span style={{ color: nst === 'ok' ? '#4ADE80' : (nst === 'over' ? '#F87171' : '#60A5FA') }}>{n}</span> : null}
+                      </div>
+                    );
+                  }
+                  const isBulb = cv === 1, isLocked = cv === 3, isCross = cv === 2, isDraft = cv === 4, lit = litVis.has(i), bad = confBad.has(i);
+                  const ownUid = mpRef.current.mode === 'coop' ? (owners[i] || '') : '';
+                  const partner = ownUid && ownUid !== myId ? players.find(p => p.id === ownUid) : null;
+                  const coopDraft = mpRef.current.mode === 'coop' && cv === 0 && coopDraftRef.current.has(i);
+                  const isHintCell = !!(hintRef.current && hintRef.current.hl && hintRef.current.hl.idx === i && cv !== 1 && cv !== 3 && !(hintRef.current.hl.kind === 'mark' && cv === 2)); // v1.85.0 提示高亮（只在本機）
+                  const cellCls = "relative flex items-center justify-center rounded-[4px] select-none touch-none"
+                    + (bad ? " border-2 border-[#DC2626]" : (isLocked ? " border-2 border-[#4ADE80] ring-2 ring-[#16A34A]" : " border border-[#CBD5E1]"))
+                    + (!isBulb && !isLocked && lit ? " lit-cell" : "")
+                    + (isBulb && newBulbRef.current === i ? " akari-bulb-new" : "");
+                  return (
+                    <button key={i} data-cell={i} data-hint={isHintCell ? '1' : undefined}
+                      onPointerDown={e => onCellDown(i, e)} onPointerUp={e => onCellUp(i, e)} onClick={() => onCellClick(i)}
+                      className={cellCls}
+                      style={{ width: cellPx, height: cellPx, fontSize: Math.round(cellPx * 0.52), background: (isBulb || isLocked) ? '#60A5FA' : (lit ? '#FEF9C3' : '#FFFFFF'), boxShadow: isHintCell ? 'inset 0 0 0 3px #F59E0B' : (bad ? 'inset 0 0 0 2px #DC2626' : (partner && isBulb ? 'inset 0 0 0 3px ' + partner.color : (isBulb && !outaged ? '0 0 10px 2px rgba(96,165,250,0.45)' : 'none'))) }}>
+                      {(isBulb || isLocked) ? '💡' : (isHintCell ? <span data-hint-ghost="1" style={{ opacity: 0.55, filter: 'grayscale(0.2)' }}>{hintRef.current.hl.kind === 'mark' ? <span className="font-black" style={{ color: '#B45309' }}>✕</span> : '💡'}</span> : (isCross ? <span className="font-black" style={{ color: partner ? partner.color : '#64748B' }}>✕</span> : ((isDraft || coopDraft) ? <span data-draft="1" className="flex items-center justify-center rounded-full" style={{ width: '82%', height: '82%', border: '2px dashed #1E293B', opacity: 0.8 }}><span style={{ fontSize: Math.round(cellPx * 0.34), opacity: 0.55, filter: 'grayscale(0.3)' }}>💡</span></span> : '')))}
+                      {isLocked && <span className="absolute -bottom-0.5 -right-0.5 leading-none bg-[#16A34A] text-white rounded-full px-0.5 border border-[#1E293B]" style={{ fontSize: Math.max(8, Math.round(cellPx * 0.25)) }}>🔒</span>}
+                      {partner && isBulb && <span data-partner-dot="1" className="absolute top-0 right-0 rounded-full border border-white" style={{ width: Math.max(8, Math.round(cellPx * 0.26)), height: Math.max(8, Math.round(cellPx * 0.26)), background: partner.color }}></span>}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            {specUid && godBoards[specUid] && typeof godBoards[specUid].cells === 'string' && P && (
-              <div className="flex justify-center">
-                <div className="inline-grid gap-[2px] p-[4px] bg-blue-100 border-2 border-slate-800 rounded-xl" style={{ gridTemplateColumns: 'repeat(' + puzzle.w + ', 18px)' }}>
-                  {godBoards[specUid].cells.split('').map((ch, i) => {
-                    if (P.walls.has(i)) { const n = P.numbers.has(i) ? P.numbers.get(i) : null; return <div key={i} className="flex items-center justify-center bg-slate-800 rounded-[3px] font-black text-blue-300" style={{ width: 18, height: 18, fontSize: 10 }}>{n != null ? n : ''}</div>; }
-                    const v = Number(ch);
-                    return <div key={i} className="flex items-center justify-center rounded-[3px] border border-blue-200" style={{ width: 18, height: 18, fontSize: 11, background: (v === 1 || v === 3) ? '#60a5fa' : '#ffffff', boxShadow: v === 3 ? 'inset 0 0 0 2px #1d4ed8' : 'none' }}>{v === 1 || v === 3 ? '💡' : (v === 2 ? <span className="text-slate-400 font-black">✕</span> : '')}</div>;
+          </div>
+
+          {/* 側邊控制欄 */}
+          {!(mpOn && iAmSpecRef.current) && (
+            <aside className="lg:col-span-5 flex flex-col gap-3 w-full">
+              {mpOn && itemsLive() && !iAmSpecRef.current && !myOutcome && mpPhase === 'playing' && (
+                <div className="plat-item-rail bg-white border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-black text-sm text-[#1E293B]">大亂鬥道具</span>
+                    <span className="font-bold text-xs text-[#475569]">滿 3 個自動發動</span>
+                  </div>
+                  <div className="p-2.5 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg flex flex-col gap-1.5" title="數字牆滿足自動累積，滿 1 自動送較弱對手並鎖定一盞燈">
+                    <div className="flex items-center justify-between text-xs font-black text-[#1E293B]">
+                      <span><PlatIc name="gift" fallback="🎁" /> 禮物額度 {giftCreditRef.current.toFixed(1)} / 1.0</span>
+                      <span className="text-[#475569]">自動累積</span>
+                    </div>
+                    <div className="w-full h-2.5 bg-[#E2E8F0] border border-[#1E293B] rounded-full overflow-hidden">
+                      <div className="h-full bg-[#4ADE80] transition-all duration-300" style={{ width: giftPct + '%' }}></div>
+                    </div>
+                  </div>
+                  <button onClick={fireTrap} disabled={(myItems.trap || 0) <= 0} className="plat-btn-hard w-full py-2 px-3 bg-[#FB923C] text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-sm shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none flex items-center justify-between" title="斷電陷阱：讓一位對手的燈光暈消失 5 秒">
+                    <span><PlatIc name="bolt" fallback="⚡" /> 斷電陷阱</span>
+                    <span className="font-mono text-xs px-2 py-0.5 bg-white border border-[#1E293B] rounded">{myItems.trap || 0}/3</span>
+                  </button>
+                </div>
+              )}
+
+              <div className="bg-white border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-black text-sm text-[#1E293B]">照明與標記</span>
+                  <span className="font-bold text-xs text-[#475569]">照亮 <PlatPct value={litPct} /></span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="美術燈操作模式">
+                  <button type="button" onClick={() => setMode('tap')} className={"plat-btn-hard py-1.5 px-2 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] " + (mode === 'tap' ? "bg-[#60A5FA] text-[#1E293B]" : "bg-[#F1F5F9] text-[#475569]")}>💡 放燈</button>
+                  <button type="button" onClick={() => setMode('draft')} className={"plat-btn-hard py-1.5 px-2 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] " + (mode === 'draft' ? "bg-[#60A5FA] text-[#1E293B]" : "bg-[#F1F5F9] text-[#475569]")}>✏️ 草稿燈</button>
+                  <button type="button" onClick={() => setMode('cross')} className={"plat-btn-hard py-1.5 px-2 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] " + (mode === 'cross' ? "bg-[#60A5FA] text-[#1E293B]" : "bg-[#F1F5F9] text-[#475569]")}>✖️ 塗叉</button>
+                </div>
+                {!(mpOn && (iAmSpecRef.current || myOutcome)) && (
+                  <div className="grid grid-cols-5 gap-1 pt-2 border-t-2 border-[#CBD5E1]">
+                    <button data-akari-undo onClick={doUndo} disabled={!(mpRef.current.mode === 'coop' ? coopHistRef.current.past.length : histRef.current.past.length) || !canPlayNow()} className="plat-btn-hard py-1.5 px-1 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg font-black text-[11px] shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none text-[#1E293B]" title="上一步（復原）"><PlatIc name="back" fallback="↩️" /> 復原</button>
+                    <button data-akari-redo onClick={doRedo} disabled={!(mpRef.current.mode === 'coop' ? coopHistRef.current.future.length : histRef.current.future.length) || !canPlayNow()} className="plat-btn-hard py-1.5 px-1 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg font-black text-[11px] shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none text-[#1E293B]" title="下一步（重做）"><PlatIc name="redo" fallback="↪" /> 重做</button>
+                    <button data-akari-reset onClick={doReset} disabled={isCoop() || !canPlayNow()} className="plat-btn-hard py-1.5 px-1 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg font-black text-[11px] shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none text-[#1E293B]" title="重置盤面">↺ 重置</button>
+                    <button data-akari-new onClick={() => { if (!mpOn) { if (isDaily) startDaily(dailyDate); else startSolo(sizeId); } }} disabled={mpOn} className="plat-btn-hard py-1.5 px-1 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg font-black text-[11px] shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none text-[#1E293B]" title="新題"><PlatIc name="refresh" fallback="🔄" /> 新題</button>
+                    <button data-akari-save onClick={() => { if (!mpOn) { setSaveCode(''); setShowSaveModal(true); } }} disabled={mpOn} className="plat-btn-hard py-1.5 px-1 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg font-black text-[11px] shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none text-[#1E293B]" title="存檔/讀檔"><PlatIc name="save" fallback="💾" /> 存檔</button>
+                    <span className="hidden">{histVer}</span>
+                  </div>
+                )}
+              </div>
+            </aside>
+          )}
+        </div>
+
+        {/* 上帝視角 (_15/_16) */}
+        {mpOn && mpRef.current.mode !== 'coop' && (myOutcome || iAmSpecRef.current) && puzzle && (
+          <div className="mt-4 w-full max-w-xl bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] shadow-[8px_8px_0px_#1E293B] p-4 animate-fadeIn">
+            <div className="flex items-center justify-between gap-2 flex-wrap mb-3 pb-2 border-b-2 border-[#CBD5E1]">
+              <span className={"inline-flex items-center gap-1.5 px-3 py-1 border-2 border-[#1E293B] rounded-md font-black text-sm shadow-[2px_2px_0px_#1E293B] " + (iAmSpecRef.current ? "bg-[#60A5FA] text-[#1E293B]" : (isFirstAkari ? "bg-[#1E293B] text-[#FFCC00]" : "bg-[#4ADE80] text-[#1E293B]"))}>
+                {iAmSpecRef.current ? '👁️ 觀戰者模式' : (isFirstAkari ? ('#1 率先完賽（' + fmtMS(myFinTms) + '）') : '🏁 已完賽・觀戰中')}
+              </span>
+              <div className="flex items-center gap-2">
+                {!iAmSpecRef.current && myOutcome === 'finished' && (
+                  <button type="button" onClick={() => { const nx = !viewMyBoard; setViewMyBoard(nx); if (nx && boardScrollRef.current && boardScrollRef.current.scrollIntoView) { try { boardScrollRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } }} className="plat-btn-hard px-3 py-1 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]">{viewMyBoard ? '返回上帝視角' : '看我的盤面'}</button>
+                )}
+                <button type="button" onClick={openGodLeaveMenu} className="plat-btn-hard px-3 py-1 bg-white text-[#475569] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]">🚪 退出</button>
+              </div>
+            </div>
+            {!viewMyBoard ? (
+              <React.Fragment>
+                <div className="flex gap-1.5 flex-wrap mb-3">
+                  {oppsList.map(p => {
+                    const g = godBoards[p.id] || { progress: 0, state: 'playing' };
+                    return (
+                      <button key={p.id} onClick={() => setSpecUid(p.id)} className={"plat-btn-hard px-2.5 py-1 rounded-full border-2 border-[#1E293B] font-black text-xs shadow-[2px_2px_0px_#1E293B] " + (selSpecUid === p.id ? "bg-[#1E293B] text-white" : "bg-white text-[#1E293B]")}>
+                        <span className="inline-block w-2.5 h-2.5 rounded-full border border-[#1E293B] mr-1" style={{ background: p.color }}></span>{p.name}・{g.state === 'finished' ? <PlatIc name="flag" fallback="🏁" /> : <PlatPct value={Math.floor((g.progress || 0) * 100)} />}
+                      </button>
+                    );
                   })}
                 </div>
-              </div>
+                {selSpecUid && godBoards[selSpecUid] && typeof godBoards[selSpecUid].cells === 'string' && P && (
+                  <div className="flex justify-center bg-white border-2 border-[#1E293B] rounded-xl p-2">
+                    <div className="inline-grid gap-[2px] p-[4px] bg-[#DBEAFE] border-2 border-[#1E293B] rounded-xl" style={{ gridTemplateColumns: 'repeat(' + puzzle.w + ', 18px)' }}>
+                      {godBoards[selSpecUid].cells.split('').map((ch, i) => {
+                        if (P.walls.has(i)) { const n = P.numbers.has(i) ? P.numbers.get(i) : null; return <div key={i} className="flex items-center justify-center bg-[#1E293B] rounded-[3px] font-black text-[#60A5FA]" style={{ width: 18, height: 18, fontSize: 10 }}>{n != null ? n : ''}</div>; }
+                        const v = Number(ch);
+                        return <div key={i} className="flex items-center justify-center rounded-[3px] border border-[#CBD5E1]" style={{ width: 18, height: 18, fontSize: 11, background: (v === 1 || v === 3) ? '#60A5FA' : '#FFFFFF', boxShadow: v === 3 ? 'inset 0 0 0 2px #16A34A' : 'none' }}>{v === 1 || v === 3 ? '💡' : (v === 2 ? <span className="text-slate-400 font-black">✕</span> : '')}</div>;
+                      })}
+                    </div>
+                  </div>
+                )}
+                {selSpecUid && !(godBoards[selSpecUid] && typeof godBoards[selSpecUid].cells === 'string') && <p className="text-center font-bold text-slate-500 text-sm py-3">等待 {selSpecP ? selSpecP.name : '對手'} 的盤面同步…</p>}
+              </React.Fragment>
+            ) : (
+              <p className="font-black text-slate-600 text-center py-3 text-sm">正在檢視自己的盤面（上方可滑動查看，點「返回上帝視角」切回對手）</p>
             )}
-            {specUid && !(godBoards[specUid] && typeof godBoards[specUid].cells === 'string') && <p className="text-center font-bold text-slate-400 text-sm">等他的盤面同步過來…</p>}
+            <div className="mt-3 pt-3 border-t-2 border-[#CBD5E1] flex items-center justify-between gap-2 flex-wrap">
+              <span className="font-black text-xs text-[#475569]">觀戰互動：</span>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onClick={() => { if (typeof window !== 'undefined' && window.PlatCheer) window.PlatCheer.send('cheer'); }} className="plat-btn-hard px-3 py-1 bg-[#FFCC00] text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]">📣 送出加油</button>
+                <button type="button" onClick={() => { if (typeof window !== 'undefined' && window.PlatCheer) window.PlatCheer.send('clap'); }} className="plat-btn-hard px-3 py-1 bg-[#4ADE80] text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]">👏 全場拍手</button>
+                <button type="button" onClick={() => { if (typeof window !== 'undefined' && window.PlatCheer) window.PlatCheer.send('wow'); }} className="plat-btn-hard px-3 py-1 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]">😮 驚呼連連</button>
+              </div>
+            </div>
           </div>
         )}
+
         {mpOn && mpRef.current.mode === 'coop' && coopWonMs > 0 && (
-          <div data-coop-won="1" className="mt-4 w-full max-w-[560px] bg-emerald-50 border-[3px] border-emerald-600 rounded-2xl shadow-[3px_3px_0px_rgba(30,41,59,1)] p-4 text-center">
-            <div className="font-black text-emerald-800 text-lg">🤝 共同完賽！</div>
-            <div className="font-bold text-emerald-700 text-sm mt-1">全隊一起點亮了整盤・用時 {String(Math.floor(coopWonMs / 60000)).padStart(2, '0')}:{String(Math.floor(coopWonMs / 1000) % 60).padStart(2, '0')}</div>
+          <div data-coop-won="1" className="mt-4 w-full max-w-[560px] bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] shadow-[8px_8px_0px_#1E293B] p-5 text-center flex flex-col items-center gap-2">
+            <div className="w-12 h-12 rounded-full bg-[#4ADE80] border-4 border-[#1E293B] flex items-center justify-center text-2xl shadow-[2px_2px_0px_#1E293B]"><PlatIc name="users" fallback="🤝" /></div>
+            <div className="font-black text-[#1E293B] text-xl">共同完賽！</div>
+            <div className="font-bold text-[#475569] text-sm">全隊一起點亮了整盤・用時 {String(Math.floor(coopWonMs / 60000)).padStart(2, '0')}:{String(Math.floor(coopWonMs / 1000) % 60).padStart(2, '0')}</div>
           </div>
         )}
         {status === 'won' && winInfo && !mpOn && (
-          <div className="mt-4 w-full max-w-[560px] bg-white border-[3px] border-slate-800 rounded-2xl shadow-[3px_3px_0px_rgba(30,41,59,1)] p-4 text-center">
-            <div className="text-3xl font-black text-slate-800 mb-1">🎉 全盤點亮！</div>
-            <div className="font-bold text-slate-500 mb-3">{winInfo.isDaily ? '每日一題 ' + (winInfo.dateStr || '') + ' ' : ''}用時 {String(Math.floor(winInfo.secs / 60)).padStart(2, '0')}:{String(winInfo.secs % 60).padStart(2, '0')}{winInfo.isDaily && winInfo.dateStr === todayStr() && streakInfo.count > 0 ? '・🔥 連勝 ' + streakInfo.count + ' 天' : ''}</div>
-            <div className="flex gap-2 justify-center">
-              {!winInfo.isDaily && <button onClick={() => startSolo(sizeId)} className="plat-btn-hard px-5 py-2.5 bg-blue-400 border-[3px] border-slate-800 rounded-xl font-black shadow-[2px_2px_0px_rgba(30,41,59,1)]">🔁 再來一局</button>}
-              <button onClick={() => { setScreen('home'); setPuzzle(null); puzzleRef.current = null; }} className="plat-btn-hard px-5 py-2.5 bg-white border-[3px] border-slate-800 rounded-xl font-black shadow-[2px_2px_0px_rgba(30,41,59,1)]">🏠 回主選單</button>
+          <div className="mt-4 w-full max-w-[560px] bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] shadow-[8px_8px_0px_#1E293B] p-5 text-center flex flex-col items-center gap-3">
+            <div className="w-14 h-14 rounded-full bg-[#FFCC00] border-4 border-[#1E293B] flex items-center justify-center text-3xl shadow-[2px_2px_0px_#1E293B]"><PlatIc name="trophyGold" fallback="🏆" /></div>
+            <div className="text-2xl font-black text-[#1E293B]">🎉 恭喜過關！</div>
+            <div className="flex items-center gap-2" aria-label="獲得 3 顆金星">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="#FFCC00" stroke="#1E293B" strokeWidth="2" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="#FFCC00" stroke="#1E293B" strokeWidth="2" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="#FFCC00" stroke="#1E293B" strokeWidth="2" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </div>
+            <div className="w-full p-3 bg-white border-2 border-[#1E293B] rounded-xl flex items-center justify-between gap-2">
+              <div className="text-left">
+                <div className="text-xs font-bold text-[#475569]">完賽用時</div>
+                <div className="font-mono font-black text-xl text-[#1E293B]">{String(Math.floor(winInfo.secs / 60)).padStart(2, '0')}:{String(winInfo.secs % 60).padStart(2, '0')}</div>
+              </div>
+              {winInfo.isDaily && winInfo.dateStr === todayStr() && streakInfo.count > 0 && <span className="px-2.5 py-1 bg-[#FFCC00] text-[#1E293B] border-2 border-[#1E293B] rounded-full text-xs font-black shadow-[2px_2px_0px_#1E293B]"><PlatIc name="flame" fallback="🔥" /> 連勝 {streakInfo.count} 天</span>}
+            </div>
+            <div className="w-full flex gap-2 justify-center">
+              {!winInfo.isDaily && <button onClick={() => startSolo(sizeId)} className="plat-btn-hard flex-1 py-2.5 bg-[#60A5FA] border-4 border-[#1E293B] rounded-xl font-black text-[#1E293B] shadow-[4px_4px_0px_#1E293B]"><PlatIc name="refresh" fallback="🔁" /> 再來一局</button>}
+              <button onClick={() => { setScreen('home'); setPuzzle(null); puzzleRef.current = null; }} className="plat-btn-hard flex-1 py-2.5 bg-white border-4 border-[#1E293B] rounded-xl font-black text-[#1E293B] shadow-[4px_4px_0px_#1E293B]"><PlatIc name="home" fallback="🏠" /> 回首頁</button>
             </div>
           </div>
         )}
         </div>
       ), frameBody)}
+      {showSaveModal && !mpOn && (
+        <div className="fixed inset-0 bg-[#1E293B]/60 z-[70] flex items-center justify-center p-4">
+          <div className="bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] p-6 shadow-[8px_8px_0px_#1E293B] w-full max-w-md animate-popIn">
+            <h2 className="text-2xl font-black text-[#1E293B] mb-2 border-b-4 border-[#60A5FA] inline-block pb-1">💾 存檔與讀檔</h2>
+            <p className="text-sm font-bold text-[#475569] mb-4">將進度轉換為代碼，下次貼上代碼即可恢復！</p>
+            <div className="mb-6">
+              <button onClick={handleSaveCode} className="plat-btn-hard w-full py-3 bg-[#60A5FA] text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black shadow-[4px_4px_0px_#1E293B] mb-3 text-base md:text-lg">產生進度代碼 (自動複製)</button>
+              <div className="relative">
+                <textarea id="akariSaveCodeTextarea" value={saveCode} onChange={(e) => setSaveCode(e.target.value)} placeholder="點擊上方按鈕生成，或是手動貼上舊代碼至此處" rows="4" className="w-full border-2 border-[#1E293B] rounded-xl p-3 pb-12 font-mono text-sm outline-none focus:bg-white break-all bg-white" />
+                <button onClick={handleQuickPaste} className="plat-btn-hard plat-btn-hard-2 absolute bottom-3 right-3 bg-[#FFCC00] text-[#1E293B] px-3 py-1.5 rounded-lg text-sm font-black border-2 border-[#1E293B] shadow-[2px_2px_0px_#1E293B]">📋 快速貼上</button>
+              </div>
+            </div>
+            <div className="flex gap-4">
+              <button onClick={() => setShowSaveModal(false)} className="plat-btn-hard flex-1 py-3 bg-white border-4 border-[#1E293B] rounded-xl font-black text-[#1E293B] shadow-[4px_4px_0px_#1E293B]">關閉</button>
+              <button onClick={handleLoadCode} className="plat-btn-hard flex-1 py-3 bg-[#4ADE80] text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black shadow-[4px_4px_0px_#1E293B]">載入代碼</button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* PlatBar 掛載點（只在對局畫面）：數獨同款——專屬 fixed 全寬容器包掛載點，不把定位押在掛載點自身（v1.70.0 幾何修正：舊法在 flex 置中根容器裡一旦 utility 未生效就縮成置中窄盒） */}
-      <div className="fixed bottom-0 left-0 right-0 z-[100] pb-safe"><div ref={platBarRef}></div></div>
+      <div className="fixed bottom-0 left-0 right-0 z-[100] pb-safe overflow-visible"><div ref={platBarRef} className="overflow-visible"></div></div>
     </div>
   );
 }

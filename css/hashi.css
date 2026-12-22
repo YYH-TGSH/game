@@ -317,3 +317,9 @@
 /* v1.80.0：操作圖示 SVG 包裝（PlatIc） */
 .plat-ic-wrap { display: inline-flex; align-items: center; }
 .plat-ic-wrap .plat-ic { width: 1.15em; height: 1.15em; }
+
+/* v2.0.0 Neo-Brutalist hard shadows & border utilities */
+.hard-shadow-lg { box-shadow: 8px 8px 0 #1E293B; }
+@media (max-width: 767px) { .hard-shadow-lg { box-shadow: 6px 6px 0 #1E293B; } }
+.hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+.hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }

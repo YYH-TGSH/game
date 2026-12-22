@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="三磚益智">
-  <title>三磚益智｜數獨・數橋・踩地雷</title>
+  <title>三磚益智｜數獨・數橋・踩地雷・美術燈</title>
   <link rel="icon" href="platform-icon.png" type="image/png">
   <link rel="apple-touch-icon" href="platform-icon.png">
 
@@ -53,47 +53,83 @@
   <!--STATUS_PANEL-->
 
   <div id="view-home" class="plat-view active">
-    <div class="min-h-screen w-full flex flex-col items-center justify-center p-4 relative overflow-hidden">
-      <div class="flex-1 flex flex-col justify-center w-full max-w-md items-center">
-        <div class="bg-white border-4 border-slate-800 p-8 rounded-xl shadow-[8px_8px_0px_rgba(30,41,59,1)] w-full text-center relative transform -rotate-1 z-10">
-          <h1 class="font-black text-slate-800 mb-3 flex justify-center gap-1.5 md:gap-2 flex-wrap">
-            <span class="inline-block px-3 md:px-3.5 py-2 border-4 border-slate-800 rounded-xl transform shadow-[4px_4px_0px_rgba(30,41,59,1)] text-4xl md:text-5xl bg-[#ffcc00] rotate-3">三</span>
-            <span class="inline-block px-3 md:px-3.5 py-2 border-4 border-slate-800 rounded-xl transform shadow-[4px_4px_0px_rgba(30,41,59,1)] text-4xl md:text-5xl bg-[#fb923c] -rotate-2">磚</span>
-            <span class="inline-block px-3 md:px-3.5 py-2 border-4 border-slate-800 rounded-xl transform shadow-[4px_4px_0px_rgba(30,41,59,1)] text-4xl md:text-5xl bg-[#4ade80] rotate-2">益</span>
-            <span class="inline-block px-3 md:px-3.5 py-2 border-4 border-slate-800 rounded-xl transform shadow-[4px_4px_0px_rgba(30,41,59,1)] text-4xl md:text-5xl bg-[#60a5fa] -rotate-3">智</span>
+    <div class="home-wrap">
+      <div class="home-main">
+        <div class="home-sheet">
+          <h1 class="home-bricks" aria-label="三磚益智">
+            <span class="home-brick home-brick-1">三</span><span class="home-brick home-brick-2">磚</span><span class="home-brick home-brick-3">益</span><span class="home-brick home-brick-4">智</span>
           </h1>
-          <div class="font-black text-base md:text-lg tracking-[0.25em] mb-8"><span class="text-[#d97706]">數獨</span><span class="text-slate-300 mx-0.5">・</span><span class="text-green-600">數橋</span><span class="text-slate-300 mx-0.5">・</span><span class="text-orange-600">踩地雷</span><span class="text-slate-300 mx-0.5">・</span><span class="text-amber-600">美術燈</span></div>
-          <div class="flex flex-col gap-5">
-            <button onclick="PLAT_show('sudoku')" class="plat-btn-hard w-full py-5 bg-[#ffcc00] border-4 border-slate-800 rounded-xl font-black text-2xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)] transform rotate-1">🔢 數獨 Sudoku</button>
-            <button onclick="PLAT_show('hashi')" class="plat-btn-hard w-full py-5 bg-[#4ade80] border-4 border-slate-800 rounded-xl font-black text-2xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)] transform -rotate-1">🌉 數橋 Hashi</button>
-            <button onclick="PLAT_show('mines')" class="plat-btn-hard w-full py-5 bg-[#fb923c] border-4 border-slate-800 rounded-xl font-black text-2xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)] transform rotate-1">💣 踩地雷 Minesweeper</button>
-            <button onclick="PLAT_show('akari')" class="plat-btn-hard w-full py-5 bg-[#60a5fa] border-4 border-slate-800 rounded-xl font-black text-2xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)] transform -rotate-1">💡 美術燈 Akari</button>
-            <button onclick="PLAT_show('lobby')" class="plat-btn-hard w-full py-4 bg-white border-4 border-slate-800 rounded-xl font-black text-xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)]">👥 多人連線（先進大廳）</button>
+          <div class="home-subtitle"><span class="home-sub-sudoku">數獨</span><span class="home-sub-dot">・</span><span class="home-sub-hashi">數橋</span><span class="home-sub-dot">・</span><span class="home-sub-mines">踩地雷</span><span class="home-sub-dot">・</span><span class="home-sub-akari">美術燈</span></div>
+          <div class="home-statusrow">
+            <span class="home-status-pill" id="home-daily-progress">今日進度 0/4</span>
+            <span class="home-status-pill" id="home-daily-streak">連續 0 天</span>
+          </div>
+          <div class="home-grid">
+            <button type="button" onclick="PLAT_show('sudoku')" class="plat-btn-hard home-card home-card-sudoku" data-home-game="sudoku">
+              <span class="home-card-top"><span class="home-ic-tile"><svg class="home-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/><circle cx="6.3" cy="6.3" r="1" fill="currentColor" stroke="none"/><circle cx="17.7" cy="17.7" r="1" fill="currentColor" stroke="none"/></svg></span>
+                <span class="home-card-titles"><span class="home-card-name">數獨</span><span class="home-card-sub">Sudoku · 邏輯填數</span></span>
+                <span class="home-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></span>
+              <span class="home-card-meta"><span class="home-pill" id="home-daily-sudoku-status">今日待挑戰</span><span class="home-pill home-pill-best" id="home-daily-sudoku-best" style="display:none"></span></span>
+            </button>
+            <button type="button" onclick="PLAT_show('hashi')" class="plat-btn-hard home-card home-card-hashi" data-home-game="hashi">
+              <span class="home-card-top"><span class="home-ic-tile"><svg class="home-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="6" r="2.6"/><circle cx="18.5" cy="6" r="2.6"/><circle cx="5.5" cy="18" r="2.6"/><circle cx="18.5" cy="18" r="2.6"/><path d="M8.1 5h7.8M8.1 7h7.8M5.5 8.6v6.8M18.5 8.6v6.8M8.1 18h7.8"/></svg></span>
+                <span class="home-card-titles"><span class="home-card-name">數橋</span><span class="home-card-sub">Hashi · 島嶼連線</span></span>
+                <span class="home-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></span>
+              <span class="home-card-meta"><span class="home-pill" id="home-daily-hashi-status">今日待挑戰</span><span class="home-pill home-pill-best" id="home-daily-hashi-best" style="display:none"></span></span>
+            </button>
+            <button type="button" onclick="PLAT_show('mines')" class="plat-btn-hard home-card home-card-mines" data-home-game="mines">
+              <span class="home-card-top"><span class="home-ic-tile"><svg class="home-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="13.5" r="6.5"/><path d="M11 4v3M4.5 6.5l2 2M17.5 6.5l-2 2M15.5 5.5l2-2.2M8.8 10.6a3.4 3.4 0 0 1 2-1.8"/></svg></span>
+                <span class="home-card-titles"><span class="home-card-name">踩地雷</span><span class="home-card-sub">Minesweeper · 掃雷推演</span></span>
+                <span class="home-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></span>
+              <span class="home-card-meta"><span class="home-pill" id="home-daily-mines-status">今日待挑戰</span><span class="home-pill home-pill-best" id="home-daily-mines-best" style="display:none"></span></span>
+            </button>
+            <button type="button" onclick="PLAT_show('akari')" class="plat-btn-hard home-card home-card-akari" data-home-game="akari">
+              <span class="home-card-top"><span class="home-ic-tile"><svg class="home-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 18h5M10.2 21h3.6"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.6.5-1 1.2-1.1 2.2h-5c-.1-1-.5-1.7-1.1-2.2A6 6 0 0 1 12 3z"/><path d="M12 6.5v3M9.8 8l1.4 1.4M14.2 8l-1.4 1.4"/></svg></span>
+                <span class="home-card-titles"><span class="home-card-name">美術燈</span><span class="home-card-sub">Akari · 燈泡照明</span></span>
+                <span class="home-card-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></span>
+              <span class="home-card-meta"><span class="home-pill" id="home-daily-akari-status">今日待挑戰</span><span class="home-pill home-pill-best" id="home-daily-akari-best" style="display:none"></span></span>
+            </button>
+          </div>
+          <div id="home-active-room" class="home-active-room" style="display:none">
+            <span class="home-active-room-text" id="home-active-room-text">目前仍在房間 #----</span>
+            <button type="button" id="home-active-room-btn" class="plat-btn-hard plat-btn-hard-2 home-active-room-btn">↩ 回到房間</button>
+          </div>
+          <div class="home-banner home-mp-card">
+            <div class="home-mp-top">
+              <span class="home-ic-tile home-ic-tile-ink"><svg class="home-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.5" cy="8" r="3.2"/><path d="M3 20c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.2 15.2c2.4.2 4.2 1.9 4.8 4.8"/></svg></span>
+              <span class="home-banner-titles"><span class="home-card-name">多人連線大廳</span><span class="home-card-sub">邀請好友同場對戰，或輸入 4 位數房號直接加入</span></span>
+            </div>
+            <div class="home-mp-controls">
+              <input id="home-join-code" type="text" maxlength="4" inputmode="numeric" placeholder="輸入 4 位房號" aria-label="輸入 4 位數房號" class="home-mp-input">
+              <button type="button" id="home-join-btn" class="plat-btn-hard plat-btn-hard-2 home-mp-btn home-mp-btn-join">加入</button>
+              <button type="button" id="home-qr-btn" class="plat-btn-hard plat-btn-hard-2 home-mp-btn home-mp-btn-qr">掃 QR</button>
+              <button type="button" id="home-create-btn" class="plat-btn-hard plat-btn-hard-2 home-mp-btn home-mp-btn-create" data-home-game="lobby">開新房間</button>
+            </div>
           </div>
         </div>
       </div>
-      <div class="shrink-0 pb-4 text-slate-800 font-black text-sm opacity-60 tracking-wider z-10">Copyright © 2026 葉大帥. All rights reserved.（三磚益智 <span id="plat-ver">v1.1.1</span>）</div>
+      <div class="home-footer">Copyright © 2026 葉大帥. All rights reserved.（三磚益智 <span id="plat-ver">v2.0.0</span>）</div>
     </div>
   </div>
 
-
   <div id="view-lobby" class="plat-view">
     <div class="min-h-screen w-full flex flex-col items-center p-4">
-      <div class="w-full max-w-2xl bg-white border-4 border-slate-800 rounded-xl shadow-[8px_8px_0px_rgba(30,41,59,1)] p-6 md:p-8 mt-6">
-        <h2 class="font-black text-2xl text-slate-800 inline-block border-b-4 border-[#60a5fa] pb-1 mb-5">🌐 多人連線</h2>
+      <div class="room-sheet w-full max-w-2xl p-6 md:p-8 mt-6">
+        <h2 class="room-title"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg> 多人連線</h2>
 
         <div id="lob-step-entry">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <button id="lob-go-create" style="--ph-press:3px;--ph-sh:6px" class="plat-btn-hard bg-blue-500 text-white border-4 border-slate-800 rounded-xl p-6 shadow-[6px_6px_0px_rgba(30,41,59,1)] text-left">
-              <div class="font-black text-2xl mb-1">🏠 建立房間</div>
+            <button id="lob-go-create" style="--ph-press:3px;--ph-sh:6px" class="plat-btn-hard room-entry bg-blue-500 text-white p-6 text-left">
+              <div class="font-black text-2xl mb-1"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg> 建立房間</div>
               <div class="text-xs font-bold opacity-90 leading-relaxed">你是房主！代碼固定不變，朋友用同一組代碼加入</div>
             </button>
-            <button id="lob-go-join" style="--ph-press:3px;--ph-sh:6px" class="plat-btn-hard bg-emerald-400 text-slate-900 border-4 border-slate-800 rounded-xl p-6 shadow-[6px_6px_0px_rgba(30,41,59,1)] text-left">
-              <div class="font-black text-2xl mb-1">🚪 加入房間</div>
+            <button id="lob-go-join" style="--ph-press:3px;--ph-sh:6px" class="plat-btn-hard room-entry bg-emerald-400 text-slate-900 p-6 text-left">
+              <div class="font-black text-2xl mb-1"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M3 21h18"/><circle cx="15" cy="12" r="0.8" fill="currentColor" stroke="none"/></svg> 加入房間</div>
               <div class="text-xs font-bold opacity-80 leading-relaxed">輸入朋友給你的 4 位數代碼</div>
             </button>
           </div>
-          <button id="lob-rejoin" style="display:none" class="plat-btn-hard w-full mt-4 py-3 bg-sky-300 border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">↩ 回到房間 <span id="lob-rejoin-code"></span></button>
+          <button id="lob-qr-scan" type="button" class="plat-btn-hard w-full mt-4 py-3 bg-white border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="7.5" y="7.5" width="3.5" height="3.5" rx="0.8"/><rect x="13" y="13" width="3.5" height="3.5" rx="0.8"/><path d="M13.5 7.5h3M7.5 13.5v3"/></svg> 掃 QR 加入</button>
+          <button id="lob-rejoin" style="display:none" class="plat-btn-hard w-full mt-4 py-3 bg-sky-300 border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6 4 11l5 5"/><path d="M4 11h9a7 7 0 0 1 0 14h-3"/></svg> 回到房間 <span id="lob-rejoin-code"></span></button>
           <p class="mt-4 text-sm font-bold text-slate-400 text-center">跟朋友約好，一個人建立房間、其他人輸入房號加入</p>
           <button onclick="PLAT_show('home')" class="w-full mt-4 text-slate-400 font-bold hover:text-slate-800 hover:underline text-center">取消返回主選單</button>
         </div>
@@ -101,22 +137,22 @@
         <div id="lob-step-nick" style="display:none">
           <div id="lob-joinrow" style="display:none">
             <label class="font-black text-slate-700 text-sm">房號（朋友給你的 4 位數）</label>
-            <input id="lob-code" maxlength="4" inputmode="numeric" placeholder="0000" class="w-full mt-1 mb-3 px-3 py-2 border-[3px] border-slate-800 rounded-lg font-black text-2xl text-center tracking-[0.5em]">
+            <div class="flex gap-2 mt-1 mb-3"><input id="lob-code" maxlength="4" inputmode="numeric" placeholder="0000" class="room-input flex-1 min-w-0 px-3 py-2 font-black text-2xl text-center tracking-[0.5em]"><button id="lob-qr-scan2" type="button" class="plat-btn-hard shrink-0 px-3 py-2 bg-white border-[3px] border-slate-800 rounded-xl font-black text-base text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="7.5" y="7.5" width="3.5" height="3.5" rx="0.8"/><rect x="13" y="13" width="3.5" height="3.5" rx="0.8"/><path d="M13.5 7.5h3M7.5 13.5v3"/></svg> 掃 QR</button></div>
           </div>
           <label class="font-black text-slate-700 text-sm">你的暱稱（拉霸機選一個，或自己輸入）</label>
-          <div id="slot-display">🎰</div>
+          <div id="slot-display"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="14" height="15" rx="2"/><path d="M6.5 10h7M6.5 14.5h7M17 10l4-4M21 6v4"/><circle cx="21" cy="4.5" r="1.3"/></svg></div>
           <div class="flex gap-2 mb-3">
-            <button id="slot-spin" class="plat-btn-hard flex-1 py-2.5 bg-[#60a5fa] border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">🎰 拉霸</button>
-            <input id="lob-name" maxlength="12" placeholder="或自己輸入暱稱" class="flex-1 min-w-0 px-3 py-2 border-[3px] border-slate-800 rounded-lg font-bold text-lg">
+            <button id="slot-spin" class="plat-btn-hard flex-1 py-2.5 bg-[#60a5fa] border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="14" height="15" rx="2"/><path d="M6.5 10h7M6.5 14.5h7M17 10l4-4M21 6v4"/><circle cx="21" cy="4.5" r="1.3"/></svg> 拉霸</button>
+            <input id="lob-name" maxlength="12" placeholder="或自己輸入暱稱" class="room-input flex-1 min-w-0 px-3 py-2 font-bold text-lg">
           </div>
           <label class="font-black text-slate-700 text-sm">代表色（摩天輪決定）</label>
           <div class="text-xs font-bold text-slate-400 mt-0.5">按確認進房時，沒轉過會跟暱稱一樣自動用摩天輪決定</div>
           <div class="flex items-center gap-2 mt-1 mb-2">
             <span id="lob-color-dot" class="w-9 h-9 rounded-full border-[3px] border-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)] inline-block shrink-0"></span>
-            <button id="lob-color-spin" class="plat-btn-hard flex-1 py-2 bg-[#60a5fa] border-[3px] border-slate-800 rounded-xl font-black text-base text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">🎡 摩天輪選色</button>
+            <button id="lob-color-spin" class="plat-btn-hard flex-1 py-2 bg-[#60a5fa] border-[3px] border-slate-800 rounded-xl font-black text-base text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="1.2"/><path d="M12 3v14M5 10h14M7 5l10 10M17 5L7 15M8.5 21L12 14l3.5 7M5 21h14"/></svg> 摩天輪選色</button>
           </div>
           <div id="lob-wheel-wrap"></div>
-          <button id="lob-confirm" class="plat-btn-hard w-full py-3.5 bg-emerald-400 border-4 border-slate-800 rounded-xl font-black text-xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)]">✅ 確認，進房間</button>
+          <button id="lob-confirm" class="plat-btn-hard w-full py-3.5 bg-emerald-400 border-4 border-slate-800 rounded-xl font-black text-xl text-slate-900 shadow-[4px_4px_0px_rgba(30,41,59,1)]"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9"/></svg> 確認，進房間</button>
           <button id="lob-back" class="w-full mt-3 font-bold text-slate-400 underline">← 返回</button>
           <div id="lob-msg" class="mt-3 text-sm font-bold text-rose-500 min-h-[20px]"></div>
         </div>
@@ -124,14 +160,14 @@
         <div id="lob-step-room" style="display:none">
           <div id="hub-resume" style="display:none"></div>
           <div id="hub-invite" style="display:none">
-            <div class="bg-white border-[3px] border-slate-800 rounded-xl shadow-[4px_4px_0px_rgba(30,41,59,1)] p-3 mb-3 flex items-center gap-3">
+            <div class="room-invite p-3 mb-3 flex items-center gap-3">
               <canvas id="hub-invite-qr" width="120" height="120" style="background:#fff" class="shrink-0 rounded-lg border-2 border-slate-200"></canvas>
               <div class="flex-1 min-w-0">
-                <div class="font-black text-slate-800">🔗 邀請朋友進房</div>
+                <div class="font-black text-slate-800"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 1 0-5.7-5.7L12 6.6"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 1 0 5.7 5.7L12 17.4"/></svg> 邀請朋友進房</div>
                 <div class="text-xs font-bold text-slate-500 mb-1.5">朋友掃 QR 或點連結，房號自動帶好，確認暱稱就能進房。</div>
                 <div class="flex gap-1.5">
-                  <input id="hub-invite-link" readonly class="flex-1 min-w-0 bg-slate-50 border-2 border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-600">
-                  <button id="hub-invite-copy" class="shrink-0 bg-blue-500 text-white border-2 border-slate-800 rounded-lg px-3 py-1.5 font-black text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] active:translate-y-[1px] active:shadow-none">📋 複製</button>
+                  <input id="hub-invite-link" readonly class="room-input flex-1 min-w-0 px-2 py-1.5 text-xs font-bold text-slate-600">
+                  <button id="hub-invite-copy" class="plat-btn-hard plat-btn-hard-2 shrink-0 bg-blue-500 text-white border-2 border-slate-800 rounded-lg px-3 py-1.5 font-black text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)]"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M9.5 11h5M9.5 15h5"/></svg> 複製</button>
                 </div>
               </div>
             </div>
@@ -144,26 +180,32 @@
           
           <div id="lob-tourn-setup" style="display:none">
             <div class="lob-game-card">
-              <div class="lob-game-title" style="background:#f59e0b">🏆 錦標賽</div>
+              <div class="lob-game-title" style="background:#f59e0b"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8.5 20h7M10 17h4l.7 3H9.3z"/></svg> 錦標賽</div>
               <div class="p-2.5 flex flex-col gap-2 text-sm font-bold text-slate-600">
-                <div class="flex items-center gap-2"><span class="shrink-0">局數</span><div id="t-count-row" class="flex gap-1.5 flex-1"></div></div>
-                <div class="flex items-center justify-between"><span>賽程（點卡片換該關遊戲）</span><button id="t-rotate" class="shrink-0 bg-white border-2 border-slate-800 rounded-lg px-2 py-1 text-xs font-black text-slate-700 shadow-[2px_2px_0px_rgba(30,41,59,1)] active:translate-y-[1px] active:shadow-none">🔁 四款輪替</button></div>
+                <div class="flex items-center gap-2"><span class="shrink-0">局數</span><div id="t-count-row" class="flex gap-1.5 flex-1 min-w-0"></div></div>
+                <div class="flex items-center gap-2"><span class="shrink-0">排程</span><div id="t-mode-row" class="flex gap-1.5 flex-1 min-w-0"></div></div>
+                <div class="flex items-center justify-between"><span id="t-sched-label">賽程（點卡片換該關遊戲）</span><button id="t-rotate" class="plat-btn-hard plat-btn-hard-2 shrink-0 bg-white border-2 border-slate-800 rounded-lg px-2 py-1 text-xs font-black text-slate-700 shadow-[2px_2px_0px_rgba(30,41,59,1)]"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg> 四款輪替</button></div>
                 <div id="t-cards" class="flex flex-col gap-1.5"></div>
-                <div class="text-xs text-slate-400 font-bold">三款的設定用下方的值（錦標賽以時間結束，不使用「去第幾名」）。</div>
-                <div class="border-2 border-slate-200 rounded-lg p-2 flex flex-col gap-1.5">
-                  <div class="font-black text-slate-700">🔢 數獨大亂鬥設定</div>
+                <div class="text-xs text-slate-400 font-bold">每關規格預設跟隨下方四款設定，也可在卡片上逐關改（錦標賽以時間結束，不使用「去第幾名」）。</div>
+                <div class="room-subcard">
+                  <div class="font-black text-slate-700">道具／提示政策</div>
+                  <label class="flex items-center justify-between"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="4"/><path d="M6 14v7h12v-7M12 10v11M12 10a3 3 0 1 1 3-3c0 2-3 3-3 3zM12 10a3 3 0 1 0-3-3c0 2 3 3 3 3z"/></svg> 道具 <input type="checkbox" id="t-items" data-policy="items" class="w-5 h-5 accent-amber-500" checked></label>
+                  <label class="flex items-center justify-between"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.5 18h5M10.2 21h3.6"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.6.5-1 1.2-1.1 2.2h-5c-.1-1-.5-1.7-1.1-2.2A6 6 0 0 1 12 3z"/><path d="M12 6.5v3M9.8 8l1.4 1.4M14.2 8l-1.4 1.4"/></svg> 提示（每人每局 5 次） <input type="checkbox" id="t-hint" data-policy="hint" class="w-5 h-5 accent-amber-500"></label>
+                </div>
+                <div class="room-subcard">
+                  <div class="font-black text-slate-700"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 4 7 20M17 4l-2 16M4 9h17M3 15h17"/></svg> 數獨大亂鬥設定</div>
                   <label class="flex items-center gap-2">尺寸
                     <select id="ts-size" class="flex-1 bg-white border-2 border-slate-800 rounded-lg px-2 py-1 font-black text-slate-800">
-                      <option value="4">4x4 幼幼班</option>
-                      <option value="9" selected>9x9 標準</option>
-                      <option value="16">16x16 史詩</option>
+                      <option value="4">4×4 幼幼班</option>
+                      <option value="9" selected>9×9 標準</option>
+                      <option value="16">16×16 史詩</option>
                     </select>
                   </label>
                   <label class="flex items-center gap-2">難度
                     <select id="ts-diff" class="flex-1 bg-white border-2 border-slate-800 rounded-lg px-2 py-1 font-black text-slate-800">
-                      <option value="easy">🟢 簡單</option>
-                      <option value="medium" selected>🟡 普通</option>
-                      <option value="hard">🔴 困難</option>
+                      <option value="easy">簡單</option>
+                      <option value="medium" selected>普通</option>
+                      <option value="hard">困難</option>
                     </select>
                   </label>
                   <label class="flex items-center justify-between">開啟陷害道具（水球/橡皮擦） <input type="checkbox" id="ts-weapons" class="w-5 h-5 accent-amber-500" checked></label>
@@ -174,33 +216,33 @@
                   <label class="flex items-center justify-between">開啟底塊提示 <input type="checkbox" id="ts-yellow" class="w-5 h-5 accent-amber-500"></label>
                   <label class="flex items-center justify-between">上帝視角顯示數字 <input type="checkbox" id="ts-god" class="w-5 h-5 accent-amber-500"></label>
                 </div>
-                <div class="border-2 border-slate-200 rounded-lg p-2 flex flex-col gap-1.5">
-                  <div class="font-black text-slate-700">🌉 數橋大亂鬥設定</div>
+                <div class="room-subcard">
+                  <div class="font-black text-slate-700"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17c3-4.5 15-4.5 18 0M3 21h18M6 15v6M12 13.5V21M18 15v6"/></svg> 數橋大亂鬥設定</div>
                   <label class="flex items-center gap-2">關卡
                     <select id="th-size" class="flex-1 bg-white border-2 border-slate-800 rounded-lg px-2 py-1 font-black text-slate-800">
-                      <option value="1">5x5 幼幼班</option>
-                      <option value="2" selected>10x10 標準</option>
-                      <option value="3">10x20 手機直式</option>
-                      <option value="4">15x15 魔王</option>
-                      <option value="5">20x20 史詩</option>
+                      <option value="1">5×5 幼幼班</option>
+                      <option value="2" selected>10×10 標準</option>
+                      <option value="3">10×20 手機直式</option>
+                      <option value="4">15×15 魔王</option>
+                      <option value="5">20×20 史詩</option>
                     </select>
                   </label>
                   <label class="flex items-center justify-between">里程碑道具發放 <input type="checkbox" id="th-items" class="w-5 h-5 accent-amber-500" checked></label>
                   <label class="flex items-center justify-between">上帝視角顯示數字 <input type="checkbox" id="th-god" class="w-5 h-5 accent-amber-500" checked></label>
                 </div>
-                <div class="border-2 border-slate-200 rounded-lg p-2 flex flex-col gap-1.5">
-                  <div class="font-black text-slate-700">💣 踩地雷競速設定</div>
+                <div class="room-subcard">
+                  <div class="font-black text-slate-700"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="13.5" r="6.5"/><path d="M11 4v3M4.5 6.5l2 2M17.5 6.5l-2 2M15.5 5.5l2-2.2M8.8 10.6a3.4 3.4 0 0 1 2-1.8"/></svg> 踩地雷競速設定</div>
                   <label class="flex items-center gap-2">盤面
                     <select id="tm-size" class="flex-1 bg-white border-2 border-slate-800 rounded-lg px-2 py-1 font-black text-slate-800">
                       <option value="9" selected>9×9・10 雷</option>
                       <option value="16">16×16・40 雷</option>
-                      <option value="custom">⚙️ 自訂盤面（用對局設定的自訂值）</option>
+                      <option value="custom">自訂盤面（用對局設定的自訂值）</option>
                     </select>
                   </label>
-                  <div class="text-xs text-slate-400 font-bold">純競速（無道具）：最快排完的人贏，踩到雷出局照當時進度排名。</div>
+                  <div class="text-xs text-slate-400 font-bold">競速：最快排完的人贏，踩到雷出局照當時進度排名。道具跟隨上方政策與對局設定。</div>
                 </div>
-                <div class="border-2 border-slate-200 rounded-lg p-2 flex flex-col gap-1.5">
-                  <div class="font-black text-slate-700">💡 美術燈競速設定</div>
+                <div class="room-subcard">
+                  <div class="font-black text-slate-700"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.5 18h5M10.2 21h3.6"/><path d="M12 3a6 6 0 0 1 3.6 10.8c-.6.5-1 1.2-1.1 2.2h-5c-.1-1-.5-1.7-1.1-2.2A6 6 0 0 1 12 3z"/><path d="M12 6.5v3M9.8 8l1.4 1.4M14.2 8l-1.4 1.4"/></svg> 美術燈競速設定</div>
                   <label class="flex items-center gap-2">盤面
                     <select id="ta-size" class="flex-1 bg-white border-2 border-slate-800 rounded-lg px-2 py-1 font-black text-slate-800">
                       <option value="7">7×7・小</option>
@@ -208,7 +250,7 @@
                       <option value="12">12×12・大</option>
                     </select>
                   </label>
-                  <div class="text-xs text-slate-400 font-bold">競速（道具固定開、延遲 60 秒）：最快點亮全盤的人贏。</div>
+                  <div class="text-xs text-slate-400 font-bold">競速：最快點亮全盤的人贏。道具跟隨上方政策與對局設定。</div>
                 </div>
                 <label class="flex items-center gap-2">每局時間
                   <select id="t-secs" class="flex-1 bg-white border-2 border-slate-800 rounded-lg px-2 py-1.5 font-black text-slate-800">
@@ -223,34 +265,49 @@
               </div>
             </div>
           </div>
-            <div id="lob-tourn-note" class="font-bold text-slate-500 text-center py-2" style="display:none">🏆 錦標賽由房主在這個分頁設定並開賽</div>
-            <div id="t-cards-guest" class="flex flex-col gap-1.5 px-1 pb-2" style="display:none"></div>
+            <div id="lob-tourn-note" class="font-bold text-slate-500 text-center py-2" style="display:none"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8.5 20h7M10 17h4l.7 3H9.3z"/></svg> 錦標賽由房主在這個分頁設定並開賽</div>
+            <div id="t-cards-guest" class="flex flex-col gap-1.5 px-1 pb-2 opacity-60 pointer-events-none" style="display:none"></div>
             <div id="lob-tourn" style="display:none"></div>
           </div>
         </div>
       </div>
     </div>
 
+  <div id="plat-qr-scan" style="display:none" role="dialog" aria-modal="true" aria-label="掃 QR 加入房間">
+    <div class="qr-scan-backdrop"></div>
+    <div class="qr-scan-card">
+      <div class="qr-scan-title"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="7.5" y="7.5" width="3.5" height="3.5" rx="0.8"/><rect x="13" y="13" width="3.5" height="3.5" rx="0.8"/><path d="M13.5 7.5h3M7.5 13.5v3"/></svg> 掃 QR 加入房間</div>
+      <div class="qr-scan-frame">
+        <video id="plat-qr-video" playsinline muted autoplay></video>
+        <div class="qr-scan-guide" aria-hidden="true"></div>
+      </div>
+      <canvas id="plat-qr-canvas" style="display:none"></canvas>
+      <div id="plat-qr-status" class="qr-scan-status">把朋友的邀請 QR 放進框裡</div>
+      <button id="plat-qr-cancel" type="button" class="plat-btn-hard qr-scan-cancel">取消，改手動輸入房號</button>
+    </div>
+  </div>
+
   <div id="plat-errbar" style="display:none"><span id="plat-errbar-text"></span><button id="plat-errbar-reload">重新載入</button><button id="plat-errbar-x">✕</button></div>
   <div id="plat-speak" style="display:none">
-    <span>🔊 <b id="plat-speak-name"></b> 發言中，開啟音效？</span>
+    <span><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg> <b id="plat-speak-name"></b> 發言中，開啟音效？</span>
     <button id="plat-speak-yes">開啟</button>
     <button id="plat-speak-no">✕</button>
   </div>
 
   <div id="plat-videos" style="display:none"></div>
+  <div id="plat-cheer-layer" aria-live="polite"></div>
 
   <div id="plat-chat" style="display:none">
     <div id="plat-chat-panel">
       <div id="plat-chat-head">
-        <span>💬 聊天室 <span id="plat-chat-unread" class="plat-unread" style="display:none"></span></span>
-        <span><button id="plat-chat-min">🔽</button><button id="plat-chat-close">✕</button></span>
+        <span><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4z"/></svg> 聊天室 <span id="plat-chat-unread" class="plat-unread" style="display:none"></span></span>
+        <span><button id="plat-chat-min" title="收合/展開"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7"/></svg></button><button id="plat-chat-close" title="關閉聊天室">✕</button></span>
       </div>
       <div id="plat-chat-body">
         <div id="plat-chat-list"></div>
-        <div id="plat-chat-emojis" style="display:none"></div>
         <div id="plat-chat-inputrow">
-          <button id="plat-chat-emoji" title="表情符號">😊</button>
+          <div id="plat-chat-emojis" style="display:none"></div>
+          <button id="plat-chat-emoji" title="表情符號"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><circle cx="9" cy="9.5" r="0.7" fill="currentColor" stroke="none"/><circle cx="15" cy="9.5" r="0.7" fill="currentColor" stroke="none"/></svg></button>
           <input id="plat-chat-input" placeholder="輸入訊息…" maxlength="200">
           <button id="plat-chat-send">送出</button>
         </div>
@@ -278,12 +335,12 @@
     <div class="absolute inset-0" style="background:rgba(15,23,42,.45)"></div>
     <div class="relative bg-white border-4 border-slate-800 rounded-2xl shadow-[6px_6px_0px_rgba(30,41,59,1)] p-4 w-[300px] max-w-full text-center">
       <div class="flex items-center justify-between mb-1">
-        <div class="font-black text-slate-800 text-lg">🎡 代表色摩天輪</div>
+        <div class="font-black text-slate-800 text-lg"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="1.2"/><path d="M12 3v14M5 10h14M7 5l10 10M17 5L7 15M8.5 21L12 14l3.5 7M5 21h14"/></svg> 代表色摩天輪</div>
         <button id="plat-pick-close" class="font-black text-slate-400 text-xl leading-none px-1">✕</button>
       </div>
       <div class="text-xs font-bold text-slate-400 mb-1">轉到哪台車廂，就是你的代表色（連按 5 次有驚喜）</div>
       <div id="plat-pick-wheel"></div>
-      <button id="plat-pick-spin" class="plat-btn-hard w-full py-2.5 bg-[#60a5fa] border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">🎡 轉！</button>
+      <button id="plat-pick-spin" class="plat-btn-hard w-full py-2.5 bg-[#60a5fa] border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="10" r="7"/><circle cx="12" cy="10" r="1.2"/><path d="M12 3v14M5 10h14M7 5l10 10M17 5L7 15M8.5 21L12 14l3.5 7M5 21h14"/></svg> 轉！</button>
     </div>
   </div>
 

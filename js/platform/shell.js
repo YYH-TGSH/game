@@ -1,6 +1,6 @@
 // 平台殼：畫面切換 + 遊戲啟動（兩款 app 已由 build 預先編譯，點進去直接執行）
 (function () {
-  var booted = { sudoku: false, hashi: false, mines: false };
+  var booted = { sudoku: false, hashi: false, mines: false, akari: false };
   var statusEl = null;
   var platLogBuf = []; window.__PLAT_LOG = platLogBuf; // 環形錯誤簿（稽核 I-01：正式站沒有診斷面板，至少留記憶體紀錄可查）
   var errBarTimer = null;
@@ -181,7 +181,7 @@
   var RealPeer = window.Peer;
   window.__RealPeer = RealPeer;
   window.__PLAT_PLATFORM = true;
-  var PLAT_VERSION = '1.85.0';
+  var PLAT_VERSION = '2.0.0';
   window.PLAT_START_WAIT_MS = 60000; // 開始按鈕門檻（兩款共用單一來源）：全員準備，或等待室開滿此毫秒數（防掛機卡房）房主才能開始；測試可調
   // 連線設定：v1.7.1 回滾 v1.6.1 的 OpenRelay TURN——該組公開帳密已失效，死中繼反而讓交涉整體卡死（使用者實測：加了之後連原本能連的都連不上）。
   // 回到 PeerJS 預設（v1.6.0 以前的做法）：同區網/友善 NAT 直連。跨網路穿透需要有在運作的中繼服務（需註冊），使用者 2026-10-18 決定不註冊任何服務，此路暫擱置。
@@ -682,6 +682,7 @@
     if (text === lastChatSent.text && now - lastChatSent.at < 800) { inp.value = ''; return; } // v1.61.2 送出冪等：同文 800ms 內重入＝實機事件層重複派發（連按/長按 repeat/webview 二次派發），吞掉但照清輸入框；不同文與 800ms 後同文照常送
     lastChatSent = { text: text, at: now };
     inp.value = '';
+    var ep = $('plat-chat-emojis'); if (ep && ep.style.display && ep.style.display !== 'none') platPopClose(ep);
     var m = { kind: 'chat', pid: Net.myPid, name: Net.me.name, color: Net.me.color, text: text };
     appendChat({ name: m.name, color: m.color, text: text, mine: true });
     platDistribute(m, Net.myPid);
@@ -884,8 +885,8 @@
     return null;
   }
   var qrScan = { gen: 0, stream: null, timer: null, detector: null, busy: false };
-  function qrScanStatus(t) { var el = $('plat-qr-status'); if (el) el.textContent = t; }
-  function stopQrScan() {
+  function qrScanStatus(t, isErr) { var el = $('plat-qr-status'); if (!el) return; el.textContent = t; if (isErr) el.setAttribute('data-err', '1'); else el.removeAttribute('data-err'); }
+  function stopQrScan(keepOverlay) {
     qrScan.gen++;
     if (qrScan.timer) { clearInterval(qrScan.timer); qrScan.timer = null; }
     if (qrScan.stream) {
@@ -894,18 +895,22 @@
     }
     qrScan.detector = null; qrScan.busy = false;
     var v = $('plat-qr-video'); if (v) { try { v.pause(); } catch (e) {} try { v.srcObject = null; } catch (e) {} }
-    var ov = $('plat-qr-scan'); if (ov) ov.style.display = 'none';
+    var ov = $('plat-qr-scan'); if (ov && !keepOverlay) ov.style.display = 'none';
   }
-  function qrScanFail(msg) { // 相機被擋/無相機/非 https/解碼不可用：關 overlay、降級手動輸入並聚焦既有欄位
-    stopQrScan();
+  function qrScanFail(msg) { // 相機被擋/無相機/非 https/解碼不可用：停掉相機並留在 overlay 顯示紅字降級訊息
+    var ov = $('plat-qr-scan');
+    stopQrScan(!!ov);
+    if (ov) ov.style.display = 'flex';
+    qrScanStatus(msg + '，請手動輸入房號', true);
     Net.lobMode = 'join';
     var jr = $('lob-joinrow'); if (jr) jr.style.display = 'block';
     showStep('nick');
     lobbyMsg('⚠️ ' + msg + '，請手動輸入房號');
-    var inp = $('lob-code'); if (inp) { try { inp.focus(); inp.select(); } catch (e) {} }
+    var inp = $('lob-code'); if (inp && !ov) { try { inp.focus(); inp.select(); } catch (e) {} }
   }
   function qrScanSuccess(code) {
     stopQrScan();
+    if (window.PLAT_show) window.PLAT_show('lobby');
     Net.lobMode = 'join';
     var jr = $('lob-joinrow'); if (jr) jr.style.display = 'block';
     showStep('nick');
@@ -978,7 +983,7 @@
         if (typeof window.BarcodeDetector === 'function') qrScan.detector = new window.BarcodeDetector({ formats: ['qr_code'] });
       } catch (e) { qrScan.detector = null; }
       if (!qrScan.detector && !platJsQR) { qrScanFail('這台裝置無法解碼 QR'); return; }
-      qrScanStatus('把朋友的邀請 QR 放進框裡');
+      qrScanStatus('把朋友的邀請 QR 放進框裡', false);
       qrScan.timer = setInterval(function () { qrScanTick(gen); }, 180);
       qrScanTick(gen);
     }, function (err) {
@@ -1214,9 +1219,9 @@
 
   // ---------- 房間框架（v1.11.0）：進房先到殼的房間頁，不載入任何遊戲 ----------
   // 分頁（數獨/數橋/錦標賽）＋各款自己的設定表單＋準備/觀戰都在殼層；房主按開始才 doLaunch 載入遊戲。
-  var HUB_SIZES = [{ id: 4, name: '4x4 幼幼班' }, { id: 9, name: '9x9 標準' }, { id: 16, name: '16x16 史詩' }];
+  var HUB_SIZES = [{ id: 4, name: '4×4 幼幼班' }, { id: 9, name: '9×9 標準' }, { id: 16, name: '16×16 史詩' }];
   var HUB_DIFFS = [{ id: 'easy', name: '簡單' }, { id: 'medium', name: '普通' }, { id: 'hard', name: '困難' }]; // v1.79.0：option 放不了 SVG，去色點 emoji（value 不變）
-  var HUB_LEVELS = [{ id: 1, name: '5x5 幼幼班' }, { id: 2, name: '10x10 標準' }, { id: 3, name: '10x20 手機直式' }, { id: 4, name: '15x15 魔王' }, { id: 5, name: '20x20 史詩' }, { id: 'custom', name: '自訂尺寸' }];
+  var HUB_LEVELS = [{ id: 1, name: '5×5 幼幼班' }, { id: 2, name: '10×10 標準' }, { id: 3, name: '10×20 手機直式' }, { id: 4, name: '15×15 魔王' }, { id: 5, name: '20×20 史詩' }, { id: 'custom', name: '自訂尺寸' }];
   var HUB_MINES_SIZES = [{ id: 9, name: '9×9・10 雷' }, { id: 16, name: '16×16・40 雷' }, { id: 'custom', name: '自訂盤面' }];
   var HUB_AKARI_SIZES = [{ id: 7, name: '7×7・小' }, { id: 10, name: '10×10・中' }, { id: 12, name: '12×12・大' }];
   function hubDefaults() {
@@ -1307,6 +1312,28 @@
   function tournPickSetRound(i, g) { var p = tournPickGet(); if (p.mode === 'random') return; if (i >= 0 && i < p.count && TOURN_SEQ.indexOf(g) >= 0) { p.rounds[i] = g; p.mode = 'custom'; tournPickChanged(); } } // 手動點卡＝自訂（平均循環下點卡自動轉自訂）
   function tournPickSetMode(m) { var p = tournPickGet(); if (TOURN_MODES.indexOf(m) < 0) return; p.mode = m; if (m === 'rotate') p.rounds = tournBuildRounds('alt-s', p.count); tournPickChanged(); }
   function tournPickRotate() { tournPickSetMode('rotate'); }
+  function tournPickAdd(g) {
+    var p = tournPickGet();
+    if (TOURN_SEQ.indexOf(g) < 0 || p.count >= 20) return;
+    p.rounds = p.rounds.slice(0, p.count);
+    p.specs = p.specs.slice(0, p.count);
+    p.rounds.push(g);
+    p.specs.push(null);
+    p.count = p.rounds.length;
+    p.mode = 'custom';
+    tournPickChanged();
+  }
+  function tournPickDel(idx) {
+    var p = tournPickGet();
+    if (p.count <= 1 || idx < 0 || idx >= p.count) return;
+    p.rounds = p.rounds.slice(0, p.count);
+    p.specs = p.specs.slice(0, p.count);
+    p.rounds.splice(idx, 1);
+    p.specs.splice(idx, 1);
+    p.count = p.rounds.length;
+    p.mode = 'custom';
+    tournPickChanged();
+  }
   function tournPickSetSpec(i, field, value) {
     var p = tournPickGet();
     if (p.mode === 'random' || i < 0 || i >= p.count) return;
@@ -1346,6 +1373,7 @@
       h += '<div class="tourn-pick-card"><div class="flex items-center gap-1.5 mb-1.5"><span class="tourn-pick-stage shrink-0 whitespace-nowrap">第 ' + (i + 1) + ' 關</span>';
       if (isRandom) h += '<span class="text-xs font-black text-slate-500">● ' + platIconify('🎲 開賽隨機') + '</span>';
       else h += '<span class="text-xs font-black shrink-0 whitespace-nowrap" style="color:' + TOURN_ACC[cur] + '">● ' + platIconify(TOURN_SHORT[cur]) + '</span><span class="ml-auto text-[11px] font-bold text-slate-400 text-right">' + tournSpecText(cur, spec) + '</span>';
+      if (editable && p.count > 1) h += '<button type="button" data-tdel="' + i + '" title="刪除此關" aria-label="刪除第 ' + (i + 1) + ' 關" class="plat-btn-hard plat-btn-hard-1 ml-1 shrink-0 w-6 h-6 rounded-md bg-rose-50 border-2 border-slate-800 text-rose-700 font-black text-xs leading-none flex items-center justify-center">×</button>';
       h += '</div><div class="flex gap-1">'; // v1.79.0：卡片硬邊框硬陰影＋遊戲圖示 SVG（_21/_22）
       for (var k = 0; k < TOURN_SEQ.length; k++) {
         var g = TOURN_SEQ[k], on = !isRandom && g === cur;
@@ -1365,6 +1393,13 @@
       }
       h += '</div>';
     }
+    if (editable && p.count < 20) {
+      h += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">';
+      TOURN_SEQ.forEach(function (g2) {
+        h += '<button type="button" data-tadd="' + g2 + '" class="plat-btn-hard plat-btn-hard-2 px-2 py-1.5 rounded-lg border-2 border-slate-800 font-black text-xs text-slate-900 flex items-center justify-center gap-1" style="background:' + TOURN_ACC[g2] + '">+ 加入' + esc(TOURN_SHORT[g2].replace(/^[^\u4e00-\u9fff]+/, '')) + '</button>';
+      });
+      h += '</div>';
+    }
     return h;
   }
   var _tRenderCache = {};
@@ -1382,7 +1417,8 @@
     tournSetHtml('t-mode-row', mh); // 舊頁面無此元素時 tournSetHtml 防空跳過
     var lab = $('t-sched-label'); if (lab) lab.textContent = p.mode === 'random' ? '賽程（開賽時隨機決定）' : (p.mode === 'rotate' ? '賽程（四款輪替均分）' : '賽程（點卡片換該關遊戲）');
     tournSetHtml('t-cards', tournCardsHtml(true));
-    var guest = tournSetHtml('t-cards-guest', tournCardsHtml(false));
+    var guestHtml = '<div class="text-xs font-black text-slate-500 flex items-center justify-between px-1"><span>賽程預覽</span><span class="px-2 py-0.5 rounded-md bg-slate-200 border border-slate-400 text-slate-700">來賓唯讀</span></div>' + tournCardsHtml(false);
+    var guest = tournSetHtml('t-cards-guest', guestHtml);
     if (guest) guest.style.display = (!Net.isHost && Net.active && Net.roomTab === 'tourn' && !Net.tourn) ? 'flex' : 'none';
   }
   function hubMinesCustom(c) { // 地雷自訂規格 clamp（與遊戲端 clampCustomSpec 同界：寬 8–30、高 8–24、雷 5..格數−9，首點保護圈要留 9 格）
@@ -1404,7 +1440,8 @@
       return { mode: c.mode === 'coop' ? 'coop' : 'race', sizeId: [7, 10, 12].indexOf(Number(c.sizeId)) >= 0 ? Number(c.sizeId) : 10, allowItems: pol.items && c.allowItems !== false, itemStartTime: wt3, hintOn: pol.hint, itemsOn: pol.items, brawl: {} }; }
     return { mode: c.mode, sizeId: c.sizeId === 'custom' ? 'custom' : (Number(c.sizeId) || 2), customW: Math.max(5, Math.min(100, Number(c.customW) || 15)), customH: Math.max(5, Math.min(100, Number(c.customH) || 15)), hintOn: pol.hint, itemsOn: pol.items, brawl: { itemsEnabled: pol.items && c.itemsEnabled !== false, godNumbers: c.godNumbers !== false, hintOn: pol.hint } };
   }
-  function hubRacers() { return Net.roster.slice(); } // 房間頁不分觀戰：進房的都是選手（觀戰是對局內的事）
+  function hubSpecUids() { var H = ensureHub(); return Net.roster.filter(function (p) { return !!H.spec[p.uid || p.pid]; }).map(function (p) { return p.uid || p.pid; }); }
+  function hubRacers() { var H = ensureHub(); return Net.roster.filter(function (p) { return !H.spec[p.uid || p.pid]; }); }
   function hubSpec() {
     var H = ensureHub();
     var game = Net.armed.game, c = H.cfg[game] || hubDefaults()[game] || hubDefaults().sudoku; // cfg 缺遊戲（舊版存檔/異常狀態）也不能讓房間頁掛掉
@@ -1413,7 +1450,7 @@
     var tournActive = Net.roomTab === 'tourn' && !!Net.tourn;
     if (tournSetup) brawl = true; else if (tournActive) brawl = false;
     var racers = hubRacers();
-    var allReady = racers.length > 0 && racers.every(function (p) { return !!H.ready[p.uid || p.pid]; });
+    var allReady = racers.length > 0 && racers.every(function (p) { return !!p.host || !!H.ready[p.uid || p.pid]; });
     var waited = H.enteredAt ? (Date.now() - H.enteredAt) : 0;
     var waitLeft = Math.max(0, (window.PLAT_START_WAIT_MS || 60000) - waited);
     var canStart = racers.length >= 2 && (!brawl || allReady || waitLeft <= 0);
@@ -1443,10 +1480,11 @@
       else if (brawl && !allReady && waitLeft > 0) note = '等待全員準備（或 ' + Math.ceil(waitLeft / 1000) + ' 秒後開放開始）';
       start = { label: brawl ? '⚔️ 開始大亂鬥' : '🤝 開始合作', disabled: !canStart, note: note };
     } else waitingText = '等待房主開始…';
+    var myIsSpec = !!H.spec[Net.myUid];
     return {
       title: '🏠 房間', code: Net.code, players: players,
-      myReady: brawl ? !!H.ready[Net.myUid] : null,
-      mySpectator: null,
+      myReady: (brawl && !myIsSpec) ? !!H.ready[Net.myUid] : null,
+      mySpectator: (!tournActive) ? myIsSpec : null,
       start: start, waitingText: waitingText, showRefresh: false
     };
   }
@@ -1580,7 +1618,7 @@
     var el = $('hub-resume'); if (!el) return;
     var ml = Net.liveMatch;
     if (!Net.active || Net.inMatch || !ml) { el.style.display = 'none'; el.innerHTML = ''; return; }
-    var names = { sudoku: '數獨', hashi: '數橋', mines: '踩地雷' };
+    var names = { sudoku: '數獨', hashi: '數橋', mines: '踩地雷', akari: '美術燈' };
     var gn = names[ml.game] || ml.game;
     var mine = !!(ml.players && ml.players.indexOf(Net.myUid) >= 0);
     el.style.display = 'block';
@@ -1702,6 +1740,7 @@
       var isR = name === 'ready';
       var map = isR ? H.ready : H.spec, key = isR ? 'ready' : 'spec';
       var v = !map[Net.myUid];
+      if (!isR && v) H.ready[Net.myUid] = false;
       if (Net.isHost) { map[Net.myUid] = v; hubStateBroadcast(); hubRender(); }
       else { var m = { kind: key, uid: Net.myUid }; m[key] = v; platToHost(m); map[Net.myUid] = v; hubRender(); }
     }
@@ -1714,10 +1753,11 @@
     var game = Net.armed.game;
     var payload = hubLaunchCfg(game);
     var mode = payload.mode;
+    var specUids = hubSpecUids();
     Net.armed.mode = mode; Net.armedByGame[game] = mode;
     Net.lastLaunch = { game: game, mode: mode, cfg: payload };
-    platBroadcast({ kind: 'launch', game: game, mode: mode, cfg: payload });
-    doLaunch(game, mode, null, payload);
+    platBroadcast({ kind: 'launch', game: game, mode: mode, cfg: payload, spectators: specUids });
+    doLaunch(game, mode, null, payload, false, specUids);
   }
   function platPreload() { var g = Net.armed && Net.armed.game; if (g && window.__PLAT_BOOT) { try { window.__PLAT_BOOT(g); } catch (e) {} } } // 把開局的載入成本移出關鍵路徑：進房間/換遊戲時就背景載好
   function showHubRoom() {
@@ -1860,7 +1900,7 @@
         if (Net.roomTab === 'tourn' || Net.tourn) platSend(c, { kind: 'tab', tab: 'tourn' }); else platSend(c, { kind: 'arm', game: Net.armed.game });
         if (Net.tourn) { platSend(c, { kind: 'tourn-setup', cfg: tournPublicCfg() }); var tsm = tournStateMsg(); if (tsm) platSend(c, tsm); }
         if (Net.liveMatch) platSend(c, { kind: 'match-live', ml: Net.liveMatch });
-        if (Net.inMatch) platSend(c, { kind: 'launch', game: Net.inMatch, mode: Net.matchMode || 'coop', cfg: (Net.lastLaunch && Net.lastLaunch.game === Net.inMatch) ? Net.lastLaunch.cfg : undefined, tourn: (Net.tourn && (Net.tourn.phase === 'playing' || Net.tourn.phase === 'playoff')) ? tournSess() : undefined, resume: !!(Net.liveMatch && d.uid && Net.liveMatch.players.indexOf(d.uid) >= 0) });
+        if (Net.inMatch) platSend(c, { kind: 'launch', game: Net.inMatch, mode: Net.matchMode || 'coop', cfg: (Net.lastLaunch && Net.lastLaunch.game === Net.inMatch) ? Net.lastLaunch.cfg : undefined, tourn: (Net.tourn && (Net.tourn.phase === 'playing' || Net.tourn.phase === 'playoff')) ? tournSess() : undefined, resume: !!(Net.liveMatch && d.uid && Net.liveMatch.players.indexOf(d.uid) >= 0), spectators: hubSpecUids() });
         renderLobby();
         if (Net.videoOn) callPeer(pid);
         if (Net.videoOn || Object.keys(Net.remoteStreams).length) platSend(c, { kind: 'mic', pid: Net.myPid, name: Net.me.name, muted: Net.micMuted });
@@ -1931,8 +1971,9 @@
       case 'tab': if (fromHost) { Net.roomTab = d.tab; renderTourn(); renderRoomTabs(); renderTournCards(); if (hubVisible()) hubRender(); } break;
       case 'ready': case 'spec': {
         if (!Net.isHost) return;
-        var H9 = ensureHub(), map9 = d.kind === 'ready' ? H9.ready : H9.spec;
-        map9[senderEntry ? (senderEntry.uid || senderEntry.pid) : pid] = d.kind === 'ready' ? !!d.ready : !!d.spec; // 以連線 pid 查到的身分為準，不用自報 uid（A-02）
+        var H9 = ensureHub(), uid9 = senderEntry ? (senderEntry.uid || senderEntry.pid) : pid;
+        if (d.kind === 'ready') { H9.ready[uid9] = !!d.ready; }
+        else { H9.spec[uid9] = !!d.spec; if (d.spec) H9.ready[uid9] = false; }
         hubStateBroadcast(); renderLobby();
         break;
       }
@@ -1953,7 +1994,7 @@
         if (Net.restored) { Net.restored = false; Net.inMatch = d.game; Net.matchMode = d.mode || 'coop'; window.PLAT_show(d.game); renderLobby(); }
         else if (!Net.isHost) {
           var dupLaunch = Net.inMatch === d.game && !d.resume && (!d.tourn || (Net.tourn && Net.tourn.round === d.tourn.round));
-          if (!dupLaunch) doLaunch(d.game, d.mode, d.tourn, d.cfg, d.resume);
+          if (!dupLaunch) doLaunch(d.game, d.mode, d.tourn, d.cfg, d.resume, d.spectators);
         }
         break;
       }
@@ -1964,7 +2005,7 @@
         var rUid = rme ? (rme.uid || rme.pid) : null;
         if (!rUid || Net.liveMatch.players.indexOf(rUid) < 0) break;
         var rc9 = Net.conns[pid]; if (!rc9) break;
-        platSend(rc9, { kind: 'launch', game: Net.inMatch, mode: Net.matchMode || 'coop', cfg: (Net.lastLaunch && Net.lastLaunch.game === Net.inMatch) ? Net.lastLaunch.cfg : undefined, tourn: (Net.tourn && (Net.tourn.phase === 'playing' || Net.tourn.phase === 'playoff')) ? tournSess() : undefined, resume: true });
+        platSend(rc9, { kind: 'launch', game: Net.inMatch, mode: Net.matchMode || 'coop', cfg: (Net.lastLaunch && Net.lastLaunch.game === Net.inMatch) ? Net.lastLaunch.cfg : undefined, tourn: (Net.tourn && (Net.tourn.phase === 'playing' || Net.tourn.phase === 'playoff')) ? tournSess() : undefined, resume: true, spectators: hubSpecUids() });
         break;
       }
       case 'return': if (fromHost) doReturnToLobby(); break;
@@ -1980,9 +2021,42 @@
         }
         break;
       }
-      case 'tourn-score': { if (!fromHost) break; var tst = Net.tourn; if (tst) { tst.totals = d.totals || tst.totals; tst.wins = d.wins || tst.wins; tst.history = d.history || tst.history; tst.round = d.round || tst.round; tst.phase = d.phase || 'standings'; if (d.game) tst.curGame = d.game; if (d.progress) tst.progress = d.progress; if (d.finishOrder) tst.finishOrder = d.finishOrder; if (d.boom) tst.boom = d.boom; if (d.tiedPids) tst.tiedPids = d.tiedPids; tst.settled = (tst.phase !== 'playing' && tst.phase !== 'playoff'); if (!Net.isHost && !Net.inMatch && (tst.phase === 'standings' || tst.phase === 'playoff-pending')) platToHost({ kind: 'tourn-ack', what: 'lobby', round: tst.round, uid: Net.myUid }); } renderTourn(); break; }
-      case 'tourn-end': { if (!fromHost) break; var ten = Net.tourn; if (ten) { ten.phase = 'ended'; ten.champion = d.champion; ten.endNote = d.note || ''; ten.totals = d.totals || ten.totals; ten.wins = d.wins || ten.wins; ten.history = d.history || ten.history; } if (Net.inMatch) doReturnToLobby(); if (d.champion) sysChat('🏆 總冠軍：' + d.champion.name + '！'); renderTourn(); break; }
+      case 'tourn-score': { if (!fromHost) break; var tst = Net.tourn; if (tst) { tst.totals = d.totals || tst.totals; tst.wins = d.wins || tst.wins; tst.history = d.history || tst.history; tst.round = d.round || tst.round; tst.phase = d.phase || 'standings'; if (d.game) tst.curGame = d.game; if (d.progress) tst.progress = d.progress; if (d.finishOrder) tst.finishOrder = d.finishOrder; if (d.boom) tst.boom = d.boom; if (d.tiedPids) tst.tiedPids = d.tiedPids; if (d.stats) tst.stats = d.stats; tst.nextAt = (typeof d.nextAt === 'number') ? d.nextAt : 0; tst.settled = (tst.phase !== 'playing' && tst.phase !== 'playoff'); if (!Net.isHost && !Net.inMatch && (tst.phase === 'standings' || tst.phase === 'playoff-pending')) platToHost({ kind: 'tourn-ack', what: 'lobby', round: tst.round, uid: Net.myUid }); } renderTourn(); break; }
+      case 'tourn-countdown': { if (!fromHost) break; if (Net.tourn) { Net.tourn.nextAt = Number(d.nextAt) || 0; renderTourn(); } break; }
+      case 'tourn-end': { if (!fromHost) break; var ten = Net.tourn; if (ten) { ten.phase = 'ended'; ten.champion = d.champion; ten.endNote = d.note || ''; ten.totals = d.totals || ten.totals; ten.wins = d.wins || ten.wins; ten.history = d.history || ten.history; ten.summaryStats = d.summaryStats || null; ten.awards = d.awards || null; ten.nextAt = 0; } if (Net.inMatch) doReturnToLobby(); if (d.champion) sysChat('🏆 總冠軍：' + d.champion.name + '！'); renderTourn(); break; }
       case 'tourn-abort': if (!fromHost) break; tournClear(); renderLobby(); break;
+      case 'round-stats': {
+        if (!Net.isHost || !Net.tourn) break;
+        var rsUid = senderEntry ? (senderEntry.uid || senderEntry.pid) : pid;
+        if (rsUid) {
+          var stMap = (Net.tourn.stats = Net.tourn.stats || {});
+          stMap[rsUid] = {
+            timeMs: Number(d.timeMs) || 0,
+            errors: Math.max(0, Number(d.errors) || 0),
+            itemHits: Math.max(0, Number(d.itemHits) || 0),
+            outcome: d.outcome || null
+          };
+          tournSnapshot(false);
+        }
+        break;
+      }
+      case 'cheer': {
+        if (!Net.isHost && !fromHost) break;
+        if (!d.action || ['cheer', 'clap', 'wow'].indexOf(d.action) < 0) break;
+        if (Net.isHost) {
+          if (!senderEntry) break;
+          var nowCh = Date.now();
+          Net._cheerCd = Net._cheerCd || {};
+          if (Net._cheerCd[pid] && nowCh - Net._cheerCd[pid] < 2000) break;
+          Net._cheerCd[pid] = nowCh;
+          var cMsg = { kind: 'cheer', action: d.action, uid: senderEntry.uid || senderEntry.pid, name: senderEntry.name, color: senderEntry.color, at: nowCh };
+          platBroadcast(cMsg);
+          deliverCheer(cMsg);
+        } else {
+          deliverCheer(d);
+        }
+        break;
+      }
     }
   }
   // ---------- 房主斷線接管（未收到 bye 的意外斷線才走這裡；主動解散已在 endSession 處理） ----------
@@ -2185,10 +2259,12 @@
     if (!Net.active || Net.inMatch || Net.tourn) return;
     showHubRoom();
   }
-  function doLaunch(game, mode, tournSess, hubCfg, resumeFlag) {
+  function doLaunch(game, mode, tournSess, hubCfg, resumeFlag, spectatorsArg) {
     if (window.PlatCountdown) window.PlatCountdown.hide(); if (window.PlatResults) window.PlatResults.hide(); if (!(typeof POD !== 'undefined' && POD.shownAt && Date.now() - POD.shownAt < 6000)) podHide(); // 剛播的頒獎台不擋：來賓先收 tourn-score 播台、隨後才被 return 帶回，立刻 podHide 會讓玩家永遠看不到小局結算
     Net.inMatch = game; Net.matchMode = mode || 'coop';
-    if (Net.isHost && !resumeFlag) setLiveMatch({ game: game, mode: mode || 'coop', players: Net.roster.map(function (p) { return p.uid || p.pid; }), tourn: !!tournSess }); // 房主權威快照：本場選手名單（回座鈕的判定依據）；resume 重入不重快照
+    var specUids = Array.isArray(spectatorsArg) ? spectatorsArg : hubSpecUids();
+    var isSpec = !!(ensureHub().spec[Net.myUid] || specUids.indexOf(Net.myUid) >= 0);
+    if (Net.isHost && !resumeFlag) setLiveMatch({ game: game, mode: mode || 'coop', players: hubRacers().map(function (p) { return p.uid || p.pid; }), tourn: !!tournSess }); // 房主權威快照：本場選手名單（回座鈕的判定依據，排除觀戰者）；resume 重入不重快照
     if (tournSess) { Net.armed.game = game; Net.roomTab = game; } else { Net.armed = { game: game, mode: mode || 'coop' }; Net.roomTab = game; } // 賽程局開局也要切到該局遊戲的分頁：全員落進該局等待室（名單/準備/開始），不要停在錦標賽面板（局間回來由 doReturnToLobby 再切回 tourn）
     Net.armedByGame[game] = mode || 'coop';
     try { localStorage.setItem('plat_armed_game', game); } catch (e) {}
@@ -2206,7 +2282,7 @@
     waitForHook(game, function (hk) {
       if (Net.inMatch !== game) return;
       window.__PLAT_CREATING_GAME = game; // enter 內建立的 VirtualPeer 蓋上本遊戲戳記（背景遊戲訊息靠它在 routeData 被丟棄）
-      try { hk.enter({ code: Net.code, isHost: Net.isHost, name: Net.me.name, color: Net.me.color, mode: mode || 'coop', tourn: tournSess || null, settings: hubCfg || (tournSess && tournSess.settings) || null, hub: true, resume: !!resumeFlag }); } catch (e) { console.error('[plat] enter ' + game + ' failed', e); platToast('⚠️ 遊戲啟動失敗，請回房間頁再試一次'); }
+      try { hk.enter({ code: Net.code, isHost: Net.isHost, name: Net.me.name, color: Net.me.color, mode: mode || 'coop', tourn: tournSess || null, settings: hubCfg || (tournSess && tournSess.settings) || null, hub: true, resume: !!resumeFlag, spectator: isSpec, spectators: specUids }); } catch (e) { console.error('[plat] enter ' + game + ' failed', e); platToast('⚠️ 遊戲啟動失敗，請回房間頁再試一次'); }
       window.__PLAT_CREATING_GAME = null;
       if (tournSess) { if (Net.isHost) tournSelfAck('entered', tournSess.round, game); else platToHost({ kind: 'tourn-ack', what: 'entered', round: tournSess.round, game: game, uid: Net.myUid }); }
     });
@@ -2321,7 +2397,7 @@
     return { phase: phase, round: 1, totalRounds: total, order: cfg.order || mode, mode: mode, rounds: rounds, stations: stations,
       sudoku: cfg.sudoku || { sizeId: 9, diffId: 'medium' }, hashi: cfg.hashi || { sizeId: 2 }, mines: cfg.mines || { sizeId: 9, custom: null }, akari: cfg.akari || { sizeId: 10 }, policy: (cfg.policy && typeof cfg.policy === 'object') ? { items: cfg.policy.items !== false, hint: !!cfg.policy.hint } : { items: true, hint: false }, roundSecs: Math.max(0, secs), entrants: entrants,
       totals: totals, wins: wins, history: [], curGame: null, settled: false, startedAt: 0, endsAt: 0,
-      progress: {}, finishOrder: [], boom: {}, uidMap: {}, cellTrack: {}, totalBlanks: 0, disc: {}, acks: {}, timer: null, armTimer: null, tiedPids: null, champion: null, endNote: '' };
+      progress: {}, finishOrder: [], boom: {}, stats: {}, uidMap: {}, cellTrack: {}, totalBlanks: 0, disc: {}, acks: {}, timer: null, armTimer: null, nextAt: 0, nextTimer: null, tiedPids: null, champion: null, endNote: '', summaryStats: null, awards: null };
   }
   function tournCreate() {
     if (!Net.isHost || Net.tourn) return;
@@ -2338,7 +2414,7 @@
       akari: { sizeId: tournNormSpec('akari', aC, {}).sizeId, allowItems: aC.allowItems !== false, itemStartTime: (function () { var w = Number(aC.itemStartTime); return isNaN(w) ? 60 : Math.max(0, Math.min(600, w)); })() },
       policy: hubTournPolicy(), // v1.85.0 開賽定版（附加欄位，舊來賓忽略、道具欄位已烘進各局 settings）
       roundSecs: Number(($('t-secs') || {}).value) || 300, totalRounds: pick.count, rounds: rounds,
-      entrants: Net.roster.map(function (p) { return { pid: p.pid, uid: p.uid || p.pid, name: p.name, color: p.color }; }) };
+      entrants: hubRacers().map(function (p) { return { pid: p.pid, uid: p.uid || p.pid, name: p.name, color: p.color }; }) };
     // 每站具體規格：逐站覆寫（標籤相符才生效）疊在四款全域設定上，開賽即定版同步；隨機站抽到不同遊戲時覆寫不生效、跟隨全域
     cfg.stations = rounds.map(function (g, i) {
       var specIn = pick.specs[i] && pick.specs[i].game === g ? pick.specs[i] : null;
@@ -2357,12 +2433,15 @@
     var t = Net.tourn; if (!t) return;
     t.curGame = t.phase === 'playoff' ? 'hashi' : t.rounds[t.round - 1];
     t.settled = false; t.startedAt = 0; t.endsAt = 0;
-    t.progress = {}; t.finishOrder = []; t.boom = {}; t.uidMap = {}; t.cellTrack = {}; t.totalBlanks = 0; t.disc = {};
+    t.progress = {}; t.finishOrder = []; t.boom = {}; t.stats = {}; t.uidMap = {}; t.cellTrack = {}; t.totalBlanks = 0; t.disc = {};
+    t.nextAt = 0;
     if (t.timer) { clearTimeout(t.timer); t.timer = null; }
     if (t.armTimer) { clearTimeout(t.armTimer); t.armTimer = null; }
+    if (t.nextTimer) { clearTimeout(t.nextTimer); t.nextTimer = null; }
     var sess = tournSess();
-    platBroadcast({ kind: 'launch', game: t.curGame, mode: 'brawl', tourn: sess });
-    doLaunch(t.curGame, 'brawl', sess);
+    var specUids = hubSpecUids();
+    platBroadcast({ kind: 'launch', game: t.curGame, mode: 'brawl', tourn: sess, spectators: specUids });
+    doLaunch(t.curGame, 'brawl', sess, null, false, specUids);
     sysChat('🏆 第 ' + t.round + ' 局：' + tournGamePlain(t.curGame));
     if (t.roundSecs > 0) {
       t.armTimer = setTimeout(function () {
@@ -2508,12 +2587,22 @@
     t.settled = true;
     if (t.timer) { clearTimeout(t.timer); t.timer = null; }
     if (t.armTimer) { clearTimeout(t.armTimer); t.armTimer = null; }
+    if (t.nextTimer) { clearTimeout(t.nextTimer); t.nextTimer = null; }
     var rest = t.entrants.filter(function (e) { return t.finishOrder.indexOf(e.uid) < 0; });
     rest.sort(function (a, b) { return (t.progress[b.uid] || 0) - (t.progress[a.uid] || 0); });
     var ordered = t.finishOrder.concat(rest.map(function (e) { return e.uid; }));
     var placements = ordered.map(function (key, i) {
       var en = tournEntrant(key);
-      return { uid: key, pid: en ? en.pid : null, name: en ? en.name : '玩家', rank: i + 1, pts: tournPts(i + 1), progress: Math.floor(t.progress[key] || 0), finished: t.finishOrder.indexOf(key) >= 0 };
+      var st = (t.stats && t.stats[key]) || {};
+      var isFin = t.finishOrder.indexOf(key) >= 0;
+      var isBoom = !!(t.boom && t.boom[key]);
+      var timeMs = (typeof st.timeMs === 'number' && st.timeMs > 0) ? st.timeMs : (isFin && t.startedAt ? Math.max(0, Date.now() - t.startedAt) : 0);
+      return {
+        uid: key, pid: en ? en.pid : null, name: en ? en.name : '玩家', color: en ? en.color : '#64748b',
+        rank: i + 1, pts: tournPts(i + 1), progress: Math.floor(t.progress[key] || 0),
+        finished: isFin, boom: isBoom,
+        timeMs: timeMs, errors: Number(st.errors) || 0, itemHits: Number(st.itemHits) || 0
+      };
     });
     placements.forEach(function (pl) { t.totals[pl.uid] = (t.totals[pl.uid] || 0) + pl.pts; if (pl.rank === 1) t.wins[pl.uid] = (t.wins[pl.uid] || 0) + 1; });
     t.history.push({ round: t.round, game: t.curGame, placements: placements });
@@ -2523,29 +2612,93 @@
       tournFinish(champKey || placements[0].uid, '同分加賽決勝');
       return;
     }
+    t.nextAt = 0;
     if (t.round >= t.totalRounds) {
       var res = tournDecideChampion();
       if (res.champion) { tournFinish(res.champion, res.note); return; }
       t.tiedPids = res.tied;
       t.phase = 'playoff-pending';
-    } else t.phase = 'standings';
-    platBroadcast({ kind: 'tourn-score', round: t.round, game: t.curGame, placements: placements, totals: t.totals, wins: t.wins, history: t.history, phase: t.phase });
+    } else {
+      t.phase = 'standings';
+      t.nextAt = Date.now() + 10000;
+      t.nextTimer = setTimeout(function () {
+        if (Net.tourn === t && t.phase === 'standings' && t.nextAt && Date.now() >= t.nextAt - 150) {
+          t.nextAt = 0; t.nextTimer = null; t.round++; t.phase = 'playing'; tournStartRound();
+        }
+      }, 10050);
+    }
+    platBroadcast({ kind: 'tourn-score', round: t.round, game: t.curGame, placements: placements, totals: t.totals, wins: t.wins, history: t.history, phase: t.phase, stats: t.stats, nextAt: t.nextAt });
     tournReturnAll();
+    renderTourn();
+  }
+  function tournCancelCountdown() {
+    var t = Net.tourn;
+    if (!t || !Net.isHost || t.phase !== 'standings') return;
+    if (t.nextTimer) { clearTimeout(t.nextTimer); t.nextTimer = null; }
+    t.nextAt = 0;
+    platBroadcast({ kind: 'tourn-countdown', nextAt: 0 });
     renderTourn();
   }
   function tournFinish(champKey, note) {
     var t = Net.tourn; if (!t) return;
     t.phase = 'ended';
+    t.nextAt = 0;
+    if (t.nextTimer) { clearTimeout(t.nextTimer); t.nextTimer = null; }
     var en = tournEntrant(champKey);
     t.champion = { uid: champKey, pid: en ? en.pid : null, name: en ? en.name : '玩家' };
     t.endNote = note || '';
-    platBroadcast({ kind: 'tourn-end', champion: t.champion, totals: t.totals, wins: t.wins, history: t.history, note: t.endNote });
+    var summaryStats = {};
+    t.entrants.forEach(function (e) {
+      summaryStats[e.uid] = { sumTimeMs: 0, finishedCount: 0, avgTimeMs: null, totalErrors: 0, totalItemHits: 0 };
+    });
+    (t.history || []).forEach(function (hr) {
+      (hr.placements || []).forEach(function (pl) {
+        var s = summaryStats[pl.uid];
+        if (!s) return;
+        s.totalErrors += (Number(pl.errors) || 0);
+        s.totalItemHits += (Number(pl.itemHits) || 0);
+        if (pl.finished && pl.timeMs > 0) { s.sumTimeMs += pl.timeMs; s.finishedCount++; }
+      });
+    });
+    Object.keys(summaryStats).forEach(function (uid) {
+      var s = summaryStats[uid];
+      s.avgTimeMs = s.finishedCount > 0 ? Math.round(s.sumTimeMs / s.finishedCount) : null;
+      delete s.sumTimeMs;
+    });
+    var fastest = null, disruptor = null, flawless = null, minErr = null;
+    t.entrants.forEach(function (e) {
+      var s = summaryStats[e.uid];
+      if (!s) return;
+      if (s.finishedCount > 0 && s.avgTimeMs !== null) {
+        if (!fastest || s.avgTimeMs < fastest.avgTimeMs) {
+          fastest = { uid: e.uid, name: e.name, color: e.color, label: '最速神手', avgTimeMs: s.avgTimeMs, valueText: homeFmtSecs(s.avgTimeMs / 1000) };
+        }
+      }
+      if (s.totalItemHits > 0) {
+        if (!disruptor || s.totalItemHits > disruptor.totalItemHits) {
+          disruptor = { uid: e.uid, name: e.name, color: e.color, label: '干擾大師', totalItemHits: s.totalItemHits, valueText: s.totalItemHits + ' 次命中' };
+        }
+      }
+      if (s.finishedCount > 0 && s.totalErrors === 0 && !flawless) {
+        flawless = { uid: e.uid, name: e.name, color: e.color, label: '零失誤王', totalErrors: 0, valueText: '0 次失誤' };
+      }
+      if (s.finishedCount > 0) {
+        if (!minErr || s.totalErrors < minErr.totalErrors) {
+          minErr = { uid: e.uid, name: e.name, color: e.color, label: '最低失誤', totalErrors: s.totalErrors, valueText: s.totalErrors + ' 次失誤' };
+        }
+      }
+    });
+    if (!flawless && minErr) flawless = minErr;
+    var awards = { fastest: fastest, disruptor: disruptor, flawless: flawless };
+    t.summaryStats = summaryStats;
+    t.awards = awards;
+    platBroadcast({ kind: 'tourn-end', champion: t.champion, totals: t.totals, wins: t.wins, history: t.history, note: t.endNote, summaryStats: summaryStats, awards: awards });
     tournReturnAll();
     renderTourn();
   }
   function tournStateMsg() { // 完整賽程狀態（接管備份/重連同步用）
     var t = Net.tourn; if (!t) return null;
-    return { kind: 'tourn-score', phase: t.phase, round: t.round, game: t.curGame, progress: t.progress, finishOrder: t.finishOrder, boom: t.boom, totals: t.totals, wins: t.wins, history: t.history, tiedPids: t.tiedPids };
+    return { kind: 'tourn-score', phase: t.phase, round: t.round, game: t.curGame, progress: t.progress, finishOrder: t.finishOrder, boom: t.boom, stats: t.stats, nextAt: t.nextAt || 0, totals: t.totals, wins: t.wins, history: t.history, tiedPids: t.tiedPids };
   }
   function tournSnapshot(force) { // 局中定期把進度/完賽序同步給全員，接管時新房主才有資料結算本局
     var t = Net.tourn; if (!t || !Net.isHost) return;
@@ -2567,12 +2720,14 @@
     var t = Net.tourn; if (!t) return;
     if (t.timer) clearTimeout(t.timer);
     if (t.armTimer) clearTimeout(t.armTimer);
+    if (t.nextTimer) clearTimeout(t.nextTimer);
     Net.tourn = null;
   }
   function tournAdopt() { // 房主接管後續打：新房主用全員備份的狀態接著主持（局中斷→本局依備份進度結算；局間→直接接手面板）
     var t = Net.tourn; if (!t || !Net.isHost) return;
     if (t.timer) { clearTimeout(t.timer); t.timer = null; }
     if (t.armTimer) { clearTimeout(t.armTimer); t.armTimer = null; }
+    if (t.nextTimer) { clearTimeout(t.nextTimer); t.nextTimer = null; }
     tournRebind();
     if (t.phase === 'playing' || t.phase === 'playoff') {
       t.settled = false;
@@ -2584,6 +2739,90 @@
       renderTourn();
     }
   }
+  function tournRecordStats(uid, msg) {
+    if (!uid || !msg || !Net.tourn) return;
+    var t = Net.tourn;
+    var st = (t.stats = t.stats || {})[uid] || (t.stats[uid] = { timeMs: 0, errors: 0, itemHits: 0, outcome: null });
+    if (typeof msg.timeMs === 'number' && isFinite(msg.timeMs) && msg.timeMs > 0) st.timeMs = msg.timeMs;
+    if (typeof msg.errorCount === 'number' && isFinite(msg.errorCount) && msg.errorCount >= 0) st.errors = msg.errorCount;
+    if (typeof msg.itemHits === 'number' && isFinite(msg.itemHits) && msg.itemHits >= 0) st.itemHits = msg.itemHits;
+  }
+  window.__PLAT_REPORT_STATS = function (payload) {
+    if (!payload || typeof payload !== 'object') return;
+    if (Net.active && Net.isHost && Net.tourn) {
+      var stMap = (Net.tourn.stats = Net.tourn.stats || {});
+      stMap[Net.myUid] = {
+        timeMs: Number(payload.timeMs) || 0,
+        errors: Math.max(0, Number(payload.errors) || 0),
+        itemHits: Math.max(0, Number(payload.itemHits) || 0),
+        outcome: payload.outcome || null
+      };
+      tournSnapshot(false);
+    } else if (Net.active) {
+      platToHost({
+        kind: 'round-stats',
+        game: payload.game || Net.inMatch || '',
+        timeMs: Number(payload.timeMs) || 0,
+        errors: Math.max(0, Number(payload.errors) || 0),
+        itemHits: Math.max(0, Number(payload.itemHits) || 0),
+        outcome: payload.outcome || null
+      });
+    }
+  };
+  var CHEER_ACTIONS = [
+    { id: 'cheer', emoji: '📣', label: '送出加油', text: '幫大家加油！' },
+    { id: 'clap', emoji: '👏', label: '全場拍手', text: '全場拍手！' },
+    { id: 'wow', emoji: '😮', label: '驚呼連連', text: '驚呼連連！' }
+  ];
+  var cheerLastSent = 0, cheerSubs = [];
+  function deliverCheer(msg) {
+    if (!msg) return;
+    var act = null;
+    for (var i = 0; i < CHEER_ACTIONS.length; i++) if (CHEER_ACTIONS[i].id === msg.action) { act = CHEER_ACTIONS[i]; break; }
+    if (!act) return;
+    cheerSubs.forEach(function (fn) { try { fn(msg, act); } catch (e) {} });
+    var layer = $('plat-cheer-layer');
+    if (!layer) return;
+    while (layer.children.length >= 3) layer.removeChild(layer.firstChild);
+    var pill = document.createElement('div');
+    pill.className = 'plat-cheer-pill';
+    var dot = document.createElement('span');
+    dot.className = 'plat-cheer-dot' + (msg.color === 'rainbow' ? ' plat-rainbow-anim' : '');
+    if (msg.color !== 'rainbow') dot.style.background = platSafeColor(msg.color);
+    pill.appendChild(dot);
+    var txt = document.createElement('span');
+    txt.textContent = act.emoji + ' ' + (msg.name || '觀眾') + ' ' + act.text;
+    pill.appendChild(txt);
+    layer.appendChild(pill);
+    setTimeout(function () {
+      pill.classList.add('out');
+      setTimeout(function () { if (pill.parentNode) pill.parentNode.removeChild(pill); }, 240);
+    }, 2360);
+  }
+  window.PlatCheer = {
+    ACTIONS: CHEER_ACTIONS,
+    getCooldownMs: function () { return Math.max(0, 2000 - (Date.now() - cheerLastSent)); },
+    send: function (actionId) {
+      var ok = false;
+      for (var i = 0; i < CHEER_ACTIONS.length; i++) if (CHEER_ACTIONS[i].id === actionId) ok = true;
+      if (!ok || !Net.active) return false;
+      if (Date.now() - cheerLastSent < 2000) return false;
+      cheerLastSent = Date.now();
+      if (Net.isHost) {
+        var cMsg = { kind: 'cheer', action: actionId, uid: Net.myUid, name: Net.me.name, color: Net.me.color, at: cheerLastSent };
+        platBroadcast(cMsg);
+        deliverCheer(cMsg);
+      } else {
+        platToHost({ kind: 'cheer', action: actionId });
+      }
+      return true;
+    },
+    subscribe: function (fn) {
+      if (typeof fn !== 'function') return function () {};
+      cheerSubs.push(fn);
+      return function () { cheerSubs = cheerSubs.filter(function (f) { return f !== fn; }); };
+    }
+  };
   // 嗅探遊戲訊息（只在房主端計分）：fromPid 是傳輸層 pid，身份以訊息內 uid/name 為準（轉發不影響）
   function tournSniff(fromPid, d) {
     var t = Net.tourn;
@@ -2597,8 +2836,8 @@
       if (d.type === 'RACE_START' && !t.startedAt) {
         t.startedAt = d.startAt || Date.now();
         if (t.roundSecs > 0) { t.endsAt = t.startedAt + t.roundSecs * 1000; tournArmTimer(); }
-      } else if (d.type === 'RACE_PROGRESS') { var p1 = pidOf(d.uid); if (p1) { t.progress[p1] = d.progress || 0; tournSnapshot(false); } }
-      else if (d.type === 'RACE_FINISH' || d.type === 'RACE_DNF') tournMarkFinished(pidOf(d.uid));
+      } else if (d.type === 'RACE_PROGRESS') { var p1 = pidOf(d.uid); if (p1) { t.progress[p1] = d.progress || 0; tournRecordStats(p1, d); tournSnapshot(false); } }
+      else if (d.type === 'RACE_FINISH' || d.type === 'RACE_DNF') { var p1f = pidOf(d.uid); tournRecordStats(p1f, d); tournMarkFinished(p1f); }
     } else if (t.curGame === 'sudoku') {
       if (d.type === 'SYNC' && d.data) {
         // 數獨 SYNC 是 delta 廣播：cells（出題時）與 countdownTarget（開賽時）永遠不在同一封，必須分開認
@@ -2609,7 +2848,7 @@
           if (t.roundSecs > 0) { t.endsAt = t.startedAt + t.roundSecs * 1000; tournArmTimer(); }
         }
         if (d.data.brawlWinners) d.data.brawlWinners.forEach(function (w) { tournMarkFinished(pidOf(w.id)); });
-      } else if (d.type === 'GHOST_I_WON') tournMarkFinished(pidOf(d.senderUid));
+      } else if (d.type === 'GHOST_I_WON') { var pw = pidOf(d.senderUid); tournRecordStats(pw, d); tournMarkFinished(pw); }
       else if (d.type === 'GHOST_SOLVED' && d.uid) {
         var m = t.cellTrack[d.uid] || (t.cellTrack[d.uid] = {});
         m[d.cellId] = d.value;
@@ -2625,16 +2864,16 @@
       if (d.type === 'MINE_START' && !t.startedAt) {
         t.startedAt = d.startAt || Date.now();
         if (t.roundSecs > 0) { t.endsAt = t.startedAt + t.roundSecs * 1000; tournArmTimer(); }
-      } else if (d.type === 'MINE_PROGRESS') { var p5 = pidOf(d.uid); if (p5) { t.progress[p5] = Math.round((d.progress || 0) * 100); tournSnapshot(false); } }
-      else if (d.type === 'MINE_FINISH') tournMarkFinished(pidOf(d.uid));
-      else if (d.type === 'MINE_BOOM') { var p6 = pidOf(d.uid); if (p6) { t.progress[p6] = Math.round((d.progress || 0) * 100); (t.boom = t.boom || {})[p6] = true; tournSnapshot(true); tournCheckDone(); } }
+      } else if (d.type === 'MINE_PROGRESS') { var p5 = pidOf(d.uid); if (p5) { t.progress[p5] = Math.round((d.progress || 0) * 100); tournRecordStats(p5, d); tournSnapshot(false); } }
+      else if (d.type === 'MINE_FINISH') { var p5f = pidOf(d.uid); tournRecordStats(p5f, d); tournMarkFinished(p5f); }
+      else if (d.type === 'MINE_BOOM') { var p6 = pidOf(d.uid); if (p6) { t.progress[p6] = Math.round((d.progress || 0) * 100); (t.boom = t.boom || {})[p6] = true; tournRecordStats(p6, d); tournSnapshot(true); tournCheckDone(); } }
     } else if (t.curGame === 'akari') {
       // 美術燈：進度同地雷尺度（0–1 → %）；無出局，完賽走 finishOrder
       if (d.type === 'AKARI_START' && !t.startedAt) {
         t.startedAt = d.startAt || Date.now();
         if (t.roundSecs > 0) { t.endsAt = t.startedAt + t.roundSecs * 1000; tournArmTimer(); }
-      } else if (d.type === 'AKARI_PROGRESS') { var p7 = pidOf(d.uid); if (p7) { t.progress[p7] = Math.round((d.progress || 0) * 100); tournSnapshot(false); } }
-      else if (d.type === 'AKARI_FINISH') tournMarkFinished(pidOf(d.uid));
+      } else if (d.type === 'AKARI_PROGRESS') { var p7 = pidOf(d.uid); if (p7) { t.progress[p7] = Math.round((d.progress || 0) * 100); tournRecordStats(p7, d); tournSnapshot(false); } }
+      else if (d.type === 'AKARI_FINISH') { var p7f = pidOf(d.uid); tournRecordStats(p7f, d); tournMarkFinished(p7f); }
     }
   }
   // 錦標賽局中「結束本局」：v1.11.1 起不再有浮動鈕（太容易誤觸）——改藏進兩款遊戲標頭的「退出」選單裡，
@@ -2644,9 +2883,11 @@
     return !!(Net.isHost && t && (t.phase === 'playing' || t.phase === 'playoff') && !t.settled);
   };
   window.__PLAT_TOURN_FORCEEND = function () { if (window.__PLAT_TOURN_CAN_FORCEEND()) tournSettle(); };
+  var _tournCdTick = null;
   function renderTourn() {
     var setup = tournNode('lob-tourn-setup'), panel = tournNode('lob-tourn');
     if (!setup || !panel) return;
+    if (_tournCdTick) { clearInterval(_tournCdTick); _tournCdTick = null; }
     var t = Net.tourn;
     setup.style.display = (Net.isHost && !t && Net.roomTab === 'tourn') ? 'block' : 'none'; // v1.8.2：等待室五戰分頁裡就顯示（舊條件 !Net.inMatch 在房內永遠成立不了 → 五戰分頁全白）
     var tnote = tournNode('lob-tourn-note'); if (tnote) tnote.style.display = (!Net.isHost && Net.active && !t && Net.roomTab === 'tourn') ? 'block' : 'none';
@@ -2670,28 +2911,63 @@
     t.history.forEach(function (h) { if (h.round > t.totalRounds) hasPlayoff = true; });
     if (hasPlayoff) html += '<span class="px-2 py-1 rounded-lg border-2 border-slate-800 text-xs font-black bg-rose-100 text-rose-600">加賽 數橋</span>';
     html += '</div>';
-    // H1（審查第 3 輪）：狀態列換字才滾（prLiteSpan，key 固定 'tourn-status'；phase/局數/對戰組合任一變動才換字，同局重渲染不重播）
     if (t.phase === 'playing' || t.phase === 'playoff') html += '<div class="font-black text-slate-700 text-sm mb-2">' + prLiteSpan('tourn-status', '▶ ' + (t.phase === 'playoff' ? '加賽' : '第 ' + t.round + ' 局') + '進行中：' + tournGameLabel(t.curGame) + (t.roundSecs > 0 ? '（限時 ' + Math.round(t.roundSecs / 60) + ' 分鐘）' : ''), true) + '</div>';
     else if (t.phase === 'standings') html += '<div class="font-black text-slate-700 text-sm mb-2">' + prLiteSpan('tourn-status', '第 ' + t.round + ' 局結束，下一局：' + tournGameName(t.rounds[t.round]), true) + '</div>';
     else if (t.phase === 'playoff-pending') html += '<div class="font-black text-rose-600 text-sm mb-2">' + prLiteSpan('tourn-status', '⚖️ 總分同分、冠軍局數也同分 — 加賽一局數橋決勝！', true) + '</div>';
-    else if (t.phase === 'ended' && t.champion) html += '<div class="font-black text-amber-700 text-lg mb-2 text-center bg-amber-100 border-[3px] border-slate-800 rounded-xl shadow-[3px_3px_0px_#1e293b] px-3 py-2">' + platIcon('trophyGold') + ' ' + prLiteSpan('tourn-status', '總冠軍：' + t.champion.name) + '</div>' + (t.endNote ? '<div class="text-center text-xs text-slate-500 font-bold mb-1">' + esc(t.endNote) + '</div>' : ''); // v1.81.0：總結算冠軍橫幅硬卡（_19/_20）；暱稱走 prLiteSpan 跳脫不 iconify
+    else if (t.phase === 'ended' && t.champion) html += '<div class="font-black text-amber-700 text-lg mb-2 text-center bg-amber-100 border-[3px] border-slate-800 rounded-xl shadow-[3px_3px_0px_#1e293b] px-3 py-2">' + platIcon('trophyGold') + ' ' + prLiteSpan('tourn-status', '總冠軍：' + t.champion.name) + '</div>' + (t.endNote ? '<div class="text-center text-xs text-slate-500 font-bold mb-1">' + esc(t.endNote) + '</div>' : '');
     if (Net.isHost && (t.phase === 'playing' || t.phase === 'playoff')) {
       html += '<button id="t-forceend" class="plat-btn-hard plat-btn-hard-3 w-full mb-2 py-2 bg-rose-500 border-[3px] border-slate-800 rounded-xl font-black text-white shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify('⏹️ 結束本局（以目前進度結算）') + '</button>';
-      html += '<div class=\"mb-2 flex flex-col gap-1\">' + t.entrants.map(function (e) {
+      html += '<div class="mb-2 flex flex-col gap-1">' + t.entrants.map(function (e) {
         var a = (t.acks || {})[e.uid] || {};
         var okIn = a.entered === t.round;
-        return '<div class=\"flex items-center justify-between text-xs font-bold ' + (okIn ? 'text-emerald-600' : 'text-amber-600') + '\"><span>' + platIcon(okIn ? 'play' : 'clock') + ' ' + esc(e.name) + (okIn ? ' 已進場' : ' 進場中…') + '</span>' + (!okIn && e.pid !== Net.myPid ? '<button data-t-resend=\"' + e.pid + '\" class=\"px-2 py-0.5 bg-white border-2 border-slate-800 rounded-lg text-slate-700\">重送邀請</button>' : '') + '</div>';
+        return '<div class="flex items-center justify-between text-xs font-bold ' + (okIn ? 'text-emerald-600' : 'text-amber-600') + '"><span>' + platIcon(okIn ? 'play' : 'clock') + ' ' + esc(e.name) + (okIn ? ' 已進場' : ' 進場中…') + '</span>' + (!okIn && e.pid !== Net.myPid ? '<button data-t-resend="' + e.pid + '" class="px-2 py-0.5 bg-white border-2 border-slate-800 rounded-lg text-slate-700">重送邀請</button>' : '') + '</div>';
       }).join('') + '</div>';
     }
     if (Net.isHost && t.phase === 'standings') {
-      html += '<div class=\"mb-1 flex flex-col gap-1\">' + t.entrants.map(function (e) {
+      html += '<div class="mb-2 flex flex-col gap-1">' + t.entrants.map(function (e) {
         var a = (t.acks || {})[e.uid] || {};
         var okBack = a.lobby === t.round;
-        return '<div class=\"flex items-center justify-between text-xs font-bold ' + (okBack ? 'text-emerald-600' : 'text-amber-600') + '\"><span>' + platIcon(okBack ? 'home' : 'clock') + ' ' + esc(e.name) + (okBack ? ' 已回大廳' : ' 還在遊戲裡…') + '</span>' + (!okBack && e.pid !== Net.myPid ? '<button data-t-rtn=\"' + e.pid + '\" class=\"px-2 py-0.5 bg-white border-2 border-slate-800 rounded-lg text-slate-700\">叫他回大廳</button>' : '') + '</div>';
+        return '<div class="flex items-center justify-between text-xs font-bold ' + (okBack ? 'text-emerald-600' : 'text-amber-600') + '"><span>' + platIcon(okBack ? 'home' : 'clock') + ' ' + esc(e.name) + (okBack ? ' 已回大廳' : ' 還在遊戲裡…') + '</span>' + (!okBack && e.pid !== Net.myPid ? '<button data-t-rtn="' + e.pid + '" class="px-2 py-0.5 bg-white border-2 border-slate-800 rounded-lg text-slate-700">叫他回大廳</button>' : '') + '</div>';
       }).join('') + '</div>';
     }
     var rows = t.entrants.slice().sort(function (a, b) { return (t.totals[b.uid] || 0) - (t.totals[a.uid] || 0); });
-    html += '<table class="w-full text-sm font-bold text-slate-600"><tbody>';
+    if (t.phase === 'ended' && rows.length) {
+      var podOrder = rows.length >= 3 ? [1, 0, 2] : (rows.length === 2 ? [1, 0] : [0]);
+      var podH = ['108px', '82px', '64px'];
+      var podMed = ['medalGold', 'medalSilver', 'medalBronze'];
+      html += '<div class="flex items-end justify-center gap-2 my-3 pt-2">';
+      podOrder.forEach(function (ri2) {
+        var pe = rows[ri2]; if (!pe) return;
+        var avg = t.summaryStats && t.summaryStats[pe.uid] && t.summaryStats[pe.uid].avgTimeMs ? homeFmtSecs(t.summaryStats[pe.uid].avgTimeMs / 1000) : '–';
+        var bg = pe.color === 'rainbow' ? '' : 'background:' + platSafeColor(pe.color) + ';';
+        html += '<div class="flex-1 max-w-[130px] flex flex-col items-center">';
+        html += '<div class="text-xs font-black text-slate-800 truncate max-w-full mb-1">' + platIcon(podMed[ri2]) + ' ' + esc(pe.name) + '</div>';
+        html += '<div class="w-full rounded-t-xl border-[3px] border-slate-800 shadow-[3px_3px_0px_#1e293b] flex flex-col items-center justify-center p-1.5 text-center' + (pe.color === 'rainbow' ? ' plat-rainbow-anim' : '') + '" style="height:' + podH[ri2] + ';' + bg + (ri2 === 0 ? 'background:#fde047;' : 'background:#ffffff;') + '">';
+        html += '<div class="font-black text-base text-slate-900">' + (t.totals[pe.uid] || 0) + ' 分</div>';
+        html += '<div class="font-mono text-[11px] font-bold text-slate-700">平均 ' + avg + '</div>';
+        html += '</div></div>';
+      });
+      html += '</div>';
+      if (t.awards) {
+        html += '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 my-2.5">';
+        [
+          { key: 'fastest', icon: '⚡', title: '最速神手', bg: '#fef3c7' },
+          { key: 'disruptor', icon: '🎯', title: '干擾大師', bg: '#ffedd5' },
+          { key: 'flawless', icon: '✨', title: (t.awards.flawless && t.awards.flawless.label) || '零失誤王', bg: '#dcfce7' }
+        ].forEach(function (aw) {
+          var item = t.awards[aw.key];
+          html += '<div class="rounded-xl border-2 border-slate-800 shadow-[2px_2px_0px_#1e293b] p-2 text-center" style="background:' + aw.bg + '">';
+          html += '<div class="text-xs font-black text-slate-700">' + aw.icon + ' ' + aw.title + '</div>';
+          if (item) html += '<div class="font-black text-sm text-slate-900 truncate mt-0.5">' + esc(item.name) + '</div><div class="font-mono text-[11px] font-bold text-slate-600">' + esc(item.valueText || '') + '</div>';
+          else html += '<div class="text-xs font-bold text-slate-400 mt-1">從缺</div>';
+          html += '</div>';
+        });
+        html += '</div>';
+      }
+    }
+    html += '<div class="overflow-x-auto"><table class="w-full text-sm font-bold text-slate-600"><thead><tr class="text-xs text-slate-400"><th class="text-left py-1">選手</th>';
+    for (var rh = 0; rh < t.history.length; rh++) html += '<th class="text-center px-1">R' + t.history[rh].round + '</th>';
+    html += '<th class="text-right">總分</th></tr></thead><tbody>';
     rows.forEach(function (e, ri) {
       var cells = '';
       for (var r = 0; r < t.history.length; r++) {
@@ -2699,27 +2975,63 @@
         t.history[r].placements.forEach(function (x) { if (x.uid ? x.uid === e.uid : x.pid === e.pid) pl = x; });
         cells += '<td class="text-center px-1">' + (pl ? pl.pts : '–') + '</td>';
       }
-      html += '<tr><td class="py-1">' + (ri < 3 ? platIcon(['medalGold', 'medalSilver', 'medalBronze'][ri]) + ' ' : '') + (ri + 1) + '. <span' // v1.81.0：總結算名次獎牌 SVG + (e.color === 'rainbow' ? ' class="plat-rainbow-anim"' : '') + ' style="display:inline-block;width:10px;height:10px;border-radius:99px;' + (e.color === 'rainbow' ? '' : 'background:' + platSafeColor(e.color) + ';') + 'vertical-align:middle"></span> ' + esc(e.name) + (e.uid === Net.myUid ? '（你）' : '') + (t.wins[e.uid] ? ' <span class="text-xs text-slate-400">' + platIcon('crown') + '×' + t.wins[e.uid] + '</span>' : '') + '</td>' + cells + '<td class="text-right font-black text-slate-800"><span data-pc="' + (t.totals[e.uid] || 0) + '" data-pc-key="tourn-' + e.uid + '">' + (t.totals[e.uid] || 0) + '</span> 分</td></tr>';
+      html += '<tr><td class="py-1">' + (ri < 3 ? platIcon(['medalGold', 'medalSilver', 'medalBronze'][ri]) + ' ' : '') + (ri + 1) + '. <span' + (e.color === 'rainbow' ? ' class="plat-rainbow-anim"' : '') + ' style="display:inline-block;width:10px;height:10px;border-radius:99px;' + (e.color === 'rainbow' ? '' : 'background:' + platSafeColor(e.color) + ';') + 'vertical-align:middle"></span> ' + esc(e.name) + (e.uid === Net.myUid ? '（你）' : '') + (t.wins[e.uid] ? ' <span class="text-xs text-slate-400">' + platIcon('crown') + '×' + t.wins[e.uid] + '</span>' : '') + '</td>' + cells + '<td class="text-right font-black text-slate-800"><span data-pc="' + (t.totals[e.uid] || 0) + '" data-pc-key="tourn-' + e.uid + '">' + (t.totals[e.uid] || 0) + '</span> 分</td></tr>';
     });
-    html += '</tbody></table>';
+    html += '</tbody></table></div>';
     var last = t.history[t.history.length - 1];
     if (last && (t.phase === 'standings' || t.phase === 'playoff-pending' || t.phase === 'ended')) {
-      html += '<div class="mt-2 text-xs font-bold text-slate-500">' + (last.round > t.totalRounds ? '加賽' : '第 ' + last.round + ' 局') + '名次：' + last.placements.map(function (pl) { return (pl.rank <= 3 ? platIcon(['medalGold', 'medalSilver', 'medalBronze'][pl.rank - 1]) + ' ' : '') + pl.rank + '. ' + esc(pl.name) + '（' + pl.pts + ' 分' + (pl.finished ? '' : '・未完成 ' + pl.progress + '%') + '）'; }).join('　') + '</div>'; // v1.81.0：名次獎牌 SVG、暱稱 esc
+      html += '<div class="mt-2.5 flex flex-col gap-1">';
+      last.placements.forEach(function (pl) {
+        var stLabel = pl.finished ? ('完賽用時 ' + (pl.timeMs > 0 ? homeFmtSecs(pl.timeMs / 1000) : '–')) : (pl.boom ? ('💥 踩雷出局（進度 ' + pl.progress + '%）') : ('未完賽（進度 ' + pl.progress + '%）'));
+        html += '<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border-2 border-slate-800 bg-white text-xs font-black">';
+        html += '<span>' + (pl.rank <= 3 ? platIcon(['medalGold', 'medalSilver', 'medalBronze'][pl.rank - 1]) + ' ' : '') + pl.rank + '. ' + esc(pl.name) + '</span>';
+        html += '<span class="text-slate-600 font-mono">' + esc(stLabel) + ' · ' + pl.pts + ' 分</span>';
+        html += '</div>';
+      });
+      html += '</div>';
+      var myPl = null;
+      last.placements.forEach(function (pl) { if (pl.uid === Net.myUid) myPl = pl; });
+      if (myPl && t.phase === 'standings') {
+        html += '<div class="mt-2 grid grid-cols-2 gap-2">';
+        html += '<div class="rounded-lg border-2 border-slate-800 bg-rose-50 px-2.5 py-1.5 text-center"><div class="text-[11px] font-bold text-slate-500">本局錯誤次數</div><div class="font-mono font-black text-base text-slate-900">' + (myPl.errors || 0) + ' 次</div></div>';
+        html += '<div class="rounded-lg border-2 border-slate-800 bg-sky-50 px-2.5 py-1.5 text-center"><div class="text-[11px] font-bold text-slate-500">道具命中對手</div><div class="font-mono font-black text-base text-slate-900">' + (myPl.itemHits || 0) + ' 次</div></div>';
+        html += '</div>';
+      }
     }
     var missingBack = t.entrants.filter(function (e) { var a = (t.acks || {})[e.uid] || {}; return a.lobby !== t.round; }).length;
-    if (Net.isHost && t.phase === 'standings') html += '<button id="t-next" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 ' + (missingBack ? 'bg-rose-400' : 'bg-[#f59e0b]') + ' border-[3px] border-slate-800 rounded-xl font-black text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify(missingBack ? '🚀 強制開始第 ' + (t.round + 1) + ' 局（還有 ' + missingBack + ' 人未回來）' : '▶ 開始第 ' + (t.round + 1) + ' 局：' + tournGameName(t.rounds[t.round])) + '</button>';
+    if (t.phase === 'standings') {
+      var nextG = t.rounds[t.round];
+      var cdRem = t.nextAt ? Math.max(0, Math.ceil((t.nextAt - Date.now()) / 1000)) : 0;
+      if (t.nextAt > 0) {
+        html += '<div id="t-cd-banner" class="mt-2.5 px-3 py-2 rounded-xl border-2 border-slate-800 bg-amber-100 text-center font-black text-sm text-slate-900">⏱️ 下一局（' + esc(tournGameName(nextG)) + '）倒數 <span id="t-cd-sec" class="font-mono">' + cdRem + '</span> 秒</div>';
+      }
+      if (Net.isHost) {
+        html += '<button id="t-next" class="plat-btn-hard plat-btn-hard-3 w-full mt-2.5 py-2.5 ' + (missingBack ? 'bg-rose-400' : 'bg-[#f59e0b]') + ' border-[3px] border-slate-800 rounded-xl font-black text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify(missingBack ? '🚀 強制開始第 ' + (t.round + 1) + ' 局（還有 ' + missingBack + ' 人未回來）' : '▶ 立即進入第 ' + (t.round + 1) + ' 局：' + tournGameName(nextG)) + '</button>';
+        if (t.nextAt > 0) html += '<button id="t-cd-cancel" class="plat-btn-hard plat-btn-hard-2 w-full mt-2 py-2 bg-white border-[3px] border-slate-800 rounded-xl font-black text-slate-700 shadow-[2px_2px_0px_rgba(30,41,59,1)]">取消倒數</button>';
+      } else {
+        html += '<div class="text-center text-slate-500 font-bold text-xs mt-2">' + platIconify('⏳ 等待房主或倒數進入下一局…') + '</div>';
+      }
+    }
     if (Net.isHost && t.phase === 'playoff-pending') html += '<button id="t-playoff" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 bg-rose-400 border-[3px] border-slate-800 rounded-xl font-black text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify(missingBack ? '🚀 強制加賽（還有 ' + missingBack + ' 人未回來）' : '▶ 加賽一局：數橋大亂鬥') + '</button>';
     if (Net.isHost && (t.phase === 'standings' || t.phase === 'playoff-pending')) html += '<button id="t-abort" class="plat-btn-hard plat-btn-hard-3 w-full mt-2 py-2 bg-white border-[3px] border-slate-300 rounded-xl font-black text-slate-500 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify('✖ 中止賽程') + '</button>';
     if (Net.isHost && t.phase === 'ended') html += '<button id="t-abort" class="plat-btn-hard plat-btn-hard-3 w-full mt-3 py-2.5 bg-white border-[3px] border-slate-800 rounded-xl font-black text-slate-700 shadow-[3px_3px_0px_rgba(30,41,59,1)]">' + platIconify('🏁 結束賽程（回房間）') + '</button>';
-    if (!Net.isHost && (t.phase === 'standings' || t.phase === 'playoff-pending')) html += '<div class="text-center text-slate-400 font-bold text-xs mt-2">' + platIconify('⏳ 等待房主開始下一局…') + '</div>';
+    if (!Net.isHost && t.phase === 'playoff-pending') html += '<div class="text-center text-slate-400 font-bold text-xs mt-2">' + platIconify('⏳ 等待房主開始下一局…') + '</div>';
     html += '</div></div>';
     panel.innerHTML = html;
     platCountify(panel); // v1.53.0：總分以滾輪續滾到新值（跨局不重畫歸零）
+    if (t.phase === 'standings' && t.nextAt > 0) {
+      _tournCdTick = setInterval(function () {
+        var secEl = panel.querySelector('#t-cd-sec');
+        if (!secEl || !Net.tourn || !Net.tourn.nextAt) { clearInterval(_tournCdTick); _tournCdTick = null; return; }
+        secEl.textContent = String(Math.max(0, Math.ceil((Net.tourn.nextAt - Date.now()) / 1000)));
+      }, 300);
+    }
     var feb = panel.querySelector('#t-forceend'); if (feb) feb.onclick = function () { if (Net.tourn && !Net.tourn.settled) tournSettle(); };
-    var nb = panel.querySelector('#t-next'); if (nb) nb.onclick = function () { var tt = Net.tourn; if (!tt) return; tt.round++; tt.phase = 'playing'; tournStartRound(); };
+    var nb = panel.querySelector('#t-next'); if (nb) nb.onclick = function () { var tt = Net.tourn; if (!tt) return; if (tt.nextTimer) { clearTimeout(tt.nextTimer); tt.nextTimer = null; } tt.nextAt = 0; tt.round++; tt.phase = 'playing'; tournStartRound(); };
+    var cdc = panel.querySelector('#t-cd-cancel'); if (cdc) cdc.onclick = function () { tournCancelCountdown(); };
     var pb = panel.querySelector('#t-playoff'); if (pb) pb.onclick = function () { var tt = Net.tourn; if (!tt) return; tt.round = tt.totalRounds + 1; tt.phase = 'playoff'; tournStartRound(); };
     var ab = panel.querySelector('#t-abort'); if (ab) ab.onclick = function () { tournAbort(); };
-    panel.querySelectorAll('[data-t-resend]').forEach(function (b) { b.onclick = function () { var pid2 = b.getAttribute('data-t-resend'); var c2 = Net.conns[pid2]; var tt2 = Net.tourn; if (c2 && tt2) { platSend(c2, { kind: 'launch', game: tt2.curGame, mode: 'brawl', tourn: tournSess() }); var en = tt2.entrants.find(function (x) { return x.pid === pid2; }); sysChat('📨 已重送進場邀請給 ' + (en ? en.name : '玩家')); } }; });
+    panel.querySelectorAll('[data-t-resend]').forEach(function (b) { b.onclick = function () { var pid2 = b.getAttribute('data-t-resend'); var c2 = Net.conns[pid2]; var tt2 = Net.tourn; if (c2 && tt2) { platSend(c2, { kind: 'launch', game: tt2.curGame, mode: 'brawl', tourn: tournSess(), spectators: hubSpecUids() }); var en = tt2.entrants.find(function (x) { return x.pid === pid2; }); sysChat('📨 已重送進場邀請給 ' + (en ? en.name : '玩家')); } }; });
     panel.querySelectorAll('[data-t-rtn]').forEach(function (b) { b.onclick = function () { var pid3 = b.getAttribute('data-t-rtn'); var c3 = Net.conns[pid3]; if (c3) { platSend(c3, { kind: 'return' }); sysChat('📨 已請他回大廳'); } }; });
     // 小局結算頒獎台：history 新增一筆且處於結算相態時播一次（房主/來賓/接管皆經 renderTourn 觸發）
     if ((t.phase === 'standings' || t.phase === 'playoff-pending' || t.phase === 'ended') && t.history && t.history.length) {
@@ -2732,6 +3044,7 @@
   function updateDock() {
     // v1.12.5：下方正方形 dock 條已刪（使用者指示）——聊天/視訊/離開房間統一收進 PlatRoom 卡片內的膠囊＋離開鈕（房間頁全分頁，含錦標賽）
     window.__PLAT_SESSION_ACTIVE = !!Net.active;
+    if (typeof renderHomeActiveRoom === 'function') renderHomeActiveRoom();
     if (window.PlatDock) window.PlatDock._emit();
   }
   window.__PLAT_UPDATE_DOCK = updateDock;
@@ -2938,7 +3251,7 @@
       var hasVidCtl = ds.videoOn || ds.remoteCount > 0;
       var popBtn = 'plat-btn-hard plat-btn-hard-2 w-12 h-12 border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-xl shadow-[2px_2px_0px_#1e293b] active:translate-y-[2px] active:shadow-none transition-all bg-white';
       h += '<div class="pr-dock flex items-center gap-0.5 md:gap-1 p-1 relative">';
-      h += '<button data-pb="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + ds.unread + '</span>' : '') + '</button>';
+      h += '<button data-pb="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + (ds.unread > 99 ? '99+' : ds.unread) + '</span>' : '') + '</button>';
       h += '<button data-pb="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon('video') + (hasVidCtl ? '<span style="font-size:9px;opacity:.75;margin-left:1px">▴</span>' : '') + '</button>';
       if (hasVidCtl && (PB.dockOpen || pbDying('dock'))) {
         h += '<div data-pbmenu="dock" style="transform-origin:100% 100%" class="absolute bottom-full mb-3 right-0 flex flex-col gap-2 bg-white border-[3px] border-slate-800 p-2 rounded-2xl shadow-[4px_4px_0px_rgba(30,41,59,1)] z-50 ' + (PB.dockOpen ? 'plat-pop-in' : 'plat-pop-out') + '">';
@@ -3341,7 +3654,7 @@
     var ds = dock.getState();
     var dbtn = 'position:relative;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;font-size:17px;line-height:1;background:transparent;border:none;cursor:pointer';
     var h = '<div class="flex items-center gap-0.5 md:gap-1 bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner">';
-    h += '<button data-ph="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + ds.unread + '</span>' : '') + '</button>';
+    h += '<button data-ph="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + (ds.unread > 99 ? '99+' : ds.unread) + '</span>' : '') + '</button>';
     h += '<button data-ph="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac : '') + '">' + platIcon('video') + '</button>';
     if (ds.videoOn) h += '<button data-ph="dock-mic" title="麥克風" style="' + dbtn + (!ds.micMuted ? ';background:' + ac : '') + '">' + platIcon(ds.micMuted ? 'micOff' : 'mic') + '</button>';
     if (ds.videoOn || ds.remoteCount > 0) h += '<button data-ph="dock-speaker" title="喇叭" style="' + dbtn + (ds.speakerOn ? ';background:' + ac : '') + '">' + platIcon(ds.speakerOn ? 'speaker' : 'speakerOff') + '</button>';
@@ -3569,7 +3882,7 @@
       if (!el) return;
       if (PF.el && PF.el !== el) window.PlatFrame.detach(PF.el);
       PF.el = el;
-      el.innerHTML = '<div data-pframe="1" class="plat-game-frame w-full h-full max-w-[1200px] mx-auto rounded-xl border-4 border-slate-800 shadow-[8px_8px_0px_rgba(30,41,59,1)] flex flex-col relative z-10 overflow-hidden" style="background:' + ((cfg && cfg.paper) || '#fffaf0') + '">'
+      el.innerHTML = '<div data-pframe="1" class="plat-game-frame w-full h-full max-w-[1200px] mx-auto rounded-xl border-4 border-slate-800 shadow-[8px_8px_0px_rgba(30,41,59,1)] flex flex-col relative z-10 overflow-visible" style="background:' + ((cfg && cfg.paper) || '#fffaf0') + '">'
         + '<div data-pframe-top="1"></div>'
          + '<div data-pframe-body="1" class="plat-game-body ' + ((cfg && cfg.bodyCls) || 'flex-1 w-full px-2 py-2 md:px-4 md:py-3') + '"></div></div>';
       PF.top = el.querySelector('[data-pframe-top]');
@@ -3622,7 +3935,7 @@
     var ds = dock.getState();
     var dbtn = 'position:relative;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;font-size:17px;line-height:1;background:transparent;border:none;cursor:pointer;color:#ffffff'; // v1.79.0：深色膠囊上 SVG 用白、啟用態底 accent 字 ink
     var h = '<div class="pr-dock flex items-center gap-0.5 md:gap-1 p-1">';
-    h += '<button data-pr="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + ds.unread + '</span>' : '') + '</button>';
+    h += '<button data-pr="dock-chat" title="聊天室" style="' + dbtn + (ds.chatOpen ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon('chat') + (ds.unread > 0 && !ds.chatOpen ? '<span style="position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9999px;background:#ef4444;color:#fff;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1.5px solid #1e293b">' + (ds.unread > 99 ? '99+' : ds.unread) + '</span>' : '') + '</button>';
     h += '<button data-pr="dock-video" title="視訊" style="' + dbtn + (ds.videoOn ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon('video') + '</button>';
     if (ds.videoOn) h += '<button data-pr="dock-mic" title="麥克風" style="' + dbtn + (!ds.micMuted ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon(ds.micMuted ? 'micOff' : 'mic') + '</button>';
     if (ds.videoOn || ds.remoteCount > 0) h += '<button data-pr="dock-speaker" title="喇叭" style="' + dbtn + (ds.speakerOn ? ';background:' + ac + ';color:#0f172a' : '') + '">' + platIcon(ds.speakerOn ? 'speaker' : 'speakerOff') + '</button>';
@@ -3685,7 +3998,7 @@
           c += '<button data-pr="ready"' + (st.myReady ? '' : ' data-pr-bob="1"') + ' class="plat-btn-hard plat-btn-hard-3 flex-1 py-3 rounded-xl border-[3px] border-slate-800 font-black text-base shadow-[3px_3px_0px_rgba(30,41,59,1)]" style="background:' + (st.myReady ? ac : '#ffffff') + ';color:' + (st.myReady ? '#0f172a' : '#64748b') + '">' + prLiteSpan('ready', st.myReady ? (st.readyOn || '✅ 已準備') : (st.readyOff || '✋ 準備好了'), true) + '</button>'; // v1.79.0：ready 經 prLiteSpan iconify 路徑放 SVG，lite 滾換邏輯不變
         }
         if (st.mySpectator !== null && st.mySpectator !== undefined) {
-          c += '<button data-pr="spectator" class="plat-btn-hard plat-btn-hard-3 px-4 py-3 rounded-xl border-[3px] border-slate-800 font-black text-base shadow-[3px_3px_0px_rgba(30,41,59,1)] ' + (st.mySpectator ? 'bg-sky-300 text-slate-900' : 'bg-white text-slate-500') + '">' + platIconify('👁️ 觀戰') + '</button>';
+          c += '<button data-pr="spectator" class="plat-btn-hard plat-btn-hard-3 px-4 py-3 rounded-xl border-[3px] border-slate-800 font-black text-base shadow-[3px_3px_0px_rgba(30,41,59,1)] ' + (st.mySpectator ? 'bg-sky-300 text-slate-900' : 'bg-white text-slate-500') + '">' + platIconify(st.mySpectator ? '👁️ 取消觀戰' : '👁️ 切換觀戰') + '</button>';
         }
         c += '</div>';
       }
@@ -3890,7 +4203,7 @@
   })();
 
   // ---------- 共用結算畫面 PlatResults（數獨/數橋大亂鬥共用同一框架；遊戲只餵 spec：條目/判定/按鈕） ----------
-  var PR2 = { spec: null, json: '' };
+  var PR2 = { spec: null, json: '', cdTimer: null };
   function pr2El() {
     var el = document.getElementById('plat-results');
     if (!el) {
@@ -3899,6 +4212,13 @@
       el.style.cssText = 'position:fixed;inset:0;z-index:850;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.45);padding:16px'; // v1.81.0：結算 overlay 去 backdrop-blur（半透明保留）
       document.body.appendChild(el);
       el.addEventListener('click', function (e) {
+        var cdBtn = e.target && e.target.closest ? e.target.closest('[data-pres-cd]') : null;
+        if (cdBtn && !cdBtn.disabled && PR2.spec && PR2.spec.countdown) {
+          var cdAct = cdBtn.getAttribute('data-pres-cd');
+          if (cdAct === 'now' && PR2.spec.countdown.onNow) { try { PR2.spec.countdown.onNow(); } catch (err) {} }
+          else if (cdAct === 'cancel' && PR2.spec.countdown.onCancel) { try { PR2.spec.countdown.onCancel(); } catch (err) {} }
+          return;
+        }
         var b = e.target && e.target.closest ? e.target.closest('[data-pres]') : null;
         if (b && !b.disabled && PR2.spec && PR2.spec.onAction) { try { PR2.spec.onAction(b.getAttribute('data-pres')); } catch (err) {} }
       });
@@ -3970,6 +4290,23 @@
       for (var si = 0; si < 3; si++) h += '<span style="font-size:2.2rem;line-height:1' + (si < s.stars ? ';animation:platStarPop .35s cubic-bezier(.22,1,.36,1) both;animation-delay:' + (200 + si * 320) + 'ms' : ';opacity:.2;filter:grayscale(1)') + '">' + platIcon('starGold') + '</span>'; // 獲星逐顆 pop-in（v1.65.5）；v1.81.0 星 SVG
       h += '</div>';
     }
+    if (s.myStats) {
+      h += '<div class="grid grid-cols-2 gap-2 my-3">';
+      if (s.myStats.timeText) h += '<div class="col-span-2 rounded-xl border-2 border-slate-800 bg-amber-50 px-3 py-1.5 text-center"><span class="text-xs font-bold text-slate-500">完賽用時 </span><span class="font-mono font-black text-slate-900">' + pbEsc(s.myStats.timeText) + '</span></div>';
+      h += '<div class="rounded-xl border-2 border-slate-800 bg-rose-50 px-3 py-1.5 text-center"><div class="text-[11px] font-bold text-slate-500">錯誤次數</div><div class="font-mono font-black text-base text-slate-900">' + (Number(s.myStats.errors) || 0) + ' 次</div></div>';
+      h += '<div class="rounded-xl border-2 border-slate-800 bg-sky-50 px-3 py-1.5 text-center"><div class="text-[11px] font-bold text-slate-500">道具命中</div><div class="font-mono font-black text-base text-slate-900">' + (Number(s.myStats.itemHits) || 0) + ' 次</div></div>';
+      h += '</div>';
+    }
+    if (s.countdown && s.countdown.nextAt > 0) {
+      var cdSec = Math.max(0, Math.ceil((s.countdown.nextAt - Date.now()) / 1000));
+      h += '<div class="my-3 rounded-xl border-2 border-slate-800 bg-amber-100 p-2.5 text-center">';
+      h += '<div class="font-black text-sm text-slate-900">⏱️ 即將進入下一局 (<span id="pres-cd-sec" class="font-mono">' + cdSec + '</span>s)</div>';
+      if (s.countdown.canControl) {
+        h += '<div class="flex gap-2 mt-2"><button type="button" data-pres-cd="now" class="plat-btn-hard plat-btn-hard-2 flex-1 py-1.5 rounded-lg border-2 border-slate-800 bg-amber-300 font-black text-xs text-slate-900">▶ 立即進入下一局</button>';
+        h += '<button type="button" data-pres-cd="cancel" class="plat-btn-hard plat-btn-hard-2 flex-1 py-1.5 rounded-lg border-2 border-slate-800 bg-white font-black text-xs text-slate-700">取消倒數</button></div>';
+      }
+      h += '</div>';
+    }
     if (s.buttons && s.buttons.length) {
       h += '<div class="flex justify-center gap-2 mt-4 flex-wrap">';
       s.buttons.forEach(function (b) {
@@ -3982,16 +4319,24 @@
     h += '</div>';
     el.innerHTML = h;
     el.style.display = 'flex';
+    if (PR2.cdTimer) { clearInterval(PR2.cdTimer); PR2.cdTimer = null; }
+    if (s.countdown && s.countdown.nextAt > 0) {
+      PR2.cdTimer = setInterval(function () {
+        var cdEl = document.getElementById('pres-cd-sec');
+        if (!cdEl || !PR2.spec || !PR2.spec.countdown || !PR2.spec.countdown.nextAt) { clearInterval(PR2.cdTimer); PR2.cdTimer = null; return; }
+        cdEl.textContent = String(Math.max(0, Math.ceil((PR2.spec.countdown.nextAt - Date.now()) / 1000)));
+      }, 300);
+    }
     if (s.stars) { for (var sj = 0; sj < s.stars && sj < 3; sj++) (function (d) { setTimeout(function () { try { if (window.PlatAudio) window.PlatAudio.play('star'); } catch (e) {} }, d); })(200 + sj * 320); } // 星星逐顆輕響（v1.65.5 孤兒裁示復原）
   }
   window.PlatResults = {
     show: function (spec) {
       var j = '';
-      try { j = JSON.stringify(spec, function (k, v) { return k === 'onAction' ? undefined : v; }); } catch (e) {}
-      if (j && j === PR2.json && PR2.spec) { PR2.spec.onAction = spec.onAction; return; }
+      try { j = JSON.stringify(spec, function (k, v) { return (k === 'onAction' || k === 'onNow' || k === 'onCancel') ? undefined : v; }); } catch (e) {}
+      if (j && j === PR2.json && PR2.spec) { PR2.spec.onAction = spec.onAction; if (PR2.spec.countdown && spec.countdown) { PR2.spec.countdown.onNow = spec.countdown.onNow; PR2.spec.countdown.onCancel = spec.countdown.onCancel; } return; }
       PR2.json = j; PR2.spec = spec; pr2Render();
     },
-    hide: function () { if (!PR2.spec && !PR2.json) return; platFadeOut(pr2El(), function () { PR2.spec = null; PR2.json = ''; pr2Render(); }); },
+    hide: function () { if (PR2.cdTimer) { clearInterval(PR2.cdTimer); PR2.cdTimer = null; } if (!PR2.spec && !PR2.json) return; platFadeOut(pr2El(), function () { PR2.spec = null; PR2.json = ''; pr2Render(); }); },
     _visible: function () { return !!PR2.spec; }
   };
 
@@ -4369,8 +4714,9 @@
       return;
     }
     navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function (stream) {
-      Net.localStream = stream; Net.videoOn = true; Net.micMuted = true;
+      Net.localStream = stream; Net.videoOn = true; Net.micMuted = true; Net.speakerOn = false;
       var at = stream.getAudioTracks()[0]; if (at) at.enabled = false; // 麥克風預設關閉
+      document.querySelectorAll('.plat-remote-video').forEach(function (v) { v.muted = true; });
       renderVideos();
       Net.roster.forEach(function (p) { if (p.pid !== Net.myPid) callPeer(p.pid); });
       broadcastMic();
@@ -4552,7 +4898,19 @@
       });
       var progEl = $('home-daily-progress'); if (progEl) progEl.textContent = '今日進度 ' + doneCount + '/4';
       var streakEl = $('home-daily-streak'); if (streakEl) streakEl.textContent = '連續 ' + bestStreak + ' 天';
+      renderHomeActiveRoom();
     } catch (e) {}
+  }
+  function renderHomeActiveRoom() {
+    var box = $('home-active-room');
+    if (!box) return;
+    if (Net.active && Net.code) {
+      var tx = $('home-active-room-text');
+      if (tx) tx.textContent = '目前仍在房間 #' + Net.code;
+      box.style.display = 'flex';
+    } else {
+      box.style.display = 'none';
+    }
   }
   window.__PLAT_HOME_DAILY = renderHomeDaily;
 
@@ -4573,6 +4931,31 @@
     var qrBtn = $('lob-qr-scan'); if (qrBtn) qrBtn.onclick = function () { startQrScan(); };
     var qrBtn2 = $('lob-qr-scan2'); if (qrBtn2) qrBtn2.onclick = function () { startQrScan(); };
     var qrCancel = $('plat-qr-cancel'); if (qrCancel) qrCancel.onclick = function () { stopQrScan(); };
+    var homeJoinCode = $('home-join-code');
+    var homeJoinBtn = $('home-join-btn');
+    var homeQrBtn = $('home-qr-btn');
+    var homeCreateBtn = $('home-create-btn');
+    if (homeJoinCode) {
+      homeJoinCode.addEventListener('input', function () { homeJoinCode.value = homeJoinCode.value.replace(/\D/g, '').slice(0, 4); });
+      homeJoinCode.addEventListener('keydown', function (e) { if (e.key === 'Enter' && homeJoinBtn) homeJoinBtn.click(); });
+    }
+    if (homeJoinBtn) homeJoinBtn.onclick = function () {
+      var code = homeJoinCode ? (homeJoinCode.value || '').replace(/\D/g, '').slice(0, 4) : '';
+      Net.lobMode = 'join';
+      var jr = $('lob-joinrow'); if (jr) jr.style.display = 'block';
+      lobbyMsg('');
+      window.PLAT_show('lobby');
+      showStep('nick');
+      var lobCode = $('lob-code'); if (lobCode && code) lobCode.value = code;
+    };
+    if (homeQrBtn) homeQrBtn.onclick = function () { startQrScan(); };
+    if (homeCreateBtn) homeCreateBtn.onclick = function () {
+      Net.lobMode = 'create';
+      var jr = $('lob-joinrow'); if (jr) jr.style.display = 'none';
+      lobbyMsg('');
+      window.PLAT_show('lobby');
+      showStep('nick');
+    };
     var rjBtn = $('lob-rejoin');
     if (rjBtn) { refreshRejoin(); rjBtn.onclick = doRejoin; }
     $('lob-back').onclick = function () { lobbyMsg(''); showStep('entry'); };
@@ -4611,8 +4994,14 @@
       if (pk) { if (Net.isHost && !Net.tourn) { var pr = String(pk.getAttribute('data-tpick')).split(':'); tournPickSetRound(Number(pr[0]), pr[1]); } return; }
       var md = t.closest('[data-tmode]');
       if (md) { if (Net.isHost && !Net.tourn) tournPickSetMode(md.getAttribute('data-tmode')); return; }
+      var ta = t.closest('[data-tadd]');
+      if (ta) { if (Net.isHost && !Net.tourn) tournPickAdd(ta.getAttribute('data-tadd')); return; }
+      var td = t.closest('[data-tdel]');
+      if (td) { if (Net.isHost && !Net.tourn) tournPickDel(Number(td.getAttribute('data-tdel'))); return; }
       if (t.closest('#t-rotate')) { if (Net.isHost && !Net.tourn) tournPickRotate(); }
     });
+    var actRoomBtn = $('home-active-room-btn');
+    if (actRoomBtn) actRoomBtn.onclick = function () { window.PLAT_show('lobby'); };
     document.addEventListener('change', function (e) { // v1.83.0：站數下拉（1–20）＋逐站規格下拉；房主權威，來賓唯讀（select 本身 disabled，handler 再擋一層）
       var t = e.target; if (!t || !t.getAttribute || !Net.isHost || Net.tourn) return;
       if (t.getAttribute('data-tcount-sel')) { tournPickSetCount(Number(t.value)); return; }

@@ -422,3 +422,17 @@
 @media (max-width: 480px) { .plat-keypad .plat-key-many { font-size: 0.8rem; } }
 .plat-ic-wrap { display: inline-flex; align-items: center; }
 .plat-ic-wrap .plat-ic { width: 1.15em; height: 1.15em; }
+
+/* v2.0.0 Neo-Brutalist helpers & opaque water-balloon frost overlay */
+.hard-shadow-lg { box-shadow: 8px 8px 0 #1E293B; }
+@media (max-width: 767px) { .hard-shadow-lg { box-shadow: 6px 6px 0 #1E293B; } }
+.hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+.hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }
+.frost-overlay {
+    background: radial-gradient(circle at 50% 45%, rgba(224,242,254,0.98) 0%, rgba(125,211,252,0.97) 55%, rgba(14,165,233,0.96) 100%);
+    border: 3px solid #0284C7;
+}
+.frost-overlay-god {
+    background: radial-gradient(circle at 50% 45%, rgba(224,242,254,0.92) 0%, rgba(125,211,252,0.88) 55%, rgba(14,165,233,0.84) 100%);
+    border: 2px solid #38BDF8;
+}

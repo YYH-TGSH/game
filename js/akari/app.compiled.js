@@ -396,19 +396,27 @@ function AkariGame() {
     _useState22 = _slicedToArray(_useState21, 2),
     elapsed = _useState22[0],
     setElapsed = _useState22[1];
-  var _useState23 = useState('tap'),
+  var _useState23 = useState(false),
     _useState24 = _slicedToArray(_useState23, 2),
-    mode = _useState24[0],
-    setMode = _useState24[1]; // tap 鉛筆 | draft 草稿 | cross 塗叉（PlatBar 模式循環，比照數橋三模式）
-  var _useState25 = useState(1),
+    showSaveModal = _useState24[0],
+    setShowSaveModal = _useState24[1];
+  var _useState25 = useState(''),
     _useState26 = _slicedToArray(_useState25, 2),
-    zoom = _useState26[0],
-    setZoom = _useState26[1];
-  // 適應模式循環（2026-11-21 項2：比照數獨/數橋補齊；0=手動 1=適應寬度 2=適應高度 3=自動）。預設手動、zoom=1 基線不變
-  var _useState27 = useState(0),
+    saveCode = _useState26[0],
+    setSaveCode = _useState26[1];
+  var _useState27 = useState('tap'),
     _useState28 = _slicedToArray(_useState27, 2),
-    zoomModeIdx = _useState28[0],
-    setZoomModeIdx = _useState28[1];
+    mode = _useState28[0],
+    setMode = _useState28[1]; // tap 鉛筆 | draft 草稿 | cross 塗叉（PlatBar 模式循環，比照數橋三模式）
+  var _useState29 = useState(1),
+    _useState30 = _slicedToArray(_useState29, 2),
+    zoom = _useState30[0],
+    setZoom = _useState30[1];
+  // 適應模式循環（2026-11-21 項2：比照數獨/數橋補齊；0=手動 1=適應寬度 2=適應高度 3=自動）。預設手動、zoom=1 基線不變
+  var _useState31 = useState(0),
+    _useState32 = _slicedToArray(_useState31, 2),
+    zoomModeIdx = _useState32[0],
+    setZoomModeIdx = _useState32[1];
   var zoomModeIdxRef = useRef(0);
   var boardScrollRef = useRef(null);
   var ZOOM_GLYPHS = ['1X', '↔️', '↕️', '🔲'];
@@ -485,26 +493,26 @@ function AkariGame() {
       return window.removeEventListener('resize', onR);
     };
   }, []);
-  var _useState29 = useState(null),
-    _useState30 = _slicedToArray(_useState29, 2),
-    winInfo = _useState30[0],
-    setWinInfo = _useState30[1]; // {secs, isDaily, dateStr}
-  var _useState31 = useState(function () {
+  var _useState33 = useState(null),
+    _useState34 = _slicedToArray(_useState33, 2),
+    winInfo = _useState34[0],
+    setWinInfo = _useState34[1]; // {secs, isDaily, dateStr}
+  var _useState35 = useState(function () {
       try {
         return platAudio().isMuted();
       } catch (e) {
         return false;
       }
     }),
-    _useState32 = _slicedToArray(_useState31, 2),
-    muted = _useState32[0],
-    setMuted = _useState32[1];
-  var _useState33 = useState(function () {
+    _useState36 = _slicedToArray(_useState35, 2),
+    muted = _useState36[0],
+    setMuted = _useState36[1];
+  var _useState37 = useState(function () {
       return readDailyStreak();
     }),
-    _useState34 = _slicedToArray(_useState33, 2),
-    streakInfo = _useState34[0],
-    setStreakInfo = _useState34[1];
+    _useState38 = _slicedToArray(_useState37, 2),
+    streakInfo = _useState38[0],
+    setStreakInfo = _useState38[1];
   var screenRef = useRef(screen);
   screenRef.current = screen;
   var sizeIdRef = useRef(sizeId);
@@ -544,31 +552,31 @@ function AkariGame() {
     past: [],
     future: []
   });
-  var _useState35 = useState(0),
-    _useState36 = _slicedToArray(_useState35, 2),
-    histVer = _useState36[0],
-    setHistVer = _useState36[1];
-  // ---------- 合作模式（v1.74.0 項5，比照地雷 ACT/DO 房主權威）：共用盤面、owners 標記者、本地草稿不外同步 ----------
-  var ownersRef = useRef([]);
-  var _useState37 = useState([]),
-    _useState38 = _slicedToArray(_useState37, 2),
-    owners = _useState38[0],
-    setOwners = _useState38[1];
-  var coopDraftRef = useRef(new Set());
   var _useState39 = useState(0),
     _useState40 = _slicedToArray(_useState39, 2),
-    coopDraftVer = _useState40[0],
-    setCoopDraftVer = _useState40[1];
+    histVer = _useState40[0],
+    setHistVer = _useState40[1];
+  // ---------- 合作模式（v1.74.0 項5，比照地雷 ACT/DO 房主權威）：共用盤面、owners 標記者、本地草稿不外同步 ----------
+  var ownersRef = useRef([]);
+  var _useState41 = useState([]),
+    _useState42 = _slicedToArray(_useState41, 2),
+    owners = _useState42[0],
+    setOwners = _useState42[1];
+  var coopDraftRef = useRef(new Set());
+  var _useState43 = useState(0),
+    _useState44 = _slicedToArray(_useState43, 2),
+    coopDraftVer = _useState44[0],
+    setCoopDraftVer = _useState44[1];
   var coopHistRef = useRef({
     past: [],
     future: []
   }); // 條目 {gid, idx, prev, v} 或 {gid, draft:true, idx, prev}；同 gid＝一手勢一步
   var actGidRef = useRef(0);
   var coopWonRef = useRef(0);
-  var _useState41 = useState(0),
-    _useState42 = _slicedToArray(_useState41, 2),
-    coopWonMs = _useState42[0],
-    setCoopWonMs = _useState42[1];
+  var _useState45 = useState(0),
+    _useState46 = _slicedToArray(_useState45, 2),
+    coopWonMs = _useState46[0],
+    setCoopWonMs = _useState46[1];
   function isCoop() {
     return mpRef.current.on && mpRef.current.mode === 'coop';
   }
@@ -639,82 +647,178 @@ function AkariGame() {
     });
     histRestore(nxt);
   }
+  function doReset() {
+    if (isCoop() || !canPlayNow()) return;
+    var cur = cellsRef.current;
+    var changed = false;
+    var next = cur.slice();
+    for (var i = 0; i < next.length; i++) {
+      if (next[i] !== 0 && next[i] !== 3) {
+        next[i] = 0;
+        changed = true;
+      } // 保留禮物鎖定燈 (3)
+    }
+    if (!changed) return;
+    histPush(cur);
+    applyCells(next);
+  }
+  function handleSaveCode() {
+    if (!puzzle) return;
+    var data = {
+      g: 'akari',
+      v: 1,
+      sz: puzzle.w,
+      d: isDaily ? dailyDate : null,
+      p: puzzle,
+      c: cellsRef.current.slice(),
+      t: elapsed
+    };
+    try {
+      var code = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+      setSaveCode(code);
+      var ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        itemSay('✅ 已產生並複製代碼！');
+      } catch (e) {}
+      document.body.removeChild(ta);
+    } catch (e) {
+      itemSay('❌ 產生代碼失敗');
+    }
+  }
+  function handleQuickPaste() {
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then(function (text) {
+          if (text) {
+            setSaveCode(text);
+            itemSay('✅ 貼上成功！');
+          }
+        })["catch"](function () {
+          var t2 = document.getElementById('akariSaveCodeTextarea');
+          if (t2) t2.focus();
+          itemSay('⚠️ 瀏覽器阻擋自動貼上，請手動貼上');
+        });
+      } else throw new Error();
+    } catch (e) {
+      var t3 = document.getElementById('akariSaveCodeTextarea');
+      if (t3) t3.focus();
+      itemSay('⚠️ 瀏覽器阻擋自動貼上，請手動貼上');
+    }
+  }
+  function handleLoadCode() {
+    if (!saveCode.trim()) return itemSay('⚠️ 請先貼上代碼');
+    try {
+      var data = JSON.parse(decodeURIComponent(escape(atob(saveCode.trim()))));
+      if (!data || data.g !== 'akari' || !data.p || !Array.isArray(data.c)) throw new Error('bad');
+      var p = data.p;
+      if (!p.w || !p.h || data.c.length !== p.w * p.h) throw new Error('bad');
+      var arr = puzzleArrays(p);
+      puzzleRef.current = arraysToSets(arr);
+      histReset();
+      setSizeId(SIZES[p.w] ? p.w : 10);
+      setPuzzle(arr);
+      var loaded = data.c.map(function (v) {
+        return Number(v) || 0;
+      });
+      setCells(loaded);
+      cellsRef.current = loaded;
+      setIsDaily(!!data.d);
+      setDailyDate(data.d || null);
+      setElapsed(Math.max(0, Math.floor(data.t || 0)));
+      startedAtRef.current = Date.now() - Math.max(0, Math.floor(data.t || 0)) * 1000;
+      setStatus('playing');
+      setWinInfo(null);
+      setShowSaveModal(false);
+      setScreen('game');
+      itemSay('✅ 讀檔成功！');
+    } catch (e) {
+      itemSay('❌ 代碼無效或已損壞');
+    }
+  }
   var platBarRef = useRef(null);
   var platHomeRef = useRef(null); // PlatHome 掛載點（框架層 F1）
   var platFrameRef = useRef(null); // PlatFrame 掛載點（框架修正批 v1.70.0：對局外框改殼持有）
-  var _useState43 = useState(null),
-    _useState44 = _slicedToArray(_useState43, 2),
-    frameBody = _useState44[0],
-    setFrameBody = _useState44[1]; // PlatFrame 內容區節點（盤面 portal 用）
-  var _useState45 = useState(null),
-    _useState46 = _slicedToArray(_useState45, 2),
-    ptcEl = _useState46[0],
-    setPtcEl = _useState46[1]; // PlatTopCard 掛載點＝外框頂區節點
   var _useState47 = useState(null),
     _useState48 = _slicedToArray(_useState47, 2),
-    ptcSlot = _useState48[0],
-    setPtcSlot = _useState48[1]; // PlatTopCard 遊戲槽節點（portal 用）
+    frameBody = _useState48[0],
+    setFrameBody = _useState48[1]; // PlatFrame 內容區節點（盤面 portal 用）
+  var _useState49 = useState(null),
+    _useState50 = _slicedToArray(_useState49, 2),
+    ptcEl = _useState50[0],
+    setPtcEl = _useState50[1]; // PlatTopCard 掛載點＝外框頂區節點
+  var _useState51 = useState(null),
+    _useState52 = _slicedToArray(_useState51, 2),
+    ptcSlot = _useState52[0],
+    setPtcSlot = _useState52[1]; // PlatTopCard 遊戲槽節點（portal 用）
   var newBulbRef = useRef(-1);
   // ---------- 多人狀態 ----------
   var myId = akariUid();
-  var _useState49 = useState(false),
-    _useState50 = _slicedToArray(_useState49, 2),
-    mpOn = _useState50[0],
-    setMpOn = _useState50[1];
-  var _useState51 = useState('waiting'),
-    _useState52 = _slicedToArray(_useState51, 2),
-    mpPhase = _useState52[0],
-    setMpPhase = _useState52[1]; // waiting | countdown | playing | done
-  var _useState53 = useState([]),
+  var _useState53 = useState(false),
     _useState54 = _slicedToArray(_useState53, 2),
-    players = _useState54[0],
-    setPlayers = _useState54[1];
-  var _useState55 = useState({}),
+    mpOn = _useState54[0],
+    setMpOn = _useState54[1];
+  var _useState55 = useState('waiting'),
     _useState56 = _slicedToArray(_useState55, 2),
-    godBoards = _useState56[0],
-    setGodBoards = _useState56[1];
-  var _useState57 = useState(null),
+    mpPhase = _useState56[0],
+    setMpPhase = _useState56[1]; // waiting | countdown | playing | done
+  var _useState57 = useState([]),
     _useState58 = _slicedToArray(_useState57, 2),
-    raceFinal = _useState58[0],
-    setRaceFinal = _useState58[1];
-  var _useState59 = useState(null),
+    players = _useState58[0],
+    setPlayers = _useState58[1];
+  var _useState59 = useState({}),
     _useState60 = _slicedToArray(_useState59, 2),
-    myOutcome = _useState60[0],
-    setMyOutcome = _useState60[1]; // 'finished'
+    godBoards = _useState60[0],
+    setGodBoards = _useState60[1];
   var _useState61 = useState(null),
     _useState62 = _slicedToArray(_useState61, 2),
-    cdNum = _useState62[0],
-    setCdNum = _useState62[1];
+    raceFinal = _useState62[0],
+    setRaceFinal = _useState62[1];
   var _useState63 = useState(null),
     _useState64 = _slicedToArray(_useState63, 2),
-    itemToast = _useState64[0],
-    setItemToast = _useState64[1];
-  var _useState65 = useState({
+    myOutcome = _useState64[0],
+    setMyOutcome = _useState64[1]; // 'finished'
+  var _useState65 = useState(null),
+    _useState66 = _slicedToArray(_useState65, 2),
+    cdNum = _useState66[0],
+    setCdNum = _useState66[1];
+  var _useState67 = useState(null),
+    _useState68 = _slicedToArray(_useState67, 2),
+    itemToast = _useState68[0],
+    setItemToast = _useState68[1];
+  var _useState69 = useState({
       trap: 0
     }),
-    _useState66 = _slicedToArray(_useState65, 2),
-    myItems = _useState66[0],
-    setMyItems = _useState66[1];
-  var _useState67 = useState(0),
-    _useState68 = _slicedToArray(_useState67, 2),
-    outageUntil = _useState68[0],
-    setOutageUntil = _useState68[1];
-  var _useState69 = useState(null),
     _useState70 = _slicedToArray(_useState69, 2),
-    specUid = _useState70[0],
-    setSpecUid = _useState70[1];
-  var _useState71 = useState(false),
+    myItems = _useState70[0],
+    setMyItems = _useState70[1];
+  var _useState71 = useState(0),
     _useState72 = _slicedToArray(_useState71, 2),
-    myReadySt = _useState72[0],
-    setMyReadySt = _useState72[1];
-  var _useState73 = useState(false),
+    outageUntil = _useState72[0],
+    setOutageUntil = _useState72[1];
+  var _useState73 = useState(null),
     _useState74 = _slicedToArray(_useState73, 2),
-    leaveArm = _useState74[0],
-    setLeaveArm = _useState74[1];
-  var _useState75 = useState(0),
+    specUid = _useState74[0],
+    setSpecUid = _useState74[1];
+  var _useState75 = useState(false),
     _useState76 = _slicedToArray(_useState75, 2),
-    waitTick = _useState76[0],
-    setWaitTick = _useState76[1];
+    viewMyBoard = _useState76[0],
+    setViewMyBoard = _useState76[1];
+  var _useState77 = useState(false),
+    _useState78 = _slicedToArray(_useState77, 2),
+    myReadySt = _useState78[0],
+    setMyReadySt = _useState78[1];
+  var _useState79 = useState(false),
+    _useState80 = _slicedToArray(_useState79, 2),
+    leaveArm = _useState80[0],
+    setLeaveArm = _useState80[1];
+  var _useState81 = useState(0),
+    _useState82 = _slicedToArray(_useState81, 2),
+    waitTick = _useState82[0],
+    setWaitTick = _useState82[1];
   var mpRef = useRef({
     on: false,
     isHost: false,
@@ -746,6 +850,8 @@ function AkariGame() {
   var giftCreditRef = useRef(0);
   var milestoneRef = useRef(0);
   var countedWallsRef = useRef({});
+  var errorCountRef = useRef(0);
+  var itemHitsRef = useRef(0);
   var lastProgRef = useRef(-1);
   var lastStateRef = useRef(0);
   var dismissRef = useRef(null);
@@ -777,6 +883,28 @@ function AkariGame() {
     itemToastTimerRef.current = setTimeout(function () {
       return setItemToast(null);
     }, 4200);
+  }
+  function checkBulbError(pz, nextCells, idx) {
+    var bulbs = placedBulbs(nextCells);
+    var conf = window.Akari.conflicts(pz.w, pz.h, pz.walls, pz.numbers, bulbs);
+    var isErr = conf.badBulbs.has(idx);
+    if (!isErr) {
+      var x = idx % pz.w,
+        y = Math.floor(idx / pz.w);
+      var nbs = [];
+      if (x > 0) nbs.push(idx - 1);
+      if (x < pz.w - 1) nbs.push(idx + 1);
+      if (y > 0) nbs.push(idx - pz.w);
+      if (y < pz.h - 1) nbs.push(idx + pz.w);
+      for (var k = 0; k < nbs.length; k++) {
+        if (conf.numState.get(nbs[k]) === 'over') {
+          isErr = true;
+          break;
+        }
+      }
+    }
+    if (isErr) errorCountRef.current += 1;
+    return conf;
   }
   var P = puzzle ? arraysToSets(puzzle) : null;
 
@@ -1003,6 +1131,7 @@ function AkariGame() {
     next[idx] = v;
     cellsRef.current = next;
     setCells(next);
+    if (v === 1 && uid === myId) checkBulbError(pz, next, idx);
     var no = ownersRef.current.slice();
     while (no.length < next.length) no.push('');
     no[idx] = v === 0 ? '' : uid;
@@ -1180,8 +1309,7 @@ function AkariGame() {
     next[idx] = nv;
     if (nv === 1) {
       newBulbRef.current = idx;
-      var bulbs = placedBulbs(next);
-      var conf = window.Akari.conflicts(pz.w, pz.h, pz.walls, pz.numbers, bulbs);
+      var conf = checkBulbError(pz, next, idx);
       try {
         platAudio().play(conf.badBulbs.has(idx) ? 'error' : 'place');
       } catch (e) {}
@@ -1438,6 +1566,7 @@ function AkariGame() {
     finalRef.current = null;
     setMyOutcome(null);
     outcomeRef.current = null;
+    setViewMyBoard(false);
     setCdNum(null);
     iAmSpecRef.current = false;
     itemsRef.current = {
@@ -1450,6 +1579,8 @@ function AkariGame() {
     milestoneRef.current = 0;
     countedWallsRef.current = {};
     lastOneDoneRef.current = false;
+    errorCountRef.current = 0;
+    itemHitsRef.current = 0;
     setOutageUntil(0);
     outageRef.current = 0;
     dismissRef.current = null;
@@ -1528,10 +1659,14 @@ function AkariGame() {
     var pi = Math.floor(prog * 100);
     if (pi !== lastProgRef.current) {
       lastProgRef.current = pi;
+      var tmsP = mpRef.current.startAt ? Math.max(0, Date.now() - mpRef.current.startAt) : 0;
       mpSend({
         type: 'AKARI_PROGRESS',
         uid: myId,
-        progress: prog
+        progress: prog,
+        timeMs: tmsP,
+        errorCount: errorCountRef.current,
+        itemHits: itemHitsRef.current
       });
     }
     // 里程碑只認「自己放的」正確燈（不含禮物鎖定燈）：一盞燈≈10% 進度（7×7），禮物燈若也鑄里程碑會自我連鎖（禮物→里程碑→禮物…數秒完賽雙邊，實測抓到）；官方進度/完賽仍計全部正確燈
@@ -1604,11 +1739,15 @@ function AkariGame() {
     var cs = next.map(function (v) {
       return v === 4 ? 0 : v;
     }).join('');
+    var errsF = errorCountRef.current,
+      hitsF = itemHitsRef.current;
     godSet(myId, {
       state: 'finished',
       timeMs: tms,
       progress: 1,
-      cells: cs
+      cells: cs,
+      errorCount: errsF,
+      itemHits: hitsF
     });
     mpSend({
       type: 'AKARI_STATE',
@@ -1619,7 +1758,16 @@ function AkariGame() {
     mpSend({
       type: 'AKARI_FINISH',
       uid: myId,
-      timeMs: tms
+      timeMs: tms,
+      errorCount: errsF,
+      itemHits: hitsF
+    });
+    if (typeof window !== 'undefined' && window.__PLAT_REPORT_STATS) window.__PLAT_REPORT_STATS({
+      game: 'akari',
+      timeMs: tms,
+      errors: errsF,
+      itemHits: hitsF,
+      outcome: 'finished'
     });
     itemSay('🏁 你完賽了！自動轉觀戰，看大家的盤面');
     checkRaceEnd();
@@ -1772,6 +1920,7 @@ function AkariGame() {
     };
     itemsRef.current = ni;
     setMyItems(ni);
+    itemHitsRef.current += 1;
     sendItemMsg({
       type: 'AKARI_HIT',
       uid: myId,
@@ -1937,6 +2086,7 @@ function AkariGame() {
     finalRef.current = null;
     setMyOutcome(null);
     outcomeRef.current = null;
+    setViewMyBoard(false);
     godRef.current = {};
     setGodBoards({});
     dismissRef.current = null;
@@ -1953,6 +2103,8 @@ function AkariGame() {
     lastOneDoneRef.current = false;
     lastProgRef.current = -1;
     lastStateRef.current = 0;
+    errorCountRef.current = 0;
+    itemHitsRef.current = 0;
     ownersRef.current = [];
     setOwners([]);
     coopDraftRef.current = new Set();
@@ -2030,6 +2182,7 @@ function AkariGame() {
     conn.__uid = m.uid;
     var phase = mpRef.current.phase;
     var lateSpec = phase === 'countdown' || phase === 'playing';
+    var wantSpec = lateSpec || !!m.spectator;
     var list = playersRef.current.slice();
     var ex = list.find(function (p) {
       return p.id === m.uid;
@@ -2037,7 +2190,8 @@ function AkariGame() {
     if (ex) list = list.map(function (p) {
       return p.id === m.uid ? Object.assign({}, p, {
         name: m.pName,
-        offline: false
+        offline: false,
+        spectator: phase === 'waiting' && m.spectator != null ? !!m.spectator : p.spectator
       }) : p;
     });else {
       var pend = list.findIndex(function (p) {
@@ -2051,7 +2205,7 @@ function AkariGame() {
         name: m.pName || '玩家',
         color: pend >= 0 ? list[pend].color : color,
         isHost: false,
-        spectator: lateSpec,
+        spectator: wantSpec,
         ready: false,
         offline: false
       };
@@ -2277,11 +2431,16 @@ function AkariGame() {
         }
         break;
       case 'AKARI_PROGRESS':
-        godSet(m.uid, {
-          progress: m.progress || 0
-        });
-        if (H) hostBroadcast(m, conn);
-        break;
+        {
+          var pp = {
+            progress: m.progress || 0
+          };
+          if (typeof m.errorCount === 'number') pp.errorCount = m.errorCount;
+          if (typeof m.itemHits === 'number') pp.itemHits = m.itemHits;
+          godSet(m.uid, pp);
+          if (H) hostBroadcast(m, conn);
+          break;
+        }
       case 'AKARI_STATE':
         godSet(m.uid, {
           cells: m.cells,
@@ -2290,15 +2449,20 @@ function AkariGame() {
         if (H) hostBroadcast(m, conn);
         break;
       case 'AKARI_FINISH':
-        godSet(m.uid, {
-          state: 'finished',
-          timeMs: m.timeMs,
-          progress: 1
-        });
-        if (H) hostBroadcast(m, conn);
-        checkRaceEnd();
-        tryConvertLastOne();
-        break;
+        {
+          var ppF = {
+            state: 'finished',
+            timeMs: m.timeMs,
+            progress: 1
+          };
+          if (typeof m.errorCount === 'number') ppF.errorCount = m.errorCount;
+          if (typeof m.itemHits === 'number') ppF.itemHits = m.itemHits;
+          godSet(m.uid, ppF);
+          if (H) hostBroadcast(m, conn);
+          checkRaceEnd();
+          tryConvertLastOne();
+          break;
+        }
       case 'AKARI_MILESTONE':
         if (H) hostHandleMilestone(m.uid);
         break;
@@ -2402,7 +2566,8 @@ function AkariGame() {
           var jm = {
             type: 'JOIN',
             uid: myId,
-            pName: sess.name
+            pName: sess.name,
+            spectator: !!(sess && sess.spectator)
           };
           if (hubColorRef.current) jm.color = hubColorRef.current;
           c.send(jm);
@@ -2439,6 +2604,7 @@ function AkariGame() {
       itemDelay: itemDelayS,
       hintOn: typeof st.hintOn === 'boolean' ? st.hintOn : sess.mode === 'coop' || st.mode === 'coop'
     }; // v1.85.0 提示政策（附加欄位、舊房主依模式預設）
+    iAmSpecRef.current = !!(sess && sess.spectator);
     setHintPolicyOn(mpRef.current.hintOn);
     hintPolicyRef.current = mpRef.current.hintOn;
     hintRef.current = null;
@@ -2455,7 +2621,7 @@ function AkariGame() {
         name: sess.name,
         color: sess.hub && hubColorRef.current ? hubColorRef.current : MP_COLORS[0],
         isHost: true,
-        spectator: false,
+        spectator: !!(sess && sess.spectator),
         ready: false,
         offline: false
       }];
@@ -2798,6 +2964,7 @@ function AkariGame() {
     accent: ACCENT,
     titleChars: ['美', '術', '燈'],
     enName: 'Akari Light Up',
+    subtitle: '燈泡照明 · 點亮全場且光線互不照射',
     onAction: function onAction(name) {
       if (name === 'solo') openAkariSetup();else if (name === 'daily') startDaily(dailySelRef.current);else if (name === 'prev') setDailySel(shiftDate(dailySelRef.current, -1));else if (name === 'next') setDailySel(shiftDate(dailySelRef.current, 1));else if (name === 'cal') openDailyCal();else if (name === 'tutorial') openAkariTutorial();else if (name === 'lobby') {
         if (window.PLAT_show) window.PLAT_show('home');
@@ -2858,8 +3025,9 @@ function AkariGame() {
   };
   var platFrameCfgStable = useRef(null);
   if (!platFrameCfgStable.current) platFrameCfgStable.current = {
-    paper: '#fffaf0'
-  }; // 外框紙色（藍調紙面，隨改藍裁示）
+    paper: '#FFFAF0',
+    bodyCls: 'flex-1 w-full flex flex-col min-h-0 overflow-visible'
+  }; // 外框紙色＋overflow-visible 讓 PlatBar 向上彈層不裁切
   useEffect(function () {
     // PlatFrame 自我修復 attach（先於 PlatTopCard effect 宣告：同輪先建框、再掛頂欄）
     if (typeof window === 'undefined' || typeof window.PlatFrame === 'undefined') return;
@@ -3046,11 +3214,18 @@ function AkariGame() {
       label: '🏁 回等待室'
     }]).concat([homeBtn]);
     var specR = null;
+    var myTms = godRef.current[myId] && godRef.current[myId].timeMs || (startedAtRef.current ? Math.max(0, Date.now() - startedAtRef.current) : elapsed * 1000);
+    var myStatsObj = iAmSpec() ? undefined : {
+      errors: errorCountRef.current,
+      itemHits: itemHitsRef.current,
+      timeText: fmtMS(myTms)
+    };
     if (stage === 'fin') {
       specR = {
         accent: ACCENT,
         title: '競速結果',
         entries: raceFinal.entries,
+        myStats: myStatsObj,
         verdict: raceFinal.winnerUid === myId ? '🎉 你贏了！' : myOutcome === 'finished' ? '完賽了，本場名次如上！' : '本場比賽結束，名次如上。',
         buttons: stdBtns,
         onAction: acts
@@ -3076,6 +3251,7 @@ function AkariGame() {
         accent: ACCENT,
         title: '本場成績',
         waitingText: '等待其他玩家完成…',
+        myStats: myStatsObj,
         entries: res2.map(function (e) {
           return {
             key: e.p.id,
@@ -3182,6 +3358,8 @@ function AkariGame() {
           coopDrafts: Array.from(coopDraftRef.current),
           outageUntil: outageRef.current,
           myOutcome: outcomeRef.current,
+          errorCount: errorCountRef.current,
+          itemHits: itemHitsRef.current,
           hint: typeof window !== 'undefined' && window.PlatHint ? window.PlatHint.debug(hintRef.current) : null,
           hintPolicyOn: hintPolicyRef.current,
           hintFind: findAkariHint
@@ -3241,30 +3419,54 @@ function AkariGame() {
 
   // ---------- 畫面 ----------
   if (screen === 'home') {
-    // 主畫面由殼 PlatHome 單一實作渲染（框架層 F1）；無殼環境（獨立開啟）才用下方最小備援
+    // 主畫面由殼 PlatHome 單一實作渲染（框架層 F1）；上方補 Stitch v2 (_29) 尺寸預設膠囊（嚴守 Decision #2：7×7 / 10×10 / 12×12，絕無 14×14）
     return /*#__PURE__*/React.createElement("div", {
       key: "akari-home",
       className: "min-h-screen flex flex-col items-center p-4"
     }, /*#__PURE__*/React.createElement("div", {
+      className: "w-full max-w-md mb-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] z-10",
+      "aria-label": "\u5FEB\u901F\u958B\u5C40\u5C3A\u5BF8"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "grid grid-cols-3 gap-2"
+    }, SIZE_IDS.map(function (id) {
+      return /*#__PURE__*/React.createElement("button", {
+        key: id,
+        type: "button",
+        onClick: function onClick() {
+          setSizeId(id);
+          platSave().setStr('akari_last_size', String(id));
+          startSolo(id);
+        },
+        className: "plat-btn-hard plat-btn-hard-2 py-2 px-2 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] " + (sizeId === id ? "bg-[#60A5FA] text-[#1E293B]" : "bg-white text-[#1E293B]")
+      }, SIZES[id].name);
+    }))), /*#__PURE__*/React.createElement("div", {
       ref: platHomeRef,
       className: "contents"
     }), typeof window !== 'undefined' && !window.PlatHome && /*#__PURE__*/React.createElement("div", {
-      className: "fixed inset-0 flex flex-col items-center justify-center gap-4 p-4"
+      className: "fixed inset-0 flex flex-col items-center justify-center p-4"
     }, /*#__PURE__*/React.createElement("div", {
-      className: "text-6xl"
-    }, "\uD83D\uDCA1"), /*#__PURE__*/React.createElement("div", {
-      className: "font-black text-3xl text-slate-800"
-    }, "\u7F8E\u8853\u71C8 Akari"), /*#__PURE__*/React.createElement("button", {
+      className: "bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] shadow-[8px_8px_0px_#1E293B] p-8 max-w-md w-full text-center flex flex-col items-center gap-4"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center gap-2"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "px-3 py-1 bg-[#60A5FA] text-[#1E293B] border-4 border-[#1E293B] rounded-md font-black text-3xl shadow-[4px_4px_0px_#1E293B] -rotate-2"
+    }, "\u7F8E"), /*#__PURE__*/React.createElement("span", {
+      className: "px-3 py-1 bg-[#60A5FA] text-[#1E293B] border-4 border-[#1E293B] rounded-md font-black text-3xl shadow-[4px_4px_0px_#1E293B] rotate-2"
+    }, "\u8853"), /*#__PURE__*/React.createElement("span", {
+      className: "px-3 py-1 bg-[#60A5FA] text-[#1E293B] border-4 border-[#1E293B] rounded-md font-black text-3xl shadow-[4px_4px_0px_#1E293B] -rotate-1"
+    }, "\u71C8")), /*#__PURE__*/React.createElement("div", {
+      className: "font-black text-sm text-[#475569]"
+    }, "\u71C8\u6CE1\u7167\u660E \xB7 \u9EDE\u4EAE\u5168\u5834\u4E14\u5149\u7DDA\u4E92\u4E0D\u7167\u5C04"), /*#__PURE__*/React.createElement("button", {
       onClick: function onClick() {
         return startSolo(sizeId);
       },
-      className: "plat-btn-hard px-6 py-3 bg-blue-400 border-4 border-slate-800 rounded-xl font-black text-xl"
+      className: "plat-btn-hard w-full py-3 bg-[#60A5FA] text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black text-xl shadow-[4px_4px_0px_#1E293B]"
     }, "\uD83C\uDFAE \u55AE\u6A5F\u6311\u6230"), /*#__PURE__*/React.createElement("button", {
       onClick: function onClick() {
         return startDaily(todayStr());
       },
-      className: "plat-btn-hard px-6 py-3 bg-white border-4 border-slate-800 rounded-xl font-black text-xl"
-    }, "\uD83D\uDCC5 \u6BCF\u65E5\u4E00\u984C")));
+      className: "plat-btn-hard w-full py-3 bg-white text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black text-xl shadow-[4px_4px_0px_#1E293B]"
+    }, "\uD83D\uDCC5 \u6BCF\u65E5\u4E00\u984C"))));
   }
   if (screen === 'mp') {
     var M = mpRef.current;
@@ -3386,78 +3588,88 @@ function AkariGame() {
   // game 畫面
   var cellPxBase = puzzle ? Math.max(24, Math.min(52, Math.floor((Math.min(window.innerWidth || 400, 560) - 24) / puzzle.w))) : 36;
   var cellPx = Math.round(cellPxBase * zoom);
+  var openGodLeaveMenu = function openGodLeaveMenu() {
+    if (typeof window !== 'undefined' && window.PlatLeaveMenu) {
+      var canFE = !!(mpOn && typeof window.__PLAT_TOURN_CAN_FORCEEND === 'function' && window.__PLAT_TOURN_CAN_FORCEEND());
+      var btns = [{
+        id: 'lobby',
+        label: '🏁 回等待室',
+        kind: 'primary'
+      }, {
+        id: 'leave',
+        label: '🚪 離開房間',
+        kind: 'danger'
+      }];
+      if (canFE) btns.push({
+        id: 'forceend',
+        label: '🛑 強制結束錦標賽',
+        kind: 'danger'
+      });
+      window.PlatLeaveMenu.show({
+        title: '要離開對局嗎？',
+        buttons: btns,
+        onAction: function onAction(id) {
+          if (id === 'lobby') requestLobby();else if (id === 'leave') leaveMatch();else if (id === 'forceend' && window.__PLAT_TOURN_FORCEEND) window.__PLAT_TOURN_FORCEEND();
+        }
+      });
+    } else {
+      requestLobby();
+    }
+  };
+  var giftPct = Math.min(100, Math.round((giftCreditRef.current % 1 || (giftCreditRef.current >= 1 ? 1 : 0)) * 100));
+  var oppsList = players.filter(function (p) {
+    return !p.spectator && !p.pending && p.id !== myId;
+  });
+  var selSpecUid = specUid && oppsList.some(function (p) {
+    return p.id === specUid;
+  }) ? specUid : oppsList[0] ? oppsList[0].id : null;
+  var selSpecP = oppsList.find(function (p) {
+    return p.id === selSpecUid;
+  });
+  var myGodEntry = godBoards[myId] || {};
+  var myFinTms = myGodEntry.timeMs || 0;
+  var finsBeforeMe = players.filter(function (p) {
+    return p.id !== myId && godBoards[p.id] && godBoards[p.id].state === 'finished' && (godBoards[p.id].timeMs || 0) < myFinTms;
+  });
+  var isFirstAkari = myOutcome === 'finished' && finsBeforeMe.length === 0;
   return /*#__PURE__*/React.createElement("div", {
     key: "akari-game",
-    className: "min-h-screen flex flex-col items-center p-2 md:p-4 pb-28"
+    className: "min-h-screen flex flex-col items-center p-2 md:p-4 pb-28 overflow-visible"
   }, /*#__PURE__*/React.createElement("div", {
     ref: platFrameRef,
-    className: "w-full"
+    className: "w-full overflow-visible"
   }), ptcSlot && ReactDOM.createPortal( /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex-1 h-3.5 bg-white/80 border-2 border-slate-800 rounded-full overflow-hidden"
+    className: "flex-1 h-3.5 bg-white border-2 border-[#1E293B] rounded-full overflow-hidden"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "h-full bg-slate-800 transition-all duration-300 plat-pbar",
+    className: "h-full bg-[#1E293B] transition-all duration-300 plat-pbar",
     style: {
       width: Math.round(dispProgress * 100) + '%'
     }
   })), /*#__PURE__*/React.createElement("span", {
-    className: "font-black text-xs text-slate-900 whitespace-nowrap"
+    className: "font-black text-xs text-[#1E293B] whitespace-nowrap"
   }, "\u9032\u5EA6 ", /*#__PURE__*/React.createElement(PlatPct, {
     value: Math.round(dispProgress * 100)
   }), "\u30FB\u7167\u4EAE ", /*#__PURE__*/React.createElement(PlatPct, {
     value: litPct
-  }))), !(mpOn && (iAmSpecRef.current || myOutcome)) && /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1.5 mt-1.5"
-  }, /*#__PURE__*/React.createElement("button", {
-    "data-akari-undo": true,
-    onClick: doUndo,
-    disabled: !(mpRef.current.mode === 'coop' ? coopHistRef.current.past.length : histRef.current.past.length) || !canPlayNow(),
-    className: "plat-btn-hard px-2 py-0.5 bg-white border-2 border-slate-800 rounded font-bold text-[11px] shadow-[1px_1px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none text-slate-800",
-    title: "\u4E0A\u4E00\u6B65\uFF08\u5FA9\u539F\uFF09"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "back",
-    fallback: "\u21A9\uFE0F"
-  }), " \u4E0A\u4E00\u6B65"), /*#__PURE__*/React.createElement("button", {
-    "data-akari-redo": true,
-    onClick: doRedo,
-    disabled: !(mpRef.current.mode === 'coop' ? coopHistRef.current.future.length : histRef.current.future.length) || !canPlayNow(),
-    className: "plat-btn-hard px-2 py-0.5 bg-white border-2 border-slate-800 rounded font-bold text-[11px] shadow-[1px_1px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none text-slate-800",
-    title: "\u4E0B\u4E00\u6B65\uFF08\u91CD\u505A\uFF09"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "redo",
-    fallback: "\u21AA"
-  }), " \u4E0B\u4E00\u6B65"), /*#__PURE__*/React.createElement("span", {
-    className: "hidden"
-  }, histVer)), mpOn && itemsLive() && !iAmSpecRef.current && !myOutcome && mpPhase === 'playing' && /*#__PURE__*/React.createElement("div", {
-    className: "plat-item-rail flex items-center gap-1.5 mt-1.5 justify-end"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "font-black text-[11px] text-slate-900",
-    title: "\u6578\u5B57\u7246\u6B63\u78BA\u6EFF\u8DB3\u7D2F\u7A4D\u7684\u79AE\u7269\u984D\u5EA6\uFF08\u6EFF 1 \u81EA\u52D5\u9001\u8F03\u5F31\u7684\u5C0D\u624B\uFF09"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "gift",
-    fallback: "\uD83C\uDF81"
-  }), " \u984D\u5EA6 ", giftCreditRef.current.toFixed(1)), /*#__PURE__*/React.createElement("button", {
-    onClick: fireTrap,
-    disabled: (myItems.trap || 0) <= 0,
-    className: "plat-btn-hard px-2 py-0.5 bg-[#dbeafe] border-2 border-slate-800 rounded-full font-black text-[11px] text-[#1e293b] shadow-[1px_1px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none",
-    title: "\u65B7\u96FB\u9677\u9631\uFF1A\u8B93\u4E00\u4F4D\u5C0D\u624B\u7684\u71C8\u5149\u6688\u6D88\u5931 5 \u79D2"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "bolt",
-    fallback: "\u26A1"
-  }), " \u65B7\u96FB \xD7", myItems.trap || 0)), outaged && /*#__PURE__*/React.createElement("div", {
-    className: "mt-2 bg-slate-800 text-blue-300 font-black text-sm rounded-lg px-3 py-1.5 text-center animate-pulse"
-  }, "\u26A1 \u65B7\u96FB\u4E2D\u2026\u5149\u6688\u66AB\u6642\u6D88\u5931\uFF08\u71C8\u90FD\u9084\u5728\uFF09"), itemToast && /*#__PURE__*/React.createElement("div", {
-    className: "mt-2 bg-white/90 border-2 border-slate-800 text-slate-800 font-black text-sm rounded-lg px-3 py-1.5 text-center"
+  }))), outaged && /*#__PURE__*/React.createElement("div", {
+    className: "mt-2 bg-[#1E293B] text-[#60A5FA] border-2 border-[#1E293B] font-black text-sm rounded-lg px-3 py-1.5 text-center animate-pulse"
+  }, "\u26A1 \u65B7\u96FB\u4E2D\u2026\u5149\u6688\u66AB\u6642\u6D88\u5931\uFF085s\uFF09"), itemToast && /*#__PURE__*/React.createElement("div", {
+    className: "mt-2 bg-white border-2 border-[#1E293B] text-[#1E293B] font-black text-sm rounded-lg px-3 py-1.5 text-center shadow-[2px_2px_0px_#1E293B]"
   }, itemToast)), ptcSlot), frameBody && ReactDOM.createPortal( /*#__PURE__*/React.createElement("div", {
-    className: "w-full flex flex-col items-center"
+    className: "w-full flex flex-col items-center overflow-visible"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "lg:col-span-7 flex justify-center w-full" + (mpOn && iAmSpecRef.current ? " hidden" : "")
   }, /*#__PURE__*/React.createElement("div", {
     ref: boardScrollRef,
-    className: "akari-board-scroll overflow-auto flex justify-center w-full" + (mpOn && iAmSpecRef.current ? " hidden" : ""),
+    className: "akari-board-scroll overflow-auto flex justify-center w-full",
     onPointerMove: onBoardMove,
     onPointerCancel: onBoardCancel
   }, /*#__PURE__*/React.createElement("div", {
-    className: "inline-grid gap-[3px] p-[6px] bg-[#dbeafe] border-[3px] border-slate-800 rounded-2xl shadow-[4px_4px_0px_rgba(30,41,59,1)]",
+    className: "inline-grid gap-[3px] p-[6px] bg-white border-4 border-[#1E293B] rounded-2xl shadow-[4px_4px_0px_#1E293B]",
     style: {
       gridTemplateColumns: 'repeat(' + (puzzle ? puzzle.w : 10) + ', ' + cellPx + 'px)'
     }
@@ -3468,7 +3680,7 @@ function AkariGame() {
       var nst = n != null ? numState.get(i) : null;
       return /*#__PURE__*/React.createElement("div", {
         key: i,
-        className: "flex items-center justify-center bg-slate-800 rounded-[4px] font-black select-none",
+        className: "flex items-center justify-center bg-[#1E293B] rounded-[4px] font-black select-none",
         style: {
           width: cellPx,
           height: cellPx,
@@ -3476,7 +3688,7 @@ function AkariGame() {
         }
       }, n != null ? /*#__PURE__*/React.createElement("span", {
         style: {
-          color: nst === 'ok' ? '#4ade80' : nst === 'over' ? '#f87171' : '#60a5fa'
+          color: nst === 'ok' ? '#4ADE80' : nst === 'over' ? '#F87171' : '#60A5FA'
         }
       }, n) : null);
     }
@@ -3492,6 +3704,7 @@ function AkariGame() {
     }) : null;
     var coopDraft = mpRef.current.mode === 'coop' && cv === 0 && coopDraftRef.current.has(i);
     var isHintCell = !!(hintRef.current && hintRef.current.hl && hintRef.current.hl.idx === i && cv !== 1 && cv !== 3 && !(hintRef.current.hl.kind === 'mark' && cv === 2)); // v1.85.0 提示高亮（只在本機）
+    var cellCls = "relative flex items-center justify-center rounded-[4px] select-none touch-none" + (bad ? " border-2 border-[#DC2626]" : isLocked ? " border-2 border-[#4ADE80] ring-2 ring-[#16A34A]" : " border border-[#CBD5E1]") + (!isBulb && !isLocked && lit ? " lit-cell" : "") + (isBulb && newBulbRef.current === i ? " akari-bulb-new" : "");
     return /*#__PURE__*/React.createElement("button", {
       key: i,
       "data-cell": i,
@@ -3505,13 +3718,13 @@ function AkariGame() {
       onClick: function onClick() {
         return onCellClick(i);
       },
-      className: "relative flex items-center justify-center rounded-[4px] border select-none touch-none" + (bad ? " border-red-500" : " border-[#cbd5e1]") + (isBulb && newBulbRef.current === i ? " akari-bulb-new" : ""),
+      className: cellCls,
       style: {
         width: cellPx,
         height: cellPx,
         fontSize: Math.round(cellPx * 0.52),
-        background: isBulb || isLocked ? '#60a5fa' : lit ? '#dbeafe' : '#ffffff',
-        boxShadow: isHintCell ? 'inset 0 0 0 3px #f59e0b' : bad ? 'inset 0 0 0 2px #ef4444' : isLocked ? 'inset 0 0 0 2px #1d4ed8, 0 0 10px 2px rgba(96,165,250,0.55)' : partner && isBulb ? 'inset 0 0 0 3px ' + partner.color + ', 0 0 10px 2px rgba(96,165,250,0.55)' : isBulb && !outaged ? '0 0 10px 2px rgba(96,165,250,0.55)' : 'none'
+        background: isBulb || isLocked ? '#60A5FA' : lit ? '#FEF9C3' : '#FFFFFF',
+        boxShadow: isHintCell ? 'inset 0 0 0 3px #F59E0B' : bad ? 'inset 0 0 0 2px #DC2626' : partner && isBulb ? 'inset 0 0 0 3px ' + partner.color : isBulb && !outaged ? '0 0 10px 2px rgba(96,165,250,0.45)' : 'none'
       }
     }, isBulb || isLocked ? '💡' : isHintCell ? /*#__PURE__*/React.createElement("span", {
       "data-hint-ghost": "1",
@@ -3522,12 +3735,12 @@ function AkariGame() {
     }, hintRef.current.hl.kind === 'mark' ? /*#__PURE__*/React.createElement("span", {
       className: "font-black",
       style: {
-        color: '#b45309'
+        color: '#B45309'
       }
     }, "\u2715") : '💡') : isCross ? /*#__PURE__*/React.createElement("span", {
       className: "font-black",
       style: {
-        color: partner ? partner.color : '#94a3b8'
+        color: partner ? partner.color : '#64748B'
       }
     }, "\u2715") : isDraft || coopDraft ? /*#__PURE__*/React.createElement("span", {
       "data-draft": "1",
@@ -3535,7 +3748,7 @@ function AkariGame() {
       style: {
         width: '82%',
         height: '82%',
-        border: '2px dashed #2563eb',
+        border: '2px dashed #1E293B',
         opacity: 0.8
       }
     }, /*#__PURE__*/React.createElement("span", {
@@ -3545,9 +3758,9 @@ function AkariGame() {
         filter: 'grayscale(0.3)'
       }
     }, "\uD83D\uDCA1")) : '', isLocked && /*#__PURE__*/React.createElement("span", {
-      className: "absolute bottom-0 right-0 leading-none",
+      className: "absolute -bottom-0.5 -right-0.5 leading-none bg-[#16A34A] text-white rounded-full px-0.5 border border-[#1E293B]",
       style: {
-        fontSize: Math.max(9, Math.round(cellPx * 0.3))
+        fontSize: Math.max(8, Math.round(cellPx * 0.25))
       }
     }, "\uD83D\uDD12"), partner && isBulb && /*#__PURE__*/React.createElement("span", {
       "data-partner-dot": "1",
@@ -3558,18 +3771,160 @@ function AkariGame() {
         background: partner.color
       }
     }));
-  }))), mpOn && mpRef.current.mode !== 'coop' && (myOutcome || iAmSpecRef.current) && puzzle && /*#__PURE__*/React.createElement("div", {
-    className: "mt-4 w-full max-w-[560px] bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-4"
+  })))), !(mpOn && iAmSpecRef.current) && /*#__PURE__*/React.createElement("aside", {
+    className: "lg:col-span-5 flex flex-col gap-3 w-full"
+  }, mpOn && itemsLive() && !iAmSpecRef.current && !myOutcome && mpPhase === 'playing' && /*#__PURE__*/React.createElement("div", {
+    className: "plat-item-rail bg-white border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] flex flex-col gap-2"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "font-black text-slate-800 mb-2"
+    className: "flex items-center justify-between"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "font-black text-sm text-[#1E293B]"
+  }, "\u5927\u4E82\u9B25\u9053\u5177"), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-xs text-[#475569]"
+  }, "\u6EFF 3 \u500B\u81EA\u52D5\u767C\u52D5")), /*#__PURE__*/React.createElement("div", {
+    className: "p-2.5 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg flex flex-col gap-1.5",
+    title: "\u6578\u5B57\u7246\u6EFF\u8DB3\u81EA\u52D5\u7D2F\u7A4D\uFF0C\u6EFF 1 \u81EA\u52D5\u9001\u8F03\u5F31\u5C0D\u624B\u4E26\u9396\u5B9A\u4E00\u76DE\u71C8"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between text-xs font-black text-[#1E293B]"
+  }, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "gift",
+    fallback: "\uD83C\uDF81"
+  }), " \u79AE\u7269\u984D\u5EA6 ", giftCreditRef.current.toFixed(1), " / 1.0"), /*#__PURE__*/React.createElement("span", {
+    className: "text-[#475569]"
+  }, "\u81EA\u52D5\u7D2F\u7A4D")), /*#__PURE__*/React.createElement("div", {
+    className: "w-full h-2.5 bg-[#E2E8F0] border border-[#1E293B] rounded-full overflow-hidden"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "h-full bg-[#4ADE80] transition-all duration-300",
+    style: {
+      width: giftPct + '%'
+    }
+  }))), /*#__PURE__*/React.createElement("button", {
+    onClick: fireTrap,
+    disabled: (myItems.trap || 0) <= 0,
+    className: "plat-btn-hard w-full py-2 px-3 bg-[#FB923C] text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-sm shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none flex items-center justify-between",
+    title: "\u65B7\u96FB\u9677\u9631\uFF1A\u8B93\u4E00\u4F4D\u5C0D\u624B\u7684\u71C8\u5149\u6688\u6D88\u5931 5 \u79D2"
+  }, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "bolt",
+    fallback: "\u26A1"
+  }), " \u65B7\u96FB\u9677\u9631"), /*#__PURE__*/React.createElement("span", {
+    className: "font-mono text-xs px-2 py-0.5 bg-white border border-[#1E293B] rounded"
+  }, myItems.trap || 0, "/3"))), /*#__PURE__*/React.createElement("div", {
+    className: "bg-white border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] flex flex-col gap-2.5"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "font-black text-sm text-[#1E293B]"
+  }, "\u7167\u660E\u8207\u6A19\u8A18"), /*#__PURE__*/React.createElement("span", {
+    className: "font-bold text-xs text-[#475569]"
+  }, "\u7167\u4EAE ", /*#__PURE__*/React.createElement(PlatPct, {
+    value: litPct
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-3 gap-1.5",
+    role: "group",
+    "aria-label": "\u7F8E\u8853\u71C8\u64CD\u4F5C\u6A21\u5F0F"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: function onClick() {
+      return setMode('tap');
+    },
+    className: "plat-btn-hard py-1.5 px-2 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] " + (mode === 'tap' ? "bg-[#60A5FA] text-[#1E293B]" : "bg-[#F1F5F9] text-[#475569]")
+  }, "\uD83D\uDCA1 \u653E\u71C8"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: function onClick() {
+      return setMode('draft');
+    },
+    className: "plat-btn-hard py-1.5 px-2 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] " + (mode === 'draft' ? "bg-[#60A5FA] text-[#1E293B]" : "bg-[#F1F5F9] text-[#475569]")
+  }, "\u270F\uFE0F \u8349\u7A3F\u71C8"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: function onClick() {
+      return setMode('cross');
+    },
+    className: "plat-btn-hard py-1.5 px-2 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] " + (mode === 'cross' ? "bg-[#60A5FA] text-[#1E293B]" : "bg-[#F1F5F9] text-[#475569]")
+  }, "\u2716\uFE0F \u5857\u53C9")), !(mpOn && (iAmSpecRef.current || myOutcome)) && /*#__PURE__*/React.createElement("div", {
+    className: "grid grid-cols-5 gap-1 pt-2 border-t-2 border-[#CBD5E1]"
+  }, /*#__PURE__*/React.createElement("button", {
+    "data-akari-undo": true,
+    onClick: doUndo,
+    disabled: !(mpRef.current.mode === 'coop' ? coopHistRef.current.past.length : histRef.current.past.length) || !canPlayNow(),
+    className: "plat-btn-hard py-1.5 px-1 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg font-black text-[11px] shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none text-[#1E293B]",
+    title: "\u4E0A\u4E00\u6B65\uFF08\u5FA9\u539F\uFF09"
   }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "eye",
-    fallback: "\uD83D\uDC41\uFE0F"
-  }), " \u89C0\u6230\uFF08\u9EDE\u9078\u624B\u770B\u4ED6\u7684\u76E4\u9762\uFF09"), /*#__PURE__*/React.createElement("div", {
+    name: "back",
+    fallback: "\u21A9\uFE0F"
+  }), " \u5FA9\u539F"), /*#__PURE__*/React.createElement("button", {
+    "data-akari-redo": true,
+    onClick: doRedo,
+    disabled: !(mpRef.current.mode === 'coop' ? coopHistRef.current.future.length : histRef.current.future.length) || !canPlayNow(),
+    className: "plat-btn-hard py-1.5 px-1 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg font-black text-[11px] shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none text-[#1E293B]",
+    title: "\u4E0B\u4E00\u6B65\uFF08\u91CD\u505A\uFF09"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "redo",
+    fallback: "\u21AA"
+  }), " \u91CD\u505A"), /*#__PURE__*/React.createElement("button", {
+    "data-akari-reset": true,
+    onClick: doReset,
+    disabled: isCoop() || !canPlayNow(),
+    className: "plat-btn-hard py-1.5 px-1 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg font-black text-[11px] shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none text-[#1E293B]",
+    title: "\u91CD\u7F6E\u76E4\u9762"
+  }, "\u21BA \u91CD\u7F6E"), /*#__PURE__*/React.createElement("button", {
+    "data-akari-new": true,
+    onClick: function onClick() {
+      if (!mpOn) {
+        if (isDaily) startDaily(dailyDate);else startSolo(sizeId);
+      }
+    },
+    disabled: mpOn,
+    className: "plat-btn-hard py-1.5 px-1 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg font-black text-[11px] shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none text-[#1E293B]",
+    title: "\u65B0\u984C"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "refresh",
+    fallback: "\uD83D\uDD04"
+  }), " \u65B0\u984C"), /*#__PURE__*/React.createElement("button", {
+    "data-akari-save": true,
+    onClick: function onClick() {
+      if (!mpOn) {
+        setSaveCode('');
+        setShowSaveModal(true);
+      }
+    },
+    disabled: mpOn,
+    className: "plat-btn-hard py-1.5 px-1 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg font-black text-[11px] shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none text-[#1E293B]",
+    title: "\u5B58\u6A94/\u8B80\u6A94"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
+    name: "save",
+    fallback: "\uD83D\uDCBE"
+  }), " \u5B58\u6A94"), /*#__PURE__*/React.createElement("span", {
+    className: "hidden"
+  }, histVer))))), mpOn && mpRef.current.mode !== 'coop' && (myOutcome || iAmSpecRef.current) && puzzle && /*#__PURE__*/React.createElement("div", {
+    className: "mt-4 w-full max-w-xl bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] shadow-[8px_8px_0px_#1E293B] p-4 animate-fadeIn"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center justify-between gap-2 flex-wrap mb-3 pb-2 border-b-2 border-[#CBD5E1]"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "inline-flex items-center gap-1.5 px-3 py-1 border-2 border-[#1E293B] rounded-md font-black text-sm shadow-[2px_2px_0px_#1E293B] " + (iAmSpecRef.current ? "bg-[#60A5FA] text-[#1E293B]" : isFirstAkari ? "bg-[#1E293B] text-[#FFCC00]" : "bg-[#4ADE80] text-[#1E293B]")
+  }, iAmSpecRef.current ? '👁️ 觀戰者模式' : isFirstAkari ? '#1 率先完賽（' + fmtMS(myFinTms) + '）' : '🏁 已完賽・觀戰中'), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2"
+  }, !iAmSpecRef.current && myOutcome === 'finished' && /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: function onClick() {
+      var nx = !viewMyBoard;
+      setViewMyBoard(nx);
+      if (nx && boardScrollRef.current && boardScrollRef.current.scrollIntoView) {
+        try {
+          boardScrollRef.current.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+          });
+        } catch (e) {}
+      }
+    },
+    className: "plat-btn-hard px-3 py-1 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]"
+  }, viewMyBoard ? '返回上帝視角' : '看我的盤面'), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: openGodLeaveMenu,
+    className: "plat-btn-hard px-3 py-1 bg-white text-[#475569] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]"
+  }, "\uD83D\uDEAA \u9000\u51FA"))), !viewMyBoard ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     className: "flex gap-1.5 flex-wrap mb-3"
-  }, players.filter(function (p) {
-    return !p.spectator && !p.pending && p.id !== myId;
-  }).map(function (p) {
+  }, oppsList.map(function (p) {
     var g = godBoards[p.id] || {
       progress: 0,
       state: 'playing'
@@ -3579,9 +3934,9 @@ function AkariGame() {
       onClick: function onClick() {
         return setSpecUid(p.id);
       },
-      className: "plat-btn-hard px-2.5 py-1 rounded-full border-2 border-slate-800 font-black text-xs shadow-[1px_1px_0px_rgba(30,41,59,1)]" + (specUid === p.id ? " bg-blue-400 text-slate-900" : " bg-white text-slate-700")
+      className: "plat-btn-hard px-2.5 py-1 rounded-full border-2 border-[#1E293B] font-black text-xs shadow-[2px_2px_0px_#1E293B] " + (selSpecUid === p.id ? "bg-[#1E293B] text-white" : "bg-white text-[#1E293B]")
     }, /*#__PURE__*/React.createElement("span", {
-      className: "inline-block w-2.5 h-2.5 rounded-full border border-slate-800 mr-1",
+      className: "inline-block w-2.5 h-2.5 rounded-full border border-[#1E293B] mr-1",
       style: {
         background: p.color
       }
@@ -3591,19 +3946,19 @@ function AkariGame() {
     }) : /*#__PURE__*/React.createElement(PlatPct, {
       value: Math.floor((g.progress || 0) * 100)
     }));
-  })), specUid && godBoards[specUid] && typeof godBoards[specUid].cells === 'string' && P && /*#__PURE__*/React.createElement("div", {
-    className: "flex justify-center"
+  })), selSpecUid && godBoards[selSpecUid] && typeof godBoards[selSpecUid].cells === 'string' && P && /*#__PURE__*/React.createElement("div", {
+    className: "flex justify-center bg-white border-2 border-[#1E293B] rounded-xl p-2"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "inline-grid gap-[2px] p-[4px] bg-[#dbeafe] border-2 border-slate-800 rounded-xl",
+    className: "inline-grid gap-[2px] p-[4px] bg-[#DBEAFE] border-2 border-[#1E293B] rounded-xl",
     style: {
       gridTemplateColumns: 'repeat(' + puzzle.w + ', 18px)'
     }
-  }, godBoards[specUid].cells.split('').map(function (ch, i) {
+  }, godBoards[selSpecUid].cells.split('').map(function (ch, i) {
     if (P.walls.has(i)) {
       var n = P.numbers.has(i) ? P.numbers.get(i) : null;
       return /*#__PURE__*/React.createElement("div", {
         key: i,
-        className: "flex items-center justify-center bg-slate-800 rounded-[3px] font-black text-blue-300",
+        className: "flex items-center justify-center bg-[#1E293B] rounded-[3px] font-black text-[#60A5FA]",
         style: {
           width: 18,
           height: 18,
@@ -3614,48 +3969,119 @@ function AkariGame() {
     var v = Number(ch);
     return /*#__PURE__*/React.createElement("div", {
       key: i,
-      className: "flex items-center justify-center rounded-[3px] border border-[#cbd5e1]",
+      className: "flex items-center justify-center rounded-[3px] border border-[#CBD5E1]",
       style: {
         width: 18,
         height: 18,
         fontSize: 11,
-        background: v === 1 || v === 3 ? '#60a5fa' : '#ffffff',
-        boxShadow: v === 3 ? 'inset 0 0 0 2px #1d4ed8' : 'none'
+        background: v === 1 || v === 3 ? '#60A5FA' : '#FFFFFF',
+        boxShadow: v === 3 ? 'inset 0 0 0 2px #16A34A' : 'none'
       }
     }, v === 1 || v === 3 ? '💡' : v === 2 ? /*#__PURE__*/React.createElement("span", {
       className: "text-slate-400 font-black"
     }, "\u2715") : '');
-  }))), specUid && !(godBoards[specUid] && typeof godBoards[specUid].cells === 'string') && /*#__PURE__*/React.createElement("p", {
-    className: "text-center font-bold text-slate-400 text-sm"
-  }, "\u7B49\u4ED6\u7684\u76E4\u9762\u540C\u6B65\u904E\u4F86\u2026")), mpOn && mpRef.current.mode === 'coop' && coopWonMs > 0 && /*#__PURE__*/React.createElement("div", {
+  }))), selSpecUid && !(godBoards[selSpecUid] && typeof godBoards[selSpecUid].cells === 'string') && /*#__PURE__*/React.createElement("p", {
+    className: "text-center font-bold text-slate-500 text-sm py-3"
+  }, "\u7B49\u5F85 ", selSpecP ? selSpecP.name : '對手', " \u7684\u76E4\u9762\u540C\u6B65\u2026")) : /*#__PURE__*/React.createElement("p", {
+    className: "font-black text-slate-600 text-center py-3 text-sm"
+  }, "\u6B63\u5728\u6AA2\u8996\u81EA\u5DF1\u7684\u76E4\u9762\uFF08\u4E0A\u65B9\u53EF\u6ED1\u52D5\u67E5\u770B\uFF0C\u9EDE\u300C\u8FD4\u56DE\u4E0A\u5E1D\u8996\u89D2\u300D\u5207\u56DE\u5C0D\u624B\uFF09"), /*#__PURE__*/React.createElement("div", {
+    className: "mt-3 pt-3 border-t-2 border-[#CBD5E1] flex items-center justify-between gap-2 flex-wrap"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "font-black text-xs text-[#475569]"
+  }, "\u89C0\u6230\u4E92\u52D5\uFF1A"), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-1.5 flex-wrap"
+  }, /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: function onClick() {
+      if (typeof window !== 'undefined' && window.PlatCheer) window.PlatCheer.send('cheer');
+    },
+    className: "plat-btn-hard px-3 py-1 bg-[#FFCC00] text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]"
+  }, "\uD83D\uDCE3 \u9001\u51FA\u52A0\u6CB9"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: function onClick() {
+      if (typeof window !== 'undefined' && window.PlatCheer) window.PlatCheer.send('clap');
+    },
+    className: "plat-btn-hard px-3 py-1 bg-[#4ADE80] text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]"
+  }, "\uD83D\uDC4F \u5168\u5834\u62CD\u624B"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    onClick: function onClick() {
+      if (typeof window !== 'undefined' && window.PlatCheer) window.PlatCheer.send('wow');
+    },
+    className: "plat-btn-hard px-3 py-1 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]"
+  }, "\uD83D\uDE2E \u9A5A\u547C\u9023\u9023")))), mpOn && mpRef.current.mode === 'coop' && coopWonMs > 0 && /*#__PURE__*/React.createElement("div", {
     "data-coop-won": "1",
-    className: "mt-4 w-full max-w-[560px] bg-emerald-50 border-[3px] border-emerald-600 rounded-2xl shadow-[3px_3px_0px_rgba(30,41,59,1)] p-4 text-center"
+    className: "mt-4 w-full max-w-[560px] bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] shadow-[8px_8px_0px_#1E293B] p-5 text-center flex flex-col items-center gap-2"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "font-black text-emerald-800 text-lg"
+    className: "w-12 h-12 rounded-full bg-[#4ADE80] border-4 border-[#1E293B] flex items-center justify-center text-2xl shadow-[2px_2px_0px_#1E293B]"
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "users",
     fallback: "\uD83E\uDD1D"
-  }), " \u5171\u540C\u5B8C\u8CFD\uFF01"), /*#__PURE__*/React.createElement("div", {
-    className: "font-bold text-emerald-700 text-sm mt-1"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "font-black text-[#1E293B] text-xl"
+  }, "\u5171\u540C\u5B8C\u8CFD\uFF01"), /*#__PURE__*/React.createElement("div", {
+    className: "font-bold text-[#475569] text-sm"
   }, "\u5168\u968A\u4E00\u8D77\u9EDE\u4EAE\u4E86\u6574\u76E4\u30FB\u7528\u6642 ", String(Math.floor(coopWonMs / 60000)).padStart(2, '0'), ":", String(Math.floor(coopWonMs / 1000) % 60).padStart(2, '0'))), status === 'won' && winInfo && !mpOn && /*#__PURE__*/React.createElement("div", {
-    className: "mt-4 w-full max-w-[560px] bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-4 text-center"
+    className: "mt-4 w-full max-w-[560px] bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] shadow-[8px_8px_0px_#1E293B] p-5 text-center flex flex-col items-center gap-3"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "text-3xl font-black text-slate-800 mb-1"
+    className: "w-14 h-14 rounded-full bg-[#FFCC00] border-4 border-[#1E293B] flex items-center justify-center text-3xl shadow-[2px_2px_0px_#1E293B]"
   }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "party",
-    fallback: "\uD83C\uDF89"
-  }), " \u5168\u76E4\u9EDE\u4EAE\uFF01"), /*#__PURE__*/React.createElement("div", {
-    className: "font-bold text-slate-500 mb-3"
-  }, winInfo.isDaily ? '每日一題 ' + (winInfo.dateStr || '') + ' ' : '', "\u7528\u6642 ", String(Math.floor(winInfo.secs / 60)).padStart(2, '0'), ":", String(winInfo.secs % 60).padStart(2, '0'), winInfo.isDaily && winInfo.dateStr === todayStr() && streakInfo.count > 0 ? /*#__PURE__*/React.createElement(React.Fragment, null, "\u30FB", /*#__PURE__*/React.createElement(PlatIc, {
+    name: "trophyGold",
+    fallback: "\uD83C\uDFC6"
+  })), /*#__PURE__*/React.createElement("div", {
+    className: "text-2xl font-black text-[#1E293B]"
+  }, "\uD83C\uDF89 \u606D\u559C\u904E\u95DC\uFF01"), /*#__PURE__*/React.createElement("div", {
+    className: "flex items-center gap-2",
+    "aria-label": "\u7372\u5F97 3 \u9846\u91D1\u661F"
+  }, /*#__PURE__*/React.createElement("svg", {
+    width: "26",
+    height: "26",
+    viewBox: "0 0 24 24",
+    fill: "#FFCC00",
+    stroke: "#1E293B",
+    strokeWidth: "2",
+    strokeLinejoin: "round"
+  }, /*#__PURE__*/React.createElement("polygon", {
+    points: "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+  })), /*#__PURE__*/React.createElement("svg", {
+    width: "30",
+    height: "30",
+    viewBox: "0 0 24 24",
+    fill: "#FFCC00",
+    stroke: "#1E293B",
+    strokeWidth: "2",
+    strokeLinejoin: "round"
+  }, /*#__PURE__*/React.createElement("polygon", {
+    points: "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+  })), /*#__PURE__*/React.createElement("svg", {
+    width: "26",
+    height: "26",
+    viewBox: "0 0 24 24",
+    fill: "#FFCC00",
+    stroke: "#1E293B",
+    strokeWidth: "2",
+    strokeLinejoin: "round"
+  }, /*#__PURE__*/React.createElement("polygon", {
+    points: "12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+  }))), /*#__PURE__*/React.createElement("div", {
+    className: "w-full p-3 bg-white border-2 border-[#1E293B] rounded-xl flex items-center justify-between gap-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-left"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "text-xs font-bold text-[#475569]"
+  }, "\u5B8C\u8CFD\u7528\u6642"), /*#__PURE__*/React.createElement("div", {
+    className: "font-mono font-black text-xl text-[#1E293B]"
+  }, String(Math.floor(winInfo.secs / 60)).padStart(2, '0'), ":", String(winInfo.secs % 60).padStart(2, '0'))), winInfo.isDaily && winInfo.dateStr === todayStr() && streakInfo.count > 0 && /*#__PURE__*/React.createElement("span", {
+    className: "px-2.5 py-1 bg-[#FFCC00] text-[#1E293B] border-2 border-[#1E293B] rounded-full text-xs font-black shadow-[2px_2px_0px_#1E293B]"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "flame",
     fallback: "\uD83D\uDD25"
-  }), " \u9023\u52DD ", streakInfo.count, " \u5929") : ''), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-2 justify-center"
+  }), " \u9023\u52DD ", streakInfo.count, " \u5929")), /*#__PURE__*/React.createElement("div", {
+    className: "w-full flex gap-2 justify-center"
   }, !winInfo.isDaily && /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return startSolo(sizeId);
     },
-    className: "plat-btn-hard px-5 py-2.5 bg-blue-400 border-[3px] border-slate-800 rounded-xl font-black shadow-[2px_2px_0px_rgba(30,41,59,1)]"
+    className: "plat-btn-hard flex-1 py-2.5 bg-[#60A5FA] border-4 border-[#1E293B] rounded-xl font-black text-[#1E293B] shadow-[4px_4px_0px_#1E293B]"
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "refresh",
     fallback: "\uD83D\uDD01"
@@ -3665,14 +4091,52 @@ function AkariGame() {
       setPuzzle(null);
       puzzleRef.current = null;
     },
-    className: "plat-btn-hard px-5 py-2.5 bg-white border-[3px] border-slate-800 rounded-xl font-black shadow-[2px_2px_0px_rgba(30,41,59,1)]"
+    className: "plat-btn-hard flex-1 py-2.5 bg-white border-4 border-[#1E293B] rounded-xl font-black text-[#1E293B] shadow-[4px_4px_0px_#1E293B]"
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "home",
     fallback: "\uD83C\uDFE0"
-  }), " \u56DE\u4E3B\u9078\u55AE")))), frameBody), /*#__PURE__*/React.createElement("div", {
-    className: "fixed bottom-0 left-0 right-0 z-[100] pb-safe"
+  }), " \u56DE\u9996\u9801")))), frameBody), showSaveModal && !mpOn && /*#__PURE__*/React.createElement("div", {
+    className: "fixed inset-0 bg-[#1E293B]/60 z-[70] flex items-center justify-center p-4"
   }, /*#__PURE__*/React.createElement("div", {
-    ref: platBarRef
+    className: "bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] p-6 shadow-[8px_8px_0px_#1E293B] w-full max-w-md animate-popIn"
+  }, /*#__PURE__*/React.createElement("h2", {
+    className: "text-2xl font-black text-[#1E293B] mb-2 border-b-4 border-[#60A5FA] inline-block pb-1"
+  }, "\uD83D\uDCBE \u5B58\u6A94\u8207\u8B80\u6A94"), /*#__PURE__*/React.createElement("p", {
+    className: "text-sm font-bold text-[#475569] mb-4"
+  }, "\u5C07\u9032\u5EA6\u8F49\u63DB\u70BA\u4EE3\u78BC\uFF0C\u4E0B\u6B21\u8CBC\u4E0A\u4EE3\u78BC\u5373\u53EF\u6062\u5FA9\uFF01"), /*#__PURE__*/React.createElement("div", {
+    className: "mb-6"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: handleSaveCode,
+    className: "plat-btn-hard w-full py-3 bg-[#60A5FA] text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black shadow-[4px_4px_0px_#1E293B] mb-3 text-base md:text-lg"
+  }, "\u7522\u751F\u9032\u5EA6\u4EE3\u78BC (\u81EA\u52D5\u8907\u88FD)"), /*#__PURE__*/React.createElement("div", {
+    className: "relative"
+  }, /*#__PURE__*/React.createElement("textarea", {
+    id: "akariSaveCodeTextarea",
+    value: saveCode,
+    onChange: function onChange(e) {
+      return setSaveCode(e.target.value);
+    },
+    placeholder: "\u9EDE\u64CA\u4E0A\u65B9\u6309\u9215\u751F\u6210\uFF0C\u6216\u662F\u624B\u52D5\u8CBC\u4E0A\u820A\u4EE3\u78BC\u81F3\u6B64\u8655",
+    rows: "4",
+    className: "w-full border-2 border-[#1E293B] rounded-xl p-3 pb-12 font-mono text-sm outline-none focus:bg-white break-all bg-white"
+  }), /*#__PURE__*/React.createElement("button", {
+    onClick: handleQuickPaste,
+    className: "plat-btn-hard plat-btn-hard-2 absolute bottom-3 right-3 bg-[#FFCC00] text-[#1E293B] px-3 py-1.5 rounded-lg text-sm font-black border-2 border-[#1E293B] shadow-[2px_2px_0px_#1E293B]"
+  }, "\uD83D\uDCCB \u5FEB\u901F\u8CBC\u4E0A"))), /*#__PURE__*/React.createElement("div", {
+    className: "flex gap-4"
+  }, /*#__PURE__*/React.createElement("button", {
+    onClick: function onClick() {
+      return setShowSaveModal(false);
+    },
+    className: "plat-btn-hard flex-1 py-3 bg-white border-4 border-[#1E293B] rounded-xl font-black text-[#1E293B] shadow-[4px_4px_0px_#1E293B]"
+  }, "\u95DC\u9589"), /*#__PURE__*/React.createElement("button", {
+    onClick: handleLoadCode,
+    className: "plat-btn-hard flex-1 py-3 bg-[#4ADE80] text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black shadow-[4px_4px_0px_#1E293B]"
+  }, "\u8F09\u5165\u4EE3\u78BC")))), /*#__PURE__*/React.createElement("div", {
+    className: "fixed bottom-0 left-0 right-0 z-[100] pb-safe overflow-visible"
+  }, /*#__PURE__*/React.createElement("div", {
+    ref: platBarRef,
+    className: "overflow-visible"
   })));
 }
 ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/React.createElement(window.PlatBoundary, null, React.createElement(AkariGame, null)));

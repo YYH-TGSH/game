@@ -29,6 +29,15 @@ function PlatNum(props) {
 
 
 // ---------- 小工具（storage 一律 try/catch：iOS 預覽 webview 會封鎖 localStorage） ----------
+// PlatIc：框架/操作圖示 SVG（v1.80.0 對局換裝）——殼 window.PlatIcon 渲染；無殼/混版舊殼退 emoji 文字。棋盤內 💡🚩💣 不走這裡、保留原樣。
+function PlatIc(props) {
+  var ref = useRef(null);
+  useEffect(function () {
+    if (ref.current && typeof window !== 'undefined' && typeof window.PlatIcon === 'function') ref.current.innerHTML = window.PlatIcon(props.name);
+  }, [props.name]);
+  if (typeof window === 'undefined' || typeof window.PlatIcon !== 'function') return <span>{props.fallback || ''}</span>;
+  return <span ref={ref} className="plat-ic-wrap" aria-hidden="true" />;
+}
 function platTimeOffset() { try { return (window.__PLAT_NET && window.__PLAT_NET.timeOffset) || 0; } catch (e) { return 0; } } // 房主時鐘偏移（稽核 D-05）：殼以 roster 時間戳估計，房主/單機恆 0
 function sGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
 function sSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
@@ -231,7 +240,7 @@ function platArmZoom(el) {
 
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-function fmtTime(sec) { sec = Math.max(0, Math.floor(sec || 0)); var m = Math.floor(sec / 60), s = sec % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+function fmtTime(sec) { sec = Math.max(0, Math.floor(sec || 0)); var m = Math.floor(sec / 60), s = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
 function todayStr(d) { d = d || new Date(); var m = d.getMonth() + 1, day = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day; }
 // ---------- 每日一題（日期種子，全員同題；規則比照數獨/數橋） ----------
 function dailySeed(dateStr) { return hashStr('mines-daily-' + dateStr); }
@@ -365,7 +374,7 @@ function countFlags(cells) { var c = 0; for (var i = 0; i < cells.length; i++) i
 
 // ---------- 音效已全面收編 PlatAudio（v1.64.1：自有 beep/SFX 引擎刪除；未遷移音效經稽核裁示全數處理完畢） ----------
 var NUM_COLORS = { 1: '#2563eb', 2: '#16a34a', 3: '#dc2626', 4: '#1e3a8a', 5: '#7f1d1d', 6: '#0d9488', 7: '#111827', 8: '#6b7280' };
-var ACCENT = '#f97316';
+var ACCENT = '#fb923c'; // v1.80.0：主題橘對齊 --plat-mines token（原 #f97316）
 var MP_COLORS = ['#E3002B', '#F35B00', '#b58900', '#D7157A', '#007A61', '#87D300', '#00538A', '#008CC1', '#935CB9', '#7A0026'];
 function myGameId() { var u = sGet('plat_uid_mines'); if (!u) { u = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9); sSet('plat_uid_mines', u); } return u; }
 function normName(s) { return (s || '').trim().toLowerCase(); }
@@ -399,6 +408,11 @@ function MinesGame() {
   const [startedAt, setStartedAt] = useState(null);
   const [elapsed, setElapsed] = useState(0);
   const [dailyDate, setDailyDate] = useState(null);  // 非 null = 每日一題模式（日期字串）
+  // v1.85.0 提示政策：次數/冷卻由殼 PlatHint 持有（每局每人 5 次、冷卻 20 秒）；高亮只在本機、不同步
+  const [hintVer, setHintVer] = useState(0);
+  const hintRef = useRef(null);
+  const [hintPolicyOn, setHintPolicyOn] = useState(true);
+  const hintPolicyRef = useRef(true); hintPolicyRef.current = hintPolicyOn;
   const [dailySel, setDailySel] = useState(todayStr()); // 主畫面每日一題目前選取日期
   const firstRef = useRef(true);                    // 本局是否還沒挖第一下（首點保護/計時起點）
   const statusRef = useRef('ready'); statusRef.current = status;
@@ -490,6 +504,7 @@ function MinesGame() {
   const creditedMinesRef = useRef({});    // 已計入額度的雷格（防拔插重刷）
   const milestoneRef = useRef(0);         // 已通報的里程碑段數（每 5% 一段，只增不減——被回填打回去也不重報）
   const lastOneDoneRef = useRef(false);   // 最後一位轉換只做一次
+  const itemHitsRef = useRef(0);        // 道具命中數（發動 MINE_HIT question/backfill 次數）
   const autoItemIvRef = useRef(null);
   const autoGiftIvRef = useRef(null);
   function itemSay(msg) { if (typeof window !== 'undefined' && window.__PLAT_TOAST) { window.__PLAT_TOAST(msg); return; } setItemToast(msg); if (itemToastTimerRef.current) clearTimeout(itemToastTimerRef.current); itemToastTimerRef.current = setTimeout(() => setItemToast(null), 3400); } // 平台內統一走殼 toast（美學稽核 V-07：三款一式）；獨立版才用本地 pill
@@ -511,12 +526,12 @@ function MinesGame() {
   function onDoodleDown(e) { if (inputMode !== 'draw') return; if (statusRef.current === 'won' || statusRef.current === 'lost') return; if (mpRef.current.on && iAmSpecRef.current) return; if (e && e.preventDefault) e.preventDefault(); var p = doodlePoint(e); if (!p) return; if (drawTool === 'eraser') { eraseAtDoodle(p); drawStateRef.current = { erasing: true }; } else { drawStateRef.current = { pts: [[p.x, p.y]] }; setLivePts([[p.x, p.y]]); } if (e.target && e.target.setPointerCapture && e.pointerId != null) { try { e.target.setPointerCapture(e.pointerId); } catch (err) {} } }
   function onDoodleMove(e) { var ds = drawStateRef.current; if (!ds) return; var p = doodlePoint(e); if (!p) return; if (ds.erasing) { eraseAtDoodle(p); return; } var last = ds.pts[ds.pts.length - 1]; if (Math.hypot(p.x - last[0], p.y - last[1]) >= 6) { ds.pts.push([p.x, p.y]); setLivePts(ds.pts.slice()); } }
   function onDoodleUp() { var ds = drawStateRef.current; drawStateRef.current = null; setLivePts(null); if (ds && ds.pts && ds.pts.length) addStroke(ds.pts); }
-  function resetItems() { itemsRef.current = { question: 0, backfill: 0, gift: 0 }; setMyItems({ question: 0, backfill: 0, gift: 0 }); questionFxRef.current = {}; setQuestionFx({}); giftCreditRef.current = 0; creditedMinesRef.current = {}; milestoneRef.current = 0; lastOneDoneRef.current = false; if (autoItemIvRef.current) { clearInterval(autoItemIvRef.current); autoItemIvRef.current = null; } if (autoGiftIvRef.current) { clearInterval(autoGiftIvRef.current); autoGiftIvRef.current = null; } }
+  function resetItems() { itemsRef.current = { question: 0, backfill: 0, gift: 0 }; setMyItems({ question: 0, backfill: 0, gift: 0 }); questionFxRef.current = {}; setQuestionFx({}); giftCreditRef.current = 0; creditedMinesRef.current = {}; milestoneRef.current = 0; lastOneDoneRef.current = false; itemHitsRef.current = 0; if (autoItemIvRef.current) { clearInterval(autoItemIvRef.current); autoItemIvRef.current = null; } if (autoGiftIvRef.current) { clearInterval(autoGiftIvRef.current); autoGiftIvRef.current = null; } }
   const progress = totalSafe ? openedSafe / totalSafe : 0;
   const bvDisp = (layout && cells) ? bvOfLayout(layout, nums) : null; // 合作來賓無 layout → null → eff fallback 開格（規格 5.3 註記）
   const effProg = bvDisp ? effProgressOf(cells, bvDisp.weights, bvDisp.bv) : progress;
   const dbgRef = useRef(null); // 唯讀狀態快照（測試/除錯用，掛在 hooks.debug）
-  dbgRef.current = { layout: layout, cells: cells, nums: nums, owners: ownArr, status: status, sizeId: sizeId, progress: progress, openedSafe: openedSafe, seed: curSeed, screen: screen, items: { question: myItems.question, backfill: myItems.backfill, gift: myItems.gift }, strokes: strokes.length, inputMode: inputMode, effProgress: effProg, bv: bvDisp ? bvDisp.bv : 0, progMode: progMode, giftCredit: giftCreditRef.current, qfx: questionFx, milestones: milestoneRef.current, mistakes: mistakesRef.current, mistLeft: mistLeft, zoom: zoom };
+  dbgRef.current = { layout: layout, cells: cells, nums: nums, owners: ownArr, status: status, sizeId: sizeId, progress: progress, openedSafe: openedSafe, seed: curSeed, screen: screen, items: { question: myItems.question, backfill: myItems.backfill, gift: myItems.gift }, strokes: strokes.length, inputMode: inputMode, effProgress: effProg, bv: bvDisp ? bvDisp.bv : 0, progMode: progMode, giftCredit: giftCreditRef.current, qfx: questionFx, milestones: milestoneRef.current, mistakes: mistakesRef.current, mistLeft: mistLeft, zoom: zoom, itemHits: itemHitsRef.current };
 
   useEffect(() => { if (typeof window === 'undefined') return; const f = () => setVpW(window.innerWidth || 390); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   // ---------- 計時 ----------
@@ -708,8 +723,9 @@ function MinesGame() {
     setCells(NC); // 插旗/拔旗不播（規格明定，v1.64.0）
   }
 
-  function onCellAction(idx) {
+  function onCellAction(idx, viaDbl) {
     if (lpFiredRef.current) { lpFiredRef.current = false; return; } // 這次 click 是長按插旗的尾巴
+    if (viaDbl) { dblChordRef.current.count++; dblChordRef.current.lastIdx = idx; dblChordRef.current.lastT = Date.now(); } // 雙擊快開觸發計數（debug）；實際開格走下方既有 chord 路徑、判定完全一致
     // （舊「click 落點≠按下格」lc 守衛已移除：onCellUp 結算前即清空 lpCellRef、此處永遠讀到 null 的死碼——跨格尾隨 click 由 onCellUp 的全域抑制窗處理，v1.66.1）
     if (mpRef.current.on) {
       if (mpRef.current.phase !== 'playing' || iAmSpecRef.current || !cells) return;
@@ -745,12 +761,28 @@ function MinesGame() {
   const lpCellRef = useRef(null);   // 本次按壓的起點格 {idx, t}：動作一律對「按下時的那一格」執行
   const upGuardRef = useRef(null);  // pointerup 已執行過的那一下 {idx, t}：擋掉緊接著的 click 重複觸發；鍵盤 click 沒有 pointer 前置、不在此列（放行）
   const lpLeftRef = useRef(false);  // 按壓途中曾滑出起點格（滑鼠路徑）：之後若在「別格」放開＝取消（滑出去再回來原格放開則照常）；觸控有 implicit capture，leave 在 up 之後、不受影響
+  // 雙擊快開（v1.84.0）：雙點/雙擊已開數字格＝chording。單擊已開數字格本來就和弦（2026-10-30 定案）且行為不變；
+  // 雙擊是同一條 chord 路徑的明確觸發（旗數符才開、旗數不符不動、錯旗照常踩雷），不另開判定。
+  const lastTapRef = useRef(null);     // 上一次已結算點按 {idx, t}：350ms 內同格再點＝雙擊；拖曳/取消/長按/多指都清掉，不誤觸
+  const activePtrRef = useRef({});     // 目前按著的 pointerId→按下時刻：雙指（縮放/多點觸控）期間抑制點按與雙擊
+  const multiPtrRef = useRef(false);   // 本次按壓曾出現第二指：整下作廢，直到全部放開
+  const dblChordRef = useRef({ count: 0, lastIdx: -1, lastT: 0 }); // debug 鏡像：雙擊快開實際觸發次數（測試斷言用）
   const TAP_DRIFT_PX = 22;          // 放開點離按壓點的容許漂移：手指抬起本來就會滾動數 px、小格子更明顯，22px 內仍算同一個點按；超過視為捲動/滑開 → 整下取消
   // v1.54.2 輸入管線改版（使用者實機回報：按下去按鈕有反應、卻常常不插旗/不打開/數字不和弦，像累格）：
   // 舊版動作只靠 click 觸發——手指抬起時只要滾到鄰格，瀏覽器就把 click 發給鄰格或共同祖先（整下消失），
   // 或被「click 落點≠按下格就忽略」的防滑檢查吞掉；按下時的壓感動畫卻照樣播，才會「有反應、沒動作」。
   // 改成 pointerup 就在按下那格執行（漂移 22px 內照算），click 退居鍵盤/程式觸發的備援並用 upGuard 防重複。
+  function ptrKey(e) { return (e && e.pointerId != null) ? String(e.pointerId) : 'mouse'; }
   function onCellDown(idx, e) {
+    // 多指追蹤（v1.84.0）：第二指落下＝縮放/多點觸控意圖，整下作廢且清雙擊計時；舊條目逾 2 秒修剪（滑出放開漏收 up 不毒化下一次）
+    var nowD = Date.now(), ap = activePtrRef.current;
+    for (var pk in ap) if (nowD - ap[pk] > 2000) delete ap[pk];
+    ap[ptrKey(e)] = nowD;
+    if (Object.keys(ap).length >= 2) {
+      multiPtrRef.current = true;
+      lastTapRef.current = null;
+      if (lpRef.current) { clearTimeout(lpRef.current); lpRef.current = null; }
+    }
     if (lpRef.current) clearTimeout(lpRef.current);
     lpFiredRef.current = false;
     lpLeftRef.current = false;
@@ -777,24 +809,51 @@ function MinesGame() {
     var fired = lpFiredRef.current; // 長按已插旗：這次放開不再挖（lpFiredRef 留給隨後的 click 做最後一道吞嚥）
     if (lpRef.current) { clearTimeout(lpRef.current); lpRef.current = null; }
     if (!commit) { lpLeftRef.current = true; return; } // pointerleave：只停長按計時＋記下曾滑出；tracker 不結算（等真正的 up/cancel）
+    delete activePtrRef.current[ptrKey(e)];
+    if (multiPtrRef.current) {
+      // 雙指期間的放開：整下作廢（不挖/不插旗/不雙擊），尾隨 click 一併吞；全部放開才解除
+      lpCellRef.current = null; lpLeftRef.current = false; downPtRef.current = null; lpPtRef.current = null; lastTapRef.current = null;
+      if (cellTrkRef.current) { cellTrkRef.current.cancel(); cellTrkRef.current = null; }
+      if (Object.keys(activePtrRef.current).length === 0) multiPtrRef.current = false;
+      supTrk().markSuppress(Date.now());
+      return;
+    }
     var lc = lpCellRef.current; lpCellRef.current = null;
     var leftOut = lpLeftRef.current; lpLeftRef.current = false;
-    if (leftOut && e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.cell != null && Number(e.currentTarget.dataset.cell) !== (lc && lc.idx)) { if (cellTrkRef.current) { cellTrkRef.current.cancel(); cellTrkRef.current = null; } return; } // 滑出起點格又在別格放開（滑鼠式取消）
+    if (leftOut && e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.cell != null && Number(e.currentTarget.dataset.cell) !== (lc && lc.idx)) { lastTapRef.current = null; if (cellTrkRef.current) { cellTrkRef.current.cancel(); cellTrkRef.current = null; } return; } // 滑出起點格又在別格放開（滑鼠式取消）
     downPtRef.current = null; lpPtRef.current = null;
-    if (fired || !lc) { if (cellTrkRef.current) { cellTrkRef.current.cancel(); cellTrkRef.current = null; } return; }
+    if (fired || !lc) { lastTapRef.current = null; if (cellTrkRef.current) { cellTrkRef.current.cancel(); cellTrkRef.current = null; } return; } // 長按已插旗：不算點按、也不進雙擊計時
     // 點按判定收編 PlatTap（v1.63.0，守恆 v1.54.2/v1.56.0 語意）：漂移 ≤22 對按下那格執行、超過＝捲動意圖整下取消；無座標起手（tracker 未啟動）比照舊版 pt 為空直接放行
     var upTrk = cellTrkRef.current; cellTrkRef.current = null;
     if (upTrk && upTrk.active() && e && typeof e.clientX === 'number') {
       var res = upTrk.up(e.clientX, e.clientY, Date.now());
-      if (res.type !== 'tap') return;
+      if (res.type !== 'tap') { lastTapRef.current = null; return; } // 拖曳/捲動意圖：整下取消且清雙擊計時（拖完立刻點同格不誤判雙擊）
     } else if (upTrk) upTrk.cancel();
     supTrk().markSuppress(Date.now()); // 不帶 tag（v1.66.1）：放開點偏進鄰格時尾隨 click 落在別格也要吞——帶 tag 只吞同格，跨格 click 會對旗子格再執行一次完整動作（拔旗/誤挖）；比照數獨全域窗
-    onCellAction(lc.idx);
+    // 雙擊判定（v1.84.0）：350ms 內同格第二次已結算點按、且該格是已開數字格 → 雙擊快開（走既有 chord）；其餘照常單擊
+    var nowU = Date.now(), lt = lastTapRef.current;
+    var isDbl = !!(lt && lt.idx === lc.idx && (nowU - lt.t) <= 350 && cells && cells[lc.idx] === 'o' && nums && nums[lc.idx] > 0);
+    lastTapRef.current = isDbl ? null : { idx: lc.idx, t: nowU };
+    onCellAction(lc.idx, isDbl);
   }
-  function onCellCancel() { if (lpRef.current) { clearTimeout(lpRef.current); lpRef.current = null; } lpPtRef.current = null; downPtRef.current = null; lpCellRef.current = null; if (cellTrkRef.current) { cellTrkRef.current.cancel(); cellTrkRef.current = null; } } // pointercancel：瀏覽器接管手勢（捲動）→ 整下作廢；tracker 只清本次、不污染下次基準
+  function onCellCancel(e) {
+    delete activePtrRef.current[ptrKey(e)];
+    if (Object.keys(activePtrRef.current).length === 0) multiPtrRef.current = false;
+    lastTapRef.current = null;
+    if (lpRef.current) { clearTimeout(lpRef.current); lpRef.current = null; }
+    lpPtRef.current = null; downPtRef.current = null; lpCellRef.current = null;
+    if (cellTrkRef.current) { cellTrkRef.current.cancel(); cellTrkRef.current = null; }
+  } // pointercancel：瀏覽器接管手勢（捲動/縮放）→ 整下作廢且清雙擊計時；tracker 只清本次、不污染下次基準
   function onCellClick(idx) {
     if (supTrk().shouldSuppressClick(Date.now(), idx)) { supTrk().clearSuppress(); return; } // pointerup 已做完這一下，click 是尾巴（一次性吞嚥，舊 upGuard 語意）
     onCellAction(idx);
+  }
+  function onCellDblClick(idx) {
+    // 滑鼠雙擊事件（v1.84.0）：已開數字格才快開；剛以點按和弦過的同格不重發（合作模式不重送 reveal、單機/競速本來就冪等）
+    if (!cells || cells[idx] !== 'o' || !nums || nums[idx] <= 0) return;
+    if (dblChordRef.current.lastIdx === idx && (Date.now() - dblChordRef.current.lastT) <= 450) return; // 兩下點按已結算雙擊快開，dblclick 只是尾巴
+    lastTapRef.current = null;
+    onCellAction(idx, true);
   }
 
   // ---------- 多人（平台模式）：星型拓撲（來賓只連房主、房主轉發全場） ----------
@@ -808,7 +867,12 @@ function MinesGame() {
   const [raceFinal, setRaceFinal] = useState(null);
   useEffect(() => { if (raceFinal && raceFinal.winnerUid && raceFinal.winnerUid === myId) { try { platAudio().play('win'); } catch (e) {} } }, [raceFinal]); // 競速奪冠＝win（PlatAudio，v1.64.0）
   const [myOutcome, setMyOutcome] = useState(null); // 'finished'|'boom'
+  const [viewMyBoard, setViewMyBoard] = useState(false);
   const [leaveArm, setLeaveArm] = useState(false);
+  function getMineErrors(outcomeOverride) {
+    var out = outcomeOverride || outcomeRef.current;
+    return (mistakesRef.current || 0) + (out === 'boom' ? 1 : 0);
+  }
   // 離開選單與標頭規則開合已收編殼 PlatTopCard/PlatLeaveMenu（框架層 F2）：規則預設開合以 PlatTopCard.setRulesOpen 設定（單機/每日展開、多人收合）
   const [coopBoomBy, setCoopBoomBy] = useState('');
   const [cdNum, setCdNum] = useState(null);
@@ -847,7 +911,7 @@ function MinesGame() {
     mpRef.current = { on: false, isHost: false, mode: 'coop', tourn: false, tournInfo: null, hub: false, code: '', sizeId: 9, custom: null, seed: 0, startAt: 0, phase: 'off' };
     setMpOn(false); setMpPhase('off'); setPlayersBoth([]); setMyReadySt(false); myReadyRef.current = false;
     setGodBoards({}); godRef.current = {}; setRaceFinal(null); finalRef.current = null;
-    setMyOutcome(null); outcomeRef.current = null; setCdNum(null); iAmSpecRef.current = false;
+    setMyOutcome(null); outcomeRef.current = null; setViewMyBoard(false); setCdNum(null); iAmSpecRef.current = false;
     resetItems(); setItemToast(null);
     boardRef.current = { layout: null, nums: null, cells: null, owners: null }; // 上一場的權威盤面不可殘留到新場次（新 session 的 waiting 期若收到 ACT 會拿舊盤運算，稽核修）
   }
@@ -905,7 +969,11 @@ function MinesGame() {
     var eff = bvI ? effProgressOf(cellsArr, bvI.weights, bvI.bv) : prog;
     godSet(myId, { progress: prog, effProgress: eff });
     var pi = Math.floor(prog * 100);
-    if (pi !== lastProgRef.current) { lastProgRef.current = pi; mpSend({ type: 'MINE_PROGRESS', uid: myId, progress: prog, eff: eff }); }
+    if (pi !== lastProgRef.current) {
+      lastProgRef.current = pi;
+      var tmsP = mpRef.current.startAt ? Math.max(0, Date.now() - mpRef.current.startAt) : 0;
+      mpSend({ type: 'MINE_PROGRESS', uid: myId, progress: prog, eff: eff, timeMs: tmsP, errorCount: getMineErrors(), itemHits: itemHitsRef.current });
+    }
     stateArgsRef.current = [cellsArr, numsArr, layoutArr];
     boardRef.current = { layout: layoutArr, nums: numsArr, cells: cellsArr, owners: boardRef.current.owners }; // 競速本地盤面鏡像（道具效果/禮物在本機盤面運算，靠它拿最新盤面）
     var now = Date.now();
@@ -931,18 +999,23 @@ function MinesGame() {
     if (statusRef.current === 'won') {
       outcomeRef.current = 'finished'; setMyOutcome('finished');
       var tms = Date.now() - mpRef.current.startAt;
+      var errsW = getMineErrors('finished'), hitsW = itemHitsRef.current;
       raceSendState(cellsArr, numsArr, layoutArr, true);
-      godSet(myId, { state: 'finished', timeMs: tms, progress: 1 });
-      mpSend({ type: 'MINE_FINISH', uid: myId, timeMs: tms });
+      godSet(myId, { state: 'finished', timeMs: tms, progress: 1, errorCount: errsW, itemHits: hitsW });
+      mpSend({ type: 'MINE_FINISH', uid: myId, timeMs: tms, errorCount: errsW, itemHits: hitsW });
+      if (typeof window !== 'undefined' && window.__PLAT_REPORT_STATS) window.__PLAT_REPORT_STATS({ game: 'mines', timeMs: tms, errors: errsW, itemHits: hitsW, outcome: 'finished' });
       checkRaceEnd();
     } else if (statusRef.current === 'lost') {
       outcomeRef.current = 'boom'; setMyOutcome('boom');
       var opened = openedSafeOf(cellsArr, layoutArr), total = layoutArr.length - (SIZES[mpRef.current.sizeId] || SIZES[9]).mines;
       var prog = total ? opened / total : 0;
+      var tmsB = mpRef.current.startAt ? Math.max(0, Date.now() - mpRef.current.startAt) : 0;
+      var errsB = getMineErrors('boom'), hitsB = itemHitsRef.current;
       raceSendState(cellsArr, numsArr, layoutArr, true);
       var effB = effOfCells(cellsArr, layoutArr, numsArr);
-      godSet(myId, { state: 'boom', progress: prog, effProgress: effB != null ? effB : prog, boomAt: Date.now() });
-      mpSend({ type: 'MINE_BOOM', uid: myId, progress: prog, eff: effB != null ? effB : prog });
+      godSet(myId, { state: 'boom', progress: prog, effProgress: effB != null ? effB : prog, boomAt: Date.now(), timeMs: tmsB, errorCount: errsB, itemHits: hitsB });
+      mpSend({ type: 'MINE_BOOM', uid: myId, progress: prog, eff: effB != null ? effB : prog, timeMs: tmsB, errorCount: errsB, itemHits: hitsB });
+      if (typeof window !== 'undefined' && window.__PLAT_REPORT_STATS) window.__PLAT_REPORT_STATS({ game: 'mines', timeMs: tmsB, errors: errsB, itemHits: hitsB, outcome: 'boom' });
       checkRaceEnd();
     } else {
       raceSendState(cellsArr, numsArr, layoutArr, false);
@@ -1038,6 +1111,7 @@ function MinesGame() {
     if (!tgts.length) { itemSay('目前沒有可攻擊的對手'); return; }
     var tgt = pickWeightedMine(tgts, p => Math.pow(effOfMine(p.id), 2) + 0.1); // 攻擊權重（打強者）定版公式（v1.50.0 改用 3BV eff）
     var ni = Object.assign({}, itemsRef.current); ni[kind] -= 1; itemsRef.current = ni; setMyItems(ni);
+    itemHitsRef.current += 1;
     sendItemMsg({ type: 'MINE_HIT', uid: myId, fromUid: myId, fromName: (myPlayer() || {}).name || '', toUid: tgt.id, kind: kind });
     itemSay(kind === 'question' ? '❓ 已對 ' + tgt.name + ' 發動問號干擾！' : '⏪ 已對 ' + tgt.name + ' 發動回填！');
   }
@@ -1202,7 +1276,7 @@ function MinesGame() {
   function startMatchLocal(seed, szId, startAt) {
     startAt = startAt - platTimeOffset(); // 房主給的絕對開賽時刻換算回本地時鐘（D-05）：下游倒數/計時/完賽/回座存檔全用本地版，房主 offset=0 不受影響
     mpRef.current.seed = seed; mpRef.current.sizeId = szId; mpRef.current.startAt = startAt; mpRef.current.phase = 'countdown';
-    setRaceFinal(null); finalRef.current = null; setMyOutcome(null); outcomeRef.current = null;
+    setRaceFinal(null); finalRef.current = null; setMyOutcome(null); outcomeRef.current = null; setViewMyBoard(false);
     setGodBoards({}); godRef.current = {}; dismissRef.current = null; setGodUid(null); setCoopBoomBy('');
     resetItems();
     mistakesRef.current = 0; setMistLeft(Math.floor((SIZES[szId] || SIZES[9]).mines / 10)); // 容錯額度＝雷數 10%
@@ -1231,7 +1305,12 @@ function MinesGame() {
     var szId = mpRef.current.sizeId;
     setPlayersBoth(playersRef.current.filter(p => !p.pending).map(p => Object.assign({}, p, { ready: false }))); // 開賽清未到席位（比照數獨；殼端結算另有「未到不擋結算」規則）
     hostBroadcast({ type: 'PLAYERS_UPDATE', players: playersRef.current });
-    hostBroadcast({ type: 'MINE_START', seed: seed, sizeId: szId, startAt: startAt, custom: mpRef.current.custom || undefined }); // 自訂盤：規格隨開局訊息給來賓註冊（種子只決定雷位，尺寸不帶就會開成預設盤）
+    connsRef.current.forEach(c => { // 自訂盤：規格隨開局訊息給來賓註冊；觀戰者不發 seed（與 hostOnJoin INIT 一致，防洩漏雷位）
+      if (!c || !c.open) return;
+      var pEntry = playersRef.current.find(p => p.id === c.__uid);
+      var cSeed = (pEntry && pEntry.spectator) ? undefined : seed;
+      try { c.send({ type: 'MINE_START', seed: cSeed, sizeId: szId, startAt: startAt, custom: mpRef.current.custom || undefined }); } catch (e) {}
+    });
     startMatchLocal(seed, szId, startAt);
   }
 
@@ -1248,10 +1327,10 @@ function MinesGame() {
       case 'READY': if (H) { setPlayersBoth(playersRef.current.map(p => p.id === m.uid ? Object.assign({}, p, { ready: !!m.ready }) : p)); hostBroadcast({ type: 'PLAYERS_UPDATE', players: playersRef.current }); } break;
       case 'SPEC': if (H) { setPlayersBoth(playersRef.current.map(p => p.id === m.uid ? Object.assign({}, p, { spectator: !!m.spectator }) : p)); hostBroadcast({ type: 'PLAYERS_UPDATE', players: playersRef.current }); } break;
       case 'MINE_START': if (!H) { if (m.sizeId === 'custom') regCustomSpec(m.custom); startMatchLocal(m.seed, m.sizeId, m.startAt); } break;
-      case 'MINE_PROGRESS': { var pp1 = { progress: m.progress || 0 }; if (typeof m.eff === 'number') pp1.effProgress = m.eff; godSet(m.uid, pp1); if (H) hostBroadcast(m, conn); checkRaceEnd(); break; }
+      case 'MINE_PROGRESS': { var pp1 = { progress: m.progress || 0 }; if (typeof m.eff === 'number') pp1.effProgress = m.eff; if (typeof m.errorCount === 'number') pp1.errorCount = m.errorCount; if (typeof m.itemHits === 'number') pp1.itemHits = m.itemHits; godSet(m.uid, pp1); if (H) hostBroadcast(m, conn); checkRaceEnd(); break; }
       case 'MINE_STATE': { var pp2 = { cells: m.cells, nums: m.nums || {}, progress: m.progress || 0 }; if (typeof m.eff === 'number') pp2.effProgress = m.eff; godSet(m.uid, pp2); if (H) hostBroadcast(m, conn); break; }
-      case 'MINE_FINISH': godSet(m.uid, { state: 'finished', timeMs: m.timeMs, progress: 1, effProgress: 1 }); if (H) hostBroadcast(m, conn); checkRaceEnd(); tryConvertLastOne(); break;
-      case 'MINE_BOOM': { var pp3 = { state: 'boom', progress: m.progress || 0, boomAt: Date.now() }; if (typeof m.eff === 'number') pp3.effProgress = m.eff; godSet(m.uid, pp3); if (H) hostBroadcast(m, conn); checkRaceEnd(); tryConvertLastOne(); break; }
+      case 'MINE_FINISH': { var ppF = { state: 'finished', timeMs: m.timeMs, progress: 1, effProgress: 1 }; if (typeof m.errorCount === 'number') ppF.errorCount = m.errorCount; if (typeof m.itemHits === 'number') ppF.itemHits = m.itemHits; godSet(m.uid, ppF); if (H) hostBroadcast(m, conn); checkRaceEnd(); tryConvertLastOne(); break; }
+      case 'MINE_BOOM': { var pp3 = { state: 'boom', progress: m.progress || 0, boomAt: Date.now() }; if (typeof m.eff === 'number') pp3.effProgress = m.eff; if (typeof m.errorCount === 'number') pp3.errorCount = m.errorCount; if (typeof m.itemHits === 'number') pp3.itemHits = m.itemHits; godSet(m.uid, pp3); if (H) hostBroadcast(m, conn); checkRaceEnd(); tryConvertLastOne(); break; }
       case 'MINE_MILESTONE': if (H) hostHandleMilestone(m.uid); break;
       case 'MINE_GRANT': if (!H) processItemMsg(m); break; // 房主發出時已在 sendItemMsg 內本地處理；來賓鍛造的 GRANT 房主不受理
       case 'MINE_GIFT': if (H) hostBroadcast(m, conn); processItemMsg(m); break;
@@ -1268,13 +1347,14 @@ function MinesGame() {
     conn.__uid = m.uid;
     var phase = mpRef.current.phase;
     var lateSpec = (phase === 'countdown' || phase === 'playing') && mpRef.current.mode === 'race' || (phase === 'playing' && mpRef.current.mode === 'coop');
+    var wantSpec = lateSpec || !!m.spectator;
     var list = playersRef.current.slice();
     var ex = list.find(p => p.id === m.uid);
-    if (ex) { list = list.map(p => p.id === m.uid ? Object.assign({}, p, { name: m.pName, offline: false }) : p); }
+    if (ex) { list = list.map(p => p.id === m.uid ? Object.assign({}, p, { name: m.pName, offline: false, spectator: (phase === 'waiting' && m.spectator != null) ? !!m.spectator : p.spectator }) : p); }
     else {
       var pend = list.findIndex(p => p.pending && normName(p.name) === normName(m.pName || ''));
       var color = (typeof m.color === 'string' && m.color) ? m.color : MP_COLORS[list.filter(p => !p.pending).length % MP_COLORS.length]; // 來賓 JOIN 帶來的殼代表色優先（非空字串才用）；沒有才依座位配色（pending 席位仍沿用種子的殼名單色，不在此覆寫）
-      var entry = { id: m.uid, name: m.pName || '玩家', color: pend >= 0 ? list[pend].color : color, isHost: false, spectator: lateSpec, ready: false, offline: false };
+      var entry = { id: m.uid, name: m.pName || '玩家', color: pend >= 0 ? list[pend].color : color, isHost: false, spectator: wantSpec, ready: false, offline: false };
       if (pend >= 0) list[pend] = entry; else list.push(entry);
     }
     setPlayersBoth(list);
@@ -1357,7 +1437,7 @@ function MinesGame() {
     p.on('open', () => {
       var c = p.connect(sess.code + '-host');
       hostConnRef.current = c;
-      c.on('open', () => { try { var jm = { type: 'JOIN', uid: myId, pName: sess.name }; if (hubColorRef.current) jm.color = hubColorRef.current; c.send(jm); } catch (e) {} }); // hub 模式把殼代表色帶給房主，房主名單用對顏色、PLAYERS_UPDATE 回來全員一致
+      c.on('open', () => { try { var jm = { type: 'JOIN', uid: myId, pName: sess.name, spectator: !!(sess && sess.spectator) }; if (hubColorRef.current) jm.color = hubColorRef.current; c.send(jm); } catch (e) {} }); // hub 模式把殼代表色帶給房主，房主名單用對顏色、PLAYERS_UPDATE 回來全員一致
       c.on('data', m => onMpData(m, c));
       c.on('close', () => onHostConnClose());
     });
@@ -1368,11 +1448,16 @@ function MinesGame() {
     var mpSizeId = st.sizeId === 'custom' ? 'custom' : (Number(st.sizeId) || 9); // 'custom' 是字串：Number('custom')=NaN 會被 || 9 吞掉（舊寫法），自訂盤會變 9×9，必須先分流
     var mpCustom = null;
     if (mpSizeId === 'custom') { var rcS = regCustomSpec(st.custom); if (rcS) mpCustom = { w: rcS.w, h: rcS.h, mines: rcS.mines }; else mpSizeId = 9; } // 房主/來賓都在進場時先註冊規格，後續所有 SIZES[sizeId] 查表才查得到
-    mpRef.current = { on: true, isHost: !!sess.isHost, mode: sess.mode === 'coop' ? 'coop' : 'race', tourn: !!sess.tourn, tournInfo: sess.tourn || null, hub: !!sess.hub, code: sess.code, sizeId: mpSizeId, custom: mpCustom, seed: 0, startAt: 0, phase: 'waiting', itemsAllow: st.allowItems !== false, itemDelay: itemDelayS };
+    mpRef.current = { on: true, isHost: !!sess.isHost, mode: sess.mode === 'coop' ? 'coop' : 'race', tourn: !!sess.tourn, tournInfo: sess.tourn || null, hub: !!sess.hub, code: sess.code, sizeId: mpSizeId, custom: mpCustom, seed: 0, startAt: 0, phase: 'waiting', itemsAllow: st.allowItems !== false, itemDelay: itemDelayS, hintOn: typeof st.hintOn === 'boolean' ? st.hintOn : (sess.mode === 'coop') }; // v1.85.0 提示政策（附加欄位、舊房主依模式預設）
+    iAmSpecRef.current = !!(sess && sess.spectator);
+    setHintPolicyOn(mpRef.current.hintOn);
+    hintPolicyRef.current = mpRef.current.hintOn;
+    hintRef.current = null;
+    setHintVer(v => v + 1);
     setMpOn(true); setMpPhase('waiting'); waitSinceRef.current = Date.now();
     setScreen('mp');
     if (sess.isHost) {
-      var list = [{ id: myId, name: sess.name, color: (sess.hub && hubColorRef.current) ? hubColorRef.current : MP_COLORS[0], isHost: true, spectator: false, ready: false, offline: false }]; // hub 模式：房主代表色以殼帶入的為準；單機/獨立維持座位色
+      var list = [{ id: myId, name: sess.name, color: (sess.hub && hubColorRef.current) ? hubColorRef.current : MP_COLORS[0], isHost: true, spectator: !!(sess && sess.spectator), ready: false, offline: false }]; // hub 模式：房主代表色以殼帶入的為準；單機/獨立維持座位色
       if (sess.tourn && sess.tourn.roster) {
         sess.tourn.roster.forEach(e => { if (e && e.name && normName(e.name) !== normName(sess.name)) list.push({ id: 'pending:' + e.name, name: e.name, color: e.color || MP_COLORS[list.length % MP_COLORS.length], isHost: false, spectator: false, ready: false, offline: false, pending: true }); });
       }
@@ -1414,9 +1499,73 @@ function MinesGame() {
   // ---------- 平台底部列（PlatBar）：挖開/插旗模式切換（與遊戲內切換鈕同步） ----------
   const platBarRef = useRef(null);
   const platBarCfgRef = useRef(null);
+  // v1.85.0 確定步推理（只讀已開數字與旗、不讀 layout 雷位）：數字約束剩餘雷數=0 → 鄰格確定安全；
+  // 子集約束差=0 → 差集確定安全；全盤剩餘雷數=0 → 未開格確定安全。矛盾（旗多於數字等）或無確定安全格 → null。
+  // 問號干擾遮住的數字不拿來推理（不繞過干擾）。只指出安全格、不自動開。
+  function findMinesHint(wIn, hIn, cellsIn, numsIn, totalIn) {
+    var w = wIn || spec.w, h = hIn || spec.h;
+    var cs = cellsIn || cells, ns = numsIn || nums;
+    var total = totalIn != null ? totalIn : spec.mines;
+    if (!cs || !ns || cs.length !== w * h) return null;
+    var now = Date.now();
+    var cons = [], hidden = [], flagCnt = 0;
+    for (var i = 0; i < w * h; i++) {
+      if (cs[i] === 'h') hidden.push(i);
+      else if (cs[i] === 'f' || cs[i] === 'L' || cs[i] === 'x') flagCnt++;
+      else if (cs[i] === 'o') {
+        if (questionFxRef.current && questionFxRef.current[i] > now) continue; // 被問號遮住：玩家看不到就不推理
+        var x = i % w, y = (i / w) | 0, unk = [], fl = 0;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          var nx = x + dx, ny = y + dy;
+          if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+          var j = ny * w + nx;
+          if (cs[j] === 'h') unk.push(j);
+          else if (cs[j] === 'f' || cs[j] === 'L' || cs[j] === 'x') fl++;
+        }
+        var rem = (ns[i] || 0) - fl;
+        if (rem < 0 || rem > unk.length) return null; // 旗插錯/盤面矛盾
+        if (unk.length) cons.push({ unk: unk, rem: rem });
+      }
+    }
+    var remMines = total - flagCnt;
+    if (remMines < 0 || remMines > hidden.length) return null;
+    for (var a = 0; a < cons.length; a++) if (cons[a].rem === 0) return { idx: cons[a].unk[0], text: '高亮格確定安全，可以挖' };
+    for (var a2 = 0; a2 < cons.length; a2++) for (var b2 = 0; b2 < cons.length; b2++) {
+      if (a2 === b2) continue;
+      var A = cons[a2], B = cons[b2];
+      if (A.unk.length >= B.unk.length) continue;
+      var inA = {}; A.unk.forEach(function (j) { inA[j] = 1; });
+      if (!A.unk.every(function (j) { return B.unk.indexOf(j) >= 0; })) continue;
+      var diff = B.unk.filter(function (j) { return !inA[j]; });
+      if (diff.length && B.rem - A.rem === 0) return { idx: diff[0], text: '高亮格確定安全，可以挖' };
+      if (B.rem - A.rem < 0 || B.rem - A.rem > diff.length) return null;
+    }
+    if (remMines === 0 && hidden.length) return { idx: hidden[0], text: '雷都標完了，高亮格確定安全' };
+    return null;
+  }
+  function hintKeyNow() {
+    return 'mines-' + ((mpRef.current.on && mpRef.current.code) || 'solo') + '-' + ((mpRef.current.on && mpRef.current.startAt) || startedAtRef.current || curSeed || 'pre');
+  }
+  function hintEnsure() {
+    if (typeof window !== 'undefined' && window.PlatHint) hintRef.current = window.PlatHint.ensure(hintRef.current, hintKeyNow());
+    return hintRef.current;
+  }
+  function hintEnabledNow() {
+    if (screen !== 'game' || dailyDate) return false;
+    if (mpRef.current.on) return mpPhase === 'playing' && !myOutcome && !iAmSpec() && hintPolicyOn;
+    return status === 'ready' || status === 'playing';
+  }
+  function onHintPress() {
+    if (typeof window === 'undefined' || !window.PlatHint || !hintEnabledNow()) return;
+    hintEnsure();
+    window.PlatHint.use(hintRef.current, function () { return findMinesHint(); });
+    setHintVer(v => v + 1);
+  }
   platBarCfgRef.current = {
     accent: ACCENT,
-    onAction: (name) => {
+    onAction: (name, payload) => {
+      if (name === 'hint') { onHintPress(); }
       if (name === 'mode-press') { setInputMode(m => (m === 'dig' ? 'flag' : m === 'flag' ? 'draw' : 'dig')); }
       else if (name === 'draw-tool') { setDrawTool(payload); }
       else if (name === 'draw-erase-dbl') { clearOwnStrokes(); }
@@ -1470,13 +1619,15 @@ function MinesGame() {
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.PlatBar === 'undefined' || !window.PlatBar.isAttached()) return;
     if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'mines') return;
+    if (screen !== 'game') return;
     window.PlatBar.update({
       mode: inputMode === 'flag' ? 1 : inputMode === 'draw' ? 2 : 0,
       modes: [{ icon: '⛏️', label: '挖開' }, { icon: '🚩', label: '插旗' }, { icon: '🖌️', label: '塗鴉' }],
       modeTitle: '切換模式（挖開/插旗/塗鴉）',
       zoomLabel: zoomModeIdx === 0 ? (zoom > 1 ? Math.round(zoom * 100) + '%' : '🔍') : ZOOM_GLYPHS[zoomModeIdx],
       zoomGlyph: ZOOM_GLYPHS[zoomModeIdx],
-      showInput: false, inputMode: 'num', showDraw: inputMode === 'draw', drawTool: drawTool, showHostClear: !!(mpOn && mpRef.current.mode === 'coop' && mpRef.current.isHost)
+      showInput: false, inputMode: 'num', showDraw: inputMode === 'draw', drawTool: drawTool, showHostClear: !!(mpOn && mpRef.current.mode === 'coop' && mpRef.current.isHost),
+      hint: (hintEnabledNow() && typeof window !== 'undefined' && window.PlatHint) ? window.PlatHint.barState(hintEnsure(), true) : null
     });
   });
 
@@ -1576,14 +1727,14 @@ function MinesGame() {
         + chordCell('', true) + chordCell('', true)
         + chordCell('<span class="mtut-chord-num" style="color:' + NUM_COLORS[1] + '">1</span>', true)
         + chordCell('<span class="mtut-chord-num" style="color:' + NUM_COLORS[2] + '">2</span>', true)
-        + '</div><span class="mtut-finger2 absolute text-3xl pointer-events-none" style="left:63px;top:62px">👆</span></div></div>', caption: '數字旁的旗子數剛好等於數字時，再點數字格，周圍剩下的格子一次挖開' },
+        + '</div><span class="mtut-finger2 absolute text-3xl pointer-events-none" style="left:63px;top:62px">👆</span></div></div>', caption: '數字旁的旗子數剛好等於數字時，再點（或雙擊）數字格，周圍剩下的格子一次挖開' },
       { html: '<div class="flex justify-center gap-8 mb-3"><div class="flex flex-col items-center gap-1"><div class="mtut-boom w-14 h-14 flex items-center justify-center text-3xl rounded-[4px] border border-orange-900/20" style="background:#e2e8f0">💣</div><span class="text-xs font-semibold text-slate-400">踩到雷</span></div><div class="flex flex-col items-center gap-1"><div class="w-14 h-14 flex items-center justify-center rounded-[4px] border border-orange-900/20" style="background:#f8fafc"><span class="mtut-trophy text-3xl">🏆</span></div><span class="text-xs font-semibold text-slate-400">全部挖開</span></div></div><div class="mt-3 pt-3 border-t-2 border-slate-200 font-bold text-slate-600 leading-relaxed text-left flex flex-col gap-2"><p>📅 每日一題：每天同一題（9×9），可以回補今年的舊題目，只有今天的會累積連續天數。</p><p>👥 多人競速：同一個盤面各玩各的，最快清完的人贏；踩到雷先扣 ❤️、愛心用完才出局，照當時進度排名。</p></div>', caption: '第一下點的格子跟周圍 8 格保證沒有雷；不是雷的格子全挖開就贏；挖到雷先扣一顆 ❤️，愛心用完才結束' }
     ];
     window.PlatTutorial.show({ accent: ACCENT, title: '❓ 玩法教學', steps: steps });
   }
   const platHomeCfgStable = useRef(null);
   if (!platHomeCfgStable.current) platHomeCfgStable.current = {
-    accent: ACCENT, titleChars: ['踩', '地', '雷'], enName: 'Minesweeper',
+    accent: ACCENT, titleChars: ['踩', '地', '雷'], enName: 'Minesweeper', subtitle: '掃雷推演 · 首步安全保護',
     onAction: (name) => {
       if (name === 'solo') openMinesSetup(false);
       else if (name === 'daily') startDaily(dailySelRef.current);
@@ -1631,7 +1782,7 @@ function MinesGame() {
     }
   };
   const platFrameCfgStable = useRef(null);
-  if (!platFrameCfgStable.current) platFrameCfgStable.current = { paper: '#fff7ed', bodyCls: 'flex-1 w-full flex flex-col min-h-0' }; // 框紙色＝本款原外框色；bodyCls：捲動欄＋底部列要無 padding 的 flex 欄
+  if (!platFrameCfgStable.current) platFrameCfgStable.current = { paper: '#FFFAF0', bodyCls: 'flex-1 w-full flex flex-col min-h-0 overflow-visible' }; // 框紙色＝本款原外框色；bodyCls：捲動欄＋底部列要無 padding 的 flex 欄 + overflow-visible 讓 PlatBar 向上彈層不裁切
   useEffect(() => { // PlatFrame 自我修復 attach（先於 PlatTopCard effect 宣告：同輪先建框、再掛頂欄）
     if (typeof window === 'undefined' || typeof window.PlatFrame === 'undefined') return;
     if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'mines') return;
@@ -1728,19 +1879,26 @@ function MinesGame() {
     };
     var homeBtn = leaveArm ? { id: 'home', label: '⚠️ 確定離開？', kind: 'danger' } : { id: 'home', label: '離開' };
     var stdBtns = [{ id: 'watch', label: '👁️ 看盤面' }].concat(inTourn ? [{ id: 'lobby', label: '🏁 回等待室', kind: 'primary' }] : [{ id: 'rematch', label: '🔁 再來一局', kind: 'primary' }, { id: 'lobby', label: '🏁 回等待室' }]).concat([homeBtn]); // 結算按鈕三款統一（美學稽核 V-11：同文案、同主次——看盤面／再來一局(primary)／回等待室／離開；錦標賽比照數獨數橋以回等待室為 primary）
+    var myErrs = getMineErrors(), myHits = itemHitsRef.current;
+    var myTms = (godRef.current[myId] && godRef.current[myId].timeMs) || (startedAtRef.current ? Math.max(0, Date.now() - startedAtRef.current) : elapsed * 1000);
+    var myStatsObj = iAmSpec() ? undefined : {
+      errors: M.mode === 'coop' ? (mistakesRef.current + (status === 'lost' ? 1 : 0)) : myErrs,
+      itemHits: M.mode === 'coop' ? 0 : myHits,
+      timeText: (M.mode === 'race' && myOutcome === 'boom') ? '💥 出局' : fmtTime(Math.floor(myTms / 1000))
+    };
     if (stage === 'fin') {
-      specR = { accent: ACCENT, title: '競速結果', entries: raceFinal.entries,
+      specR = { accent: ACCENT, title: '競速結果', entries: raceFinal.entries, myStats: myStatsObj,
         verdict: raceFinal.winnerUid === myId ? '🎉 你贏了！' : (myOutcome === 'finished' ? '完賽了，本場名次如上！' : (myOutcome === 'boom' ? '💥 你踩到雷出局了，名次照當時進度排。' : '本場比賽結束，名次如上。')),
         buttons: stdBtns, onAction: acts };
     } else if (stage === 'wait') {
       var res2 = playersRef.current.filter(p => !p.spectator && !p.pending).map(p => ({ p: p, g: godRef.current[p.id] || { progress: 0, state: 'playing' } })).filter(e => e.g.state === 'finished' || e.g.state === 'boom');
       res2.sort((a, b) => ((a.g.state === 'finished' ? 0 : 1) - (b.g.state === 'finished' ? 0 : 1)) || (a.g.state === 'finished' ? (a.g.timeMs || 0) - (b.g.timeMs || 0) : effOfGod(b.g) - effOfGod(a.g)));
-      specR = { accent: ACCENT, title: '本場成績', waitingText: '等待其他玩家完成…',
+      specR = { accent: ACCENT, title: '本場成績', waitingText: '等待其他玩家完成…', myStats: myStatsObj,
         entries: res2.map(e => ({ key: e.p.id, name: e.p.name, color: e.p.color, isMe: e.p.id === myId, right: e.g.state === 'finished' ? ('⏱ ' + fmtTime(Math.floor((e.g.timeMs || 0) / 1000))) : ('💥 ' + Math.floor(effOfGod(e.g) * 100) + '%') })),
         verdict: myOutcome === 'finished' ? '🏁 你已完賽，先看看大家的盤面吧' : '💥 你踩到雷出局了，先看看大家的盤面吧',
         buttons: [{ id: 'watch', label: '👁️ 轉變為上帝模式（觀戰）', kind: 'primary' }, homeBtn], onAction: acts };
     } else {
-      specR = { accent: ACCENT, title: '合作結果',
+      specR = { accent: ACCENT, title: '合作結果', myStats: myStatsObj,
         entries: playersRef.current.filter(p => !p.pending).map(p => ({ key: p.id, name: p.name, color: p.color, isMe: p.id === myId, right: '' })),
         verdict: status === 'won' ? ('🎉 合作成功！用時 ' + fmtTime(elapsed)) : ('💥 ' + (coopBoomBy || '有人') + ' 踩到地雷了，全隊出局'),
         buttons: stdBtns, onAction: acts };
@@ -1776,7 +1934,14 @@ function MinesGame() {
       migrate: () => { // 殼端房主接管：我升格成房主就接手主持（名單保留、來賓會重新 JOIN）
         if (mpRef.current.on && !mpRef.current.isHost && typeof window !== 'undefined' && window.__PLAT_NET && window.__PLAT_NET.isHost) becomeHost(true);
       },
-      debug: () => Object.assign({}, dbgRef.current, { mp: { on: mpRef.current.on, isHost: mpRef.current.isHost, mode: mpRef.current.mode, phase: mpRef.current.phase, tourn: mpRef.current.tourn }, players: playersRef.current, god: godRef.current, final: finalRef.current })
+      debug: () => Object.assign({}, dbgRef.current, {
+        dblChord: { count: dblChordRef.current.count, lastIdx: dblChordRef.current.lastIdx },
+        mp: { on: mpRef.current.on, isHost: mpRef.current.isHost, mode: mpRef.current.mode, phase: mpRef.current.phase, tourn: mpRef.current.tourn },
+        players: playersRef.current, god: godRef.current, final: finalRef.current,
+        hint: (typeof window !== 'undefined' && window.PlatHint) ? window.PlatHint.debug(hintRef.current) : null,
+        hintPolicyOn: hintPolicyRef.current,
+        hintFind: findMinesHint
+      })
     };
   }, []);
 
@@ -1799,31 +1964,41 @@ function MinesGame() {
   const colW = spec.w * cellPx + (spec.w - 1) * gapPx + 26; // 對局畫面所有欄位（標頭列/狀態列/進度/貢獻/PlatBar）與盤同寬，不再各寬各的
   function renderCell(i) {
     var st = cells[i], isMine = layout ? !!layout[i] : false, num = nums ? nums[i] : 0; // 合作觀戰者可能沒有完整 layout（只收已開格數字），要能容忍 null
-    var content = '', bg = '', color = '', extra = {};
-    if (st === 'x') { content = '✗'; color = '#dc2626'; bg = '#fecaca'; } // 容錯踩雷格：引爆過、確認是雷，記 ✗ 續玩（任何狀態下都顯示 ✗，與最終出局的 💥 區分）
+    var content = '', bg = '', color = '', extra = {}, borderCls = 'border-[#1E293B]';
+    if (st === 'x') { content = '✗'; color = '#B91C1C'; bg = '#FEE2E2'; borderCls = 'border-2 border-[#DC2626]'; } // 容錯踩雷格：紅底紅框紅字 ✗
     else if (status === 'lost') {
-      if (isMine && st !== 'f' && st !== 'L') { content = (i === hitIdx) ? '💥' : '💣'; bg = i === hitIdx ? '#fca5a5' : '#e2e8f0'; }
-      else if (st === 'f' && !isMine) { content = '❌'; bg = '#e2e8f0'; }
-      else if (st === 'f' || st === 'L') { content = '🚩'; bg = '#e2e8f0'; }
-      else if (st === 'o') { content = num > 0 ? String(num) : ''; color = NUM_COLORS[num] || ''; bg = '#f1f5f9'; }
-      else { bg = 'linear-gradient(145deg,#fdba74,#fb923c)'; }
+      if (isMine && st !== 'f' && st !== 'L') { content = (i === hitIdx) ? '💥' : '💣'; bg = i === hitIdx ? '#FEE2E2' : '#E2E8F0'; borderCls = i === hitIdx ? 'border-2 border-[#DC2626]' : 'border-2 border-[#1E293B]'; }
+      else if (st === 'f' && !isMine) { content = '❌'; bg = '#E2E8F0'; borderCls = 'border-2 border-[#1E293B]'; }
+      else if (st === 'f' || st === 'L') { content = '🚩'; color = '#DC2626'; bg = st === 'L' ? '#DCFCE7' : '#E2E8F0'; borderCls = st === 'L' ? 'border-2 border-[#4ADE80] ring-2 ring-[#16A34A]' : 'border-2 border-[#1E293B]'; }
+      else if (st === 'o') { content = num > 0 ? String(num) : ''; color = NUM_COLORS[num] || ''; bg = '#FFFFFF'; borderCls = 'border border-[#CBD5E1]'; }
+      else { bg = '#E2E8F0'; borderCls = 'border-2 border-[#1E293B]'; }
     } else if (status === 'won' && isMine && st !== 'o') {
-      content = '🚩'; bg = '#e2e8f0';
+      content = '🚩'; color = '#DC2626'; bg = '#E2E8F0'; borderCls = 'border-2 border-[#1E293B]';
     } else if (st === 'o') {
-      content = num > 0 ? String(num) : ''; color = NUM_COLORS[num] || ''; bg = '#f8fafc';
-      if (mpRef.current.on && mpRef.current.mode === 'coop' && ownArr && ownArr[i] >= 0) { var opC = players[ownArr[i]]; if (opC) { bg = opC.color + '2e'; extra = Object.assign({}, extra, { boxShadow: 'inset 0 0 0 2px ' + opC.color }); } } // 合作貢獻著色：誰開的格就染誰的顏色
-      var qfx = questionFx[i]; if (qfx && qfx > Date.now() && num > 0) { content = '?'; color = '#7c3aed'; bg = '#ede9fe'; } // 問號干擾：數字被蓋成問號（本地效果、到期自動恢復）
+      content = num > 0 ? String(num) : ''; color = NUM_COLORS[num] || ''; bg = '#FFFFFF'; borderCls = 'border border-[#CBD5E1]';
+      if (mpRef.current.on && mpRef.current.mode === 'coop' && ownArr && ownArr[i] >= 0) { var opC = players[ownArr[i]]; if (opC) { bg = opC.color + '2e'; extra = Object.assign({}, extra, { boxShadow: 'inset 0 0 0 2px ' + opC.color }); } }
+      var qfx = questionFx[i]; if (qfx && qfx > Date.now() && num > 0) { content = '?'; color = '#7E22CE'; bg = '#F3E8FF'; borderCls = 'border-2 border-[#7E22CE]'; } // 問號干擾：紫底紫框 ?
     } else if (st === 'f' || st === 'L') {
-      content = '🚩'; bg = st === 'L' ? 'linear-gradient(145deg,#bbf7d0,#4ade80)' : 'linear-gradient(145deg,#fdba74,#fb923c)';
-      if (st === 'L') extra = Object.assign({}, extra, { boxShadow: 'inset 0 0 0 2px #16a34a' }); // 禮物鎖定旗：綠底＋綠環，跟一般旗區分
+      content = '🚩'; color = '#DC2626';
+      bg = st === 'L' ? '#DCFCE7' : '#E2E8F0';
+      borderCls = st === 'L' ? 'border-2 border-[#4ADE80] ring-2 ring-[#16A34A]' : 'border-2 border-[#1E293B]';
     } else {
-      bg = 'linear-gradient(145deg,#fdba74,#fb923c)';
+      bg = 'linear-gradient(145deg,#FDBA74,#FB923C)';
+      borderCls = 'border-2 border-[#1E293B]';
+    }
+    var isHintCell = !!(hintRef.current && hintRef.current.hl && hintRef.current.hl.idx === i && st === 'h'); // v1.85.0 提示高亮（只在本機）
+    if (isHintCell) {
+      bg = '#FDE68A';
+      borderCls = 'border-2 border-[#D97706]';
+      extra = Object.assign({}, extra, { boxShadow: 'inset 0 0 0 2px #F59E0B' });
+      if (!content) { content = '✓'; color = '#B45309'; }
     }
     return (
-      <button key={i} data-cell={i}
-        className="mine-cell flex items-center justify-center font-black rounded-[4px] border border-orange-900/20"
+      <button key={i} data-cell={i} data-hint={isHintCell ? '1' : undefined}
+        className={"mine-cell flex items-center justify-center font-black rounded-[4px] " + borderCls}
         style={Object.assign({ width: zCellPx, height: zCellPx, background: bg, color: color, fontSize: zCellPx <= 22 ? 12 : Math.round(zCellPx * 0.5), lineHeight: 1 }, extra)}
         onClick={() => onCellClick(i)}
+        onDoubleClick={() => onCellDblClick(i)}
         onPointerDown={(e) => onCellDown(i, e)}
         onPointerMove={onCellMove}
         onPointerUp={(e) => onCellUp(e, true)} onPointerLeave={(e) => onCellUp(e, false)} onPointerCancel={onCellCancel}
@@ -1856,14 +2031,32 @@ function MinesGame() {
       for (var x = 0; x < sp.w; x++) {
         var i = y * sp.w + x, st = arr[i];
         var content = '', bg = 'linear-gradient(145deg,#fdba74,#fb923c)', color = '';
-        if (st === 'o') { var n = g.nums ? g.nums[i] : 0; if (n === -1) { content = '💣'; bg = '#fecaca'; } else { content = n > 0 ? String(n) : ''; color = NUM_COLORS[n] || ''; bg = '#f8fafc'; } }
+        if (st === 'o') { var n = g.nums ? g.nums[i] : 0; if (n === -1) { content = '💣'; bg = '#fecaca'; } else { content = n > 0 ? String(n) : ''; color = NUM_COLORS[n] || ''; bg = '#fffaf0'; } }
         else if (st === 'x') { content = '✗'; color = '#dc2626'; bg = '#fecaca'; } // 容錯踩雷格（觀戰同步顯示）
         else if (st === 'f' || st === 'L') { content = '🚩'; }
-        rc.push(<div key={i} className="flex items-center justify-center font-black rounded-[4px] border border-orange-900/20" style={{ width: px, height: px, background: bg, color: color, fontSize: sp.w >= 14 ? 12 : 19, lineHeight: 1 }}>{content}</div>);
+        rc.push(<div key={i} className="flex items-center justify-center font-black rounded-[4px] border border-[#1e293b]/25" style={{ width: px, height: px, background: bg, color: color, fontSize: sp.w >= 14 ? 12 : 19, lineHeight: 1 }}>{content}</div>);
       }
       rows.push(<div key={y} className="flex" style={{ gap: gp }}>{rc}</div>);
     }
     return <div className="flex flex-col items-center" style={{ gap: gp }}>{rows}</div>;
+  }
+  function openGodLeaveMenu() {
+    if (typeof window !== 'undefined' && window.PlatLeaveMenu) {
+      var canFE = !!(mpOn && typeof window.__PLAT_TOURN_CAN_FORCEEND === 'function' && window.__PLAT_TOURN_CAN_FORCEEND());
+      var btns = [{ id: 'lobby', label: '🏁 回等待室', kind: 'primary' }, { id: 'leave', label: '🚪 離開房間', kind: 'danger' }];
+      if (canFE) btns.push({ id: 'forceend', label: '🛑 強制結束錦標賽', kind: 'danger' });
+      window.PlatLeaveMenu.show({
+        title: '要離開對局嗎？',
+        buttons: btns,
+        onAction: function (id) {
+          if (id === 'lobby') requestLobby();
+          else if (id === 'leave') leaveMatch();
+          else if (id === 'forceend' && window.__PLAT_TOURN_FORCEEND) window.__PLAT_TOURN_FORCEEND();
+        }
+      });
+    } else {
+      requestLobby();
+    }
   }
   function renderGodPanel() {
     if (!mpOn || mpRef.current.mode !== 'race') return null;
@@ -1875,35 +2068,80 @@ function MinesGame() {
     var sel = (godUid && opps.some(p => p.id === godUid)) ? godUid : opps[0].id;
     var selP = opps.find(p => p.id === sel);
     var g = godBoards[sel] || { progress: 0, state: 'playing', cells: '', nums: {} };
-    var title = myOutcome === 'boom' ? '💥 已出局・觀戰中' : (myOutcome === 'finished' ? '🏁 已完賽・觀戰中' : '👁️ 觀戰中');
+    var myG = godBoards[myId] || {};
+    var myFinTime = myG.timeMs || 0;
+    var finsBeforeMe = players.filter(p => p.id !== myId && godBoards[p.id] && godBoards[p.id].state === 'finished' && (godBoards[p.id].timeMs || 0) < myFinTime);
+    var isFirstPlace = myOutcome === 'finished' && finsBeforeMe.length === 0;
+    var badgeText = specMode ? '👁️ 觀戰者模式' : (myOutcome === 'boom' ? '💥 踩雷出局・觀戰中' : (isFirstPlace ? ('#1 率先完賽（' + fmtTime(Math.floor(myFinTime / 1000)) + '）') : '🏁 已完賽・觀戰中'));
+    var badgeCls = specMode ? 'bg-[#60A5FA] text-[#1E293B]' : (myOutcome === 'boom' ? 'bg-[#FB923C] text-[#1E293B]' : (isFirstPlace ? 'bg-[#1E293B] text-[#FFCC00]' : 'bg-[#4ADE80] text-[#1E293B]'));
     return (
-      <div className="w-full max-w-md mt-3 bg-white border-[3px] border-slate-800 rounded-xl p-3 shadow-[4px_4px_0px_rgba(30,41,59,1)] animate-fadeIn">
-        <div className="font-black text-xl text-slate-800 mb-2"><span key={title} className="plat-lite-in" style={{ display: 'inline-block' }}>{title}</span></div>
-        <div className="flex flex-wrap gap-1.5 mb-2">
-          {opps.map(p => { var gg = godBoards[p.id] || { progress: 0, state: 'playing' }; return (
-            <button key={p.id} onClick={() => setGodUid(p.id)} className="text-xs font-black px-2 py-1 rounded-full border-2 flex items-center gap-1 active:translate-y-[1px]" style={p.id === sel ? { background: '#1e293b', color: '#fff', borderColor: '#1e293b' } : { background: '#fff', color: '#334155', borderColor: '#cbd5e1' }}>
-              <span className="w-2.5 h-2.5 rounded-full border border-slate-800" style={{ background: p.color }}></span>{p.name} {gg.state === 'finished' ? '⏱ ' + fmtTime(Math.floor((gg.timeMs || 0) / 1000)) : gg.state === 'boom' ? <span>💥 <PlatPct value={Math.floor(effOfGod(gg) * 100)} /></span> : <PlatPct value={Math.floor(effOfGod(gg) * 100)} />}
-            </button>); })}
+      <div className="w-full max-w-xl mt-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] p-4 shadow-[8px_8px_0px_#1E293B] animate-fadeIn">
+        <div className="flex items-center justify-between gap-2 flex-wrap mb-3 pb-2 border-b-2 border-[#CBD5E1]">
+          <span className={"inline-flex items-center gap-1.5 px-3 py-1 border-2 border-[#1E293B] rounded-md font-black text-sm shadow-[2px_2px_0px_#1E293B] " + badgeCls}>{badgeText}</span>
+          <div className="flex items-center gap-2">
+            {!specMode && (myOutcome === 'finished' || myOutcome === 'boom') && (
+              <button type="button" onClick={() => { var nx = !viewMyBoard; setViewMyBoard(nx); if (nx && boardScrollRef.current && boardScrollRef.current.scrollIntoView) { try { boardScrollRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {} } }} className="plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]">{viewMyBoard ? '返回上帝視角' : '看我的盤面'}</button>
+            )}
+            <button type="button" onClick={openGodLeaveMenu} className="plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-white text-[#475569] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]">🚪 退出</button>
+          </div>
         </div>
-        {g.cells ? <div style={{ overflowX: 'auto', maxWidth: '100%' }}>{renderGodBoard(g, mpRef.current.sizeId)}</div> : <p className="font-bold text-slate-400 text-center py-3">等待 {selP ? selP.name : '對手'} 的盤面…</p>}
+        {!viewMyBoard ? (
+          <React.Fragment>
+            <div className="flex flex-wrap gap-1.5 mb-3">
+              {opps.map(p => { var gg = godBoards[p.id] || { progress: 0, state: 'playing' }; return (
+                <button key={p.id} onClick={() => setGodUid(p.id)} className="plat-btn-hard plat-btn-hard-2 text-xs font-black px-2.5 py-1 rounded-full border-2 border-[#1E293B] flex items-center gap-1 shadow-[2px_2px_0px_#1E293B]" style={p.id === sel ? { background: '#1E293B', color: '#FFFFFF' } : { background: '#FFFFFF', color: '#1E293B' }}>
+                  <span className="w-2.5 h-2.5 rounded-full border border-[#1E293B]" style={{ background: p.color }}></span>{p.name} {gg.state === 'finished' ? <span><PlatIc name="clock" fallback="⏱" /> {fmtTime(Math.floor((gg.timeMs || 0) / 1000))}</span> : gg.state === 'boom' ? <span><PlatIc name="boom" fallback="💥" /> <PlatPct value={Math.floor(effOfGod(gg) * 100)} /></span> : <PlatPct value={Math.floor(effOfGod(gg) * 100)} />}
+                </button>); })}
+            </div>
+            {g.cells ? <div className="bg-white border-2 border-[#1E293B] rounded-xl p-2" style={{ overflowX: 'auto', maxWidth: '100%' }}>{renderGodBoard(g, mpRef.current.sizeId)}</div> : <p className="font-bold text-slate-500 text-center py-4">等待 {selP ? selP.name : '對手'} 的盤面…</p>}
+          </React.Fragment>
+        ) : (
+          <p className="font-black text-slate-600 text-center py-3 text-sm">正在檢視自己的盤面（上方可滑動查看，點「返回上帝視角」切回對手）</p>
+        )}
+        <div className="mt-3 pt-3 border-t-2 border-[#CBD5E1] flex items-center justify-between gap-2 flex-wrap">
+          <span className="font-black text-xs text-[#475569]">觀戰互動：</span>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onClick={() => { if (typeof window !== 'undefined' && window.PlatCheer) window.PlatCheer.send('cheer'); }} className="plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-[#FFCC00] text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]">📣 送出加油</button>
+            <button type="button" onClick={() => { if (typeof window !== 'undefined' && window.PlatCheer) window.PlatCheer.send('clap'); }} className="plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-[#4ADE80] text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]">👏 全場拍手</button>
+            <button type="button" onClick={() => { if (typeof window !== 'undefined' && window.PlatCheer) window.PlatCheer.send('wow'); }} className="plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-md font-black text-xs shadow-[2px_2px_0px_#1E293B]">😮 驚呼連連</button>
+          </div>
+        </div>
       </div>
     );
   }
 
   // ---------- 每日一題月曆（規格比照數獨/數橋：固定 6 列、完成亮燈、未來反灰） ----------
-  function openDailyCal() { if (window.PlatCalendar) window.PlatCalendar.show({ accent: '#f97316', records: readDailyRecords(), selected: dailySel, onPick: (ds) => { setDailySel(ds); startDaily(ds); } }); } // 每日月曆已統一為殼端 PlatCalendar（v1.16）
+  function openDailyCal() { if (window.PlatCalendar) window.PlatCalendar.show({ accent: ACCENT, records: readDailyRecords(), selected: dailySel, onPick: (ds) => { setDailySel(ds); startDaily(ds); } }); } // 每日月曆已統一為殼端 PlatCalendar（v1.16）
 
   if (screen === 'home') {
-    // 主畫面由殼 PlatHome 單一實作渲染（框架層 F2）；無殼環境（獨立開啟）才用下方最小備援
+    // 主畫面由殼 PlatHome 單一實作渲染（框架層 F2）；上方補 Stitch v2 (_27) 尺寸預設速選卡（嚴守 Decision #1：9×9/10雷、16×16/40雷、自訂 寬8–30 高8–24 雷5~(W×H−9)）
     return (
       <div key="home" className="min-h-screen w-full flex flex-col items-center p-4">
+        <div className="w-full max-w-md mb-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] z-10" aria-label="快速開局尺寸">
+          <div className="grid grid-cols-3 gap-2">
+            <button type="button" onClick={() => newGame(9)} className="plat-btn-hard plat-btn-hard-2 py-2 px-2 bg-[#FB923C] text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight">
+              <span className="text-sm">9×9</span>
+              <span className="text-[10px] opacity-80">10 雷</span>
+            </button>
+            <button type="button" onClick={() => newGame(16)} className="plat-btn-hard plat-btn-hard-2 py-2 px-2 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight">
+              <span className="text-sm">16×16</span>
+              <span className="text-[10px] opacity-75">40 雷</span>
+            </button>
+            <button type="button" onClick={() => openMinesSetup(false)} className="plat-btn-hard plat-btn-hard-2 py-2 px-2 bg-white text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight" title="自訂寬 8–30、高 8–24、雷 5~(W×H−9)">
+              <span className="text-sm">自訂</span>
+              <span className="text-[10px] opacity-75">8–30×8–24</span>
+            </button>
+          </div>
+        </div>
         <div ref={platHomeRef} className="contents"></div>
         {typeof window !== 'undefined' && !window.PlatHome && (
-          <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 p-4">
-            <div className="text-6xl">💣</div>
-            <div className="font-black text-3xl text-slate-800">踩地雷 Minesweeper</div>
-            <button onClick={() => newGame(sizeId === 16 ? 16 : 9)} className="plat-btn-hard px-6 py-3 bg-[#f97316] border-4 border-slate-800 rounded-xl font-black text-xl">👤 單機挑戰</button>
-            <button onClick={() => startDaily(todayStr())} className="plat-btn-hard px-6 py-3 bg-white border-4 border-slate-800 rounded-xl font-black text-xl">📅 每日一題</button>
+          <div className="fixed inset-0 flex flex-col items-center justify-center p-4">
+            <div className="bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] shadow-[8px_8px_0px_#1E293B] p-8 max-w-md w-full text-center flex flex-col items-center gap-4">
+              <div className="flex items-center gap-2"><span className="px-3 py-1 bg-[#FB923C] text-[#1E293B] border-4 border-[#1E293B] rounded-md font-black text-3xl shadow-[4px_4px_0px_#1E293B] -rotate-2">踩</span><span className="px-3 py-1 bg-[#FB923C] text-[#1E293B] border-4 border-[#1E293B] rounded-md font-black text-3xl shadow-[4px_4px_0px_#1E293B] rotate-2">地</span><span className="px-3 py-1 bg-[#FB923C] text-[#1E293B] border-4 border-[#1E293B] rounded-md font-black text-3xl shadow-[4px_4px_0px_#1E293B] -rotate-1">雷</span></div>
+              <div className="font-black text-sm text-[#475569]">掃雷推演 · 首步安全保護</div>
+              <button onClick={() => newGame(sizeId === 16 ? 16 : 9)} className="plat-btn-hard w-full py-3 bg-[#FB923C] text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black text-xl shadow-[4px_4px_0px_#1E293B]">👤 單機挑戰</button>
+              <button onClick={() => startDaily(todayStr())} className="plat-btn-hard w-full py-3 bg-white text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black text-xl shadow-[4px_4px_0px_#1E293B]">📅 每日一題</button>
+            </div>
           </div>
         )}
       </div>
@@ -1917,8 +2155,8 @@ function MinesGame() {
       return (
         <div key="mp" className="min-h-screen w-full flex flex-col items-center p-4 relative">
           <div className="flex-1 flex items-center justify-center w-full">
-            <div className="bg-white border-4 border-slate-800 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,1)] p-8 text-center max-w-sm w-full animate-fadeIn">
-              <div className="text-5xl mb-3">⏳</div>
+            <div className="bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-8 text-center max-w-sm w-full animate-fadeIn">
+              <div className="text-5xl mb-3"><PlatIc name="clock" fallback="⏳" /></div>
               <div className="font-black text-2xl text-slate-800 animate-pulse">等房主開始對局…</div>
               <div className="font-semibold text-slate-400 text-sm mt-2">準備和設定都在房間頁完成了，馬上開始</div>
             </div>
@@ -1937,26 +2175,26 @@ function MinesGame() {
     return (
       <div key="mp" className="min-h-screen w-full flex flex-col items-center p-4 relative">
         <div className="flex-1 flex items-center justify-center w-full">
-        <div className="w-full max-w-md bg-[#fffaf0] border-4 border-slate-800 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,1)] p-6 z-10 animate-fadeIn">
-          <div className="text-center text-4xl mb-1">🏆</div>
+        <div className="w-full max-w-md bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-6 z-10 animate-fadeIn">
+          <div className="text-center text-4xl mb-1"><PlatIc name="trophyGold" fallback="🏆" /></div>
           <div className="font-black text-2xl text-slate-800 text-center">錦標賽・第 {tInfo.round || '?'} 局</div>
           <div className="font-semibold text-slate-400 text-sm text-center mt-1 mb-4">本局：踩地雷競速・{szName}・全員準備好房主才能開始，或等滿 1 分鐘強制開始</div>
           <div className="flex flex-col gap-2 mb-4">
             {players.map(p => (
               <div key={p.id} className="flex items-center gap-2 bg-slate-50 border-2 border-slate-800 rounded-xl px-3 py-2 font-black text-slate-800">
                 <span className="w-4 h-4 rounded-full border-2 border-slate-800 shrink-0" style={{ background: p.color }}></span>
-                <span className="truncate">{p.name}{p.isHost ? ' 👑' : ''}{p.id === myId ? '（你）' : ''}</span>
-                <span className="ml-auto shrink-0">{p.pending ? <span className="text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md">未到</span> : p.offline ? <span className="text-[10px] bg-rose-100 border border-rose-400 text-rose-600 px-1.5 py-0.5 rounded-md">離線</span> : p.spectator ? <span className="text-[10px] bg-sky-100 border border-sky-400 text-sky-700 px-1.5 py-0.5 rounded-md">👁️ 觀戰</span> : (p.ready ? <span className="text-[10px] bg-emerald-100 border border-emerald-500 text-emerald-700 px-1.5 py-0.5 rounded-md">✅ 準備好了</span> : <span className="text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md">未準備</span>)}</span>
+                <span className="truncate">{p.name}{p.isHost ? <React.Fragment> <PlatIc name="crown" fallback="👑" /></React.Fragment> : ''}{p.id === myId ? '（你）' : ''}</span>
+                <span className="ml-auto shrink-0">{p.pending ? <span className="text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md">未到</span> : p.offline ? <span className="text-[10px] bg-rose-100 border border-rose-400 text-rose-600 px-1.5 py-0.5 rounded-md">離線</span> : p.spectator ? <span className="text-[10px] bg-sky-100 border border-sky-400 text-sky-700 px-1.5 py-0.5 rounded-md"><PlatIc name="eye" fallback="👁️" /> 觀戰</span> : (p.ready ? <span className="text-[10px] bg-emerald-100 border border-emerald-500 text-emerald-700 px-1.5 py-0.5 rounded-md"><PlatIc name="check" fallback="✅" /> 準備好了</span> : <span className="text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md">未準備</span>)}</span>
               </div>
             ))}
             {!players.length && <p className="font-bold text-slate-400 text-center py-2">連線中…</p>}
           </div>
           {myEntryW && !myEntryW.pending && !myEntryW.spectator && (
-            <button onClick={toggleMyReady} className={"plat-btn-hard plat-btn-hard-3 w-full py-3 mb-2 rounded-xl border-[3px] border-slate-800 font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)]" + (myReadySt ? ' bg-amber-400 text-slate-900' : ' bg-white text-slate-500')}>{myReadySt ? '✅ 已準備（點擊取消）' : '✋ 準備好了'}</button>
+            <button onClick={toggleMyReady} className={"plat-btn-hard plat-btn-hard-3 w-full py-3 mb-2 rounded-xl border-[3px] border-slate-800 font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)]" + (myReadySt ? ' bg-amber-400 text-slate-900' : ' bg-white text-slate-500')}>{myReadySt ? <React.Fragment><PlatIc name="check" fallback="✅" /> 已準備（點擊取消）</React.Fragment> : <React.Fragment><PlatIc name="hand" fallback="✋" /> 準備好了</React.Fragment>}</button>
           )}
           {M.isHost ? (
             <div>
-              <button disabled={!canStartW} onClick={startMatch} className="plat-btn-hard plat-btn-hard-3 w-full py-3 bg-red-500 text-white border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none">🏁 開始本局</button>
+              <button disabled={!canStartW} onClick={startMatch} className="plat-btn-hard plat-btn-hard-3 w-full py-3 bg-red-500 text-white border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 disabled:shadow-none"><PlatIc name="flag" fallback="🏁" /> 開始本局</button>
               {startNoteW && <p className="text-xs text-slate-500 font-semibold text-center mt-2">{startNoteW}</p>}
             </div>
           ) : (
@@ -1972,14 +2210,14 @@ function MinesGame() {
   const over = status === 'won' || status === 'lost';
   const hbtn = "plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 bg-white border-2 border-slate-800 rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] flex items-center gap-1 text-slate-800 shrink-0";
   return (
-    <div key="game" className="h-screen w-screen p-1 md:p-4 flex flex-col items-center font-sans relative" style={{ backgroundColor: '#fdf3e7', backgroundImage: 'radial-gradient(#f7ddba 2px, transparent 2px)', backgroundSize: '12px 12px' }}>
+    <div key="game" className="h-screen w-screen p-1 md:p-4 flex flex-col items-center font-sans relative overflow-visible" style={{ backgroundColor: '#FFFAF0', backgroundImage: 'radial-gradient(#f7ddba 2px, transparent 2px)', backgroundSize: '12px 12px' }}>
       {/* 對局外框：殼 PlatFrame 單一實作（v1.71.0）——頂欄 PlatTopCard 掛外框頂區、盤面/底部列 portal 進外框內容區；舊自有外框 div 已刪 */}
-      <div ref={platFrameRef} className="w-full h-full"></div>
+      <div ref={platFrameRef} className="w-full h-full overflow-visible"></div>
       {ptcSlot && ReactDOM.createPortal((
           <React.Fragment>
             <div className="flex items-center justify-end gap-1 md:gap-2 flex-wrap">
               <div className="flex gap-1 items-center shrink-0">
-                <button onClick={() => setZoomOpen(!zoomOpen)} className={hbtn} title="調整盤面大小（比照數獨的縮放）">🔍{zoom > 1 && (<span className="ml-0.5 text-[10px]">{Math.round(zoom * 100)}%</span>)}</button>
+                <button onClick={() => setZoomOpen(!zoomOpen)} className={hbtn} title="調整盤面大小（比照數獨的縮放）"><PlatIc name="search" fallback="🔍" />{zoom > 1 && (<span className="ml-0.5 text-[10px]">{Math.round(zoom * 100)}%</span>)}</button>
                 <span className={"plat-collapse-x" + (zoomOpen ? " open" : "")}><span className="flex gap-1 items-center whitespace-nowrap">
                   <button onClick={() => stepZoom(-0.25)} className={hbtn} title="縮小" tabIndex={zoomOpen ? 0 : -1}>－</button>
                   <button onClick={() => stepZoom(0.25)} className={hbtn} title="放大" tabIndex={zoomOpen ? 0 : -1}>＋</button>
@@ -1987,34 +2225,34 @@ function MinesGame() {
                   <button onClick={handleCycleZoom} className={hbtn} title="循環切換縮放模式（自動適應）" tabIndex={zoomOpen ? 0 : -1}>{ZOOM_GLYPHS[zoomModeIdx]}</button>
                 </span></span>
               </div>
-              {!mpOn && (<button onClick={() => { if (dailyDate) startDaily(dailyDate); else newGame(sizeId); }} className={hbtn} title="重開一局">🔄<span className="hidden sm:inline ml-1">重開</span></button>)}
-              {!mpOn && (<button onClick={() => { setSaveCode(''); setShowSaveModal(true); }} className={hbtn} title="存檔/讀檔（進度代碼）">💾<span className="hidden sm:inline ml-1">存檔</span></button>)}
+              {!mpOn && (<button onClick={() => { if (dailyDate) startDaily(dailyDate); else newGame(sizeId); }} className={hbtn} title="重開一局"><PlatIc name="refresh" fallback="🔄" /><span className="hidden sm:inline ml-1">重開</span></button>)}
+              {!mpOn && (<button onClick={() => { setSaveCode(''); setShowSaveModal(true); }} className={hbtn} title="存檔/讀檔（進度代碼）"><PlatIc name="save" fallback="💾" /><span className="hidden sm:inline ml-1">存檔</span></button>)}
             </div>
-            <div className="flex flex-wrap items-center justify-between px-2 md:px-3 py-1.5 bg-white/60 border-b-2 border-slate-200 gap-x-2 gap-y-1 -mx-2 md:-mx-4 -mb-1.5">
-              <div className="font-black text-base md:text-lg text-slate-800 bg-white border-2 border-slate-800 rounded-lg px-2 md:px-3 py-1 shrink-0">💣 {spec.mines - flagsUsed}{Math.floor(spec.mines / 10) > 0 && (<span className="ml-1" style={{ fontSize: 13 }} title="愛心＝還能踩錯的命（容錯次數＋1）：踩到雷少一顆、變灰，歸零後再踩就出局">{Array.from({ length: Math.floor(spec.mines / 10) + 1 }).map((_, hi) => (<span key={hi} style={hi < mistLeft + 1 ? undefined : { filter: 'grayscale(1)', opacity: 0.35 }}>❤️</span>))}</span>)}</div>
-              <div className="flex bg-white border-2 border-slate-800 rounded-lg overflow-hidden font-black shrink-0">
-                <button data-mode="dig" onClick={() => setInputMode('dig')} className="px-2.5 md:px-4 py-1.5 text-sm md:text-base" style={inputMode === 'dig' ? { background: ACCENT, color: '#fff' } : { color: '#64748b' }}>⛏️ 挖開</button>
-                <button data-mode="flag" onClick={() => setInputMode('flag')} className="px-2.5 md:px-4 py-1.5 text-sm md:text-base" style={inputMode === 'flag' ? { background: '#dc2626', color: '#fff' } : { color: '#64748b' }}>🚩 插旗</button>
+            <div className="flex flex-wrap items-center justify-between px-2 md:px-3 py-1.5 bg-[#FFFAF0] border-b-2 border-[#1E293B] gap-x-2 gap-y-1 -mx-2 md:-mx-4 -mb-1.5">
+              <div className="font-black text-base md:text-lg text-[#1E293B] bg-white border-2 border-[#1E293B] rounded-lg px-2 md:px-3 py-1 shadow-[2px_2px_0px_#1E293B] shrink-0">💣 {spec.mines - flagsUsed}{Math.floor(spec.mines / 10) > 0 && (<span className="ml-1.5" style={{ fontSize: 13 }} title="愛心＝還能踩錯的命（容錯次數＋1）：踩到雷少一顆、變灰，歸零後再踩就出局">{Array.from({ length: Math.floor(spec.mines / 10) + 1 }).map((_, hi) => (<span key={hi} style={hi < mistLeft + 1 ? undefined : { filter: 'grayscale(1)', opacity: 0.35 }}>❤️</span>))}</span>)}</div>
+              <div className="flex bg-white border-2 border-[#1E293B] rounded-lg overflow-hidden font-black shadow-[2px_2px_0px_#1E293B] shrink-0">
+                <button data-mode="dig" onClick={() => setInputMode('dig')} className="px-2.5 md:px-4 py-1.5 text-sm md:text-base" style={inputMode === 'dig' ? { background: ACCENT, color: '#1E293B' } : { color: '#475569' }}><PlatIc name="pick" fallback="⛏️" /> 挖開</button>
+                <button data-mode="flag" onClick={() => setInputMode('flag')} className="px-2.5 md:px-4 py-1.5 text-sm md:text-base" style={inputMode === 'flag' ? { background: '#DC2626', color: '#FFFFFF' } : { color: '#475569' }}>🚩 插旗</button>
               </div>
-              <div className="font-black text-slate-500 text-sm whitespace-nowrap shrink-0 cursor-pointer select-none ml-auto" onClick={toggleProgMode}>{progMode === 'bv' ? '進度（3BV）' : '開格 '}<PlatPct value={Math.floor((progMode === 'bv' ? effProg : progress) * 100)} /><span className="hidden sm:inline">{status === 'ready' ? '・點任意格開始' : status === 'playing' ? '・排雷中…' : ''}</span></div>
+              <div className="font-black text-[#475569] text-sm whitespace-nowrap shrink-0 cursor-pointer select-none ml-auto" onClick={toggleProgMode}>{progMode === 'bv' ? '進度（3BV）' : '開格 '}<PlatPct value={Math.floor((progMode === 'bv' ? effProg : progress) * 100)} /><span className="hidden sm:inline">{status === 'ready' ? '・點任意格開始' : status === 'playing' ? '・排雷中…' : ''}</span></div>
             </div>
           </React.Fragment>
         ), ptcSlot)}
         {showSaveModal && !mpOn && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
-            <div className="bg-[#fff7ed] border-[4px] border-[#1e293b] rounded-2xl p-6 shadow-[10px_10px_0px_rgba(30,41,59,1)] w-full max-w-md animate-popIn">
-              <h2 className="text-2xl font-black text-slate-800 mb-2 border-b-4 border-blue-500 inline-block pb-1">💾 存檔與讀檔</h2>
-              <p className="text-sm font-bold text-slate-600 mb-4">將進度轉換為代碼，下次貼上代碼即可恢復！</p>
+          <div className="fixed inset-0 bg-[#1E293B]/60 z-[70] flex items-center justify-center p-4">
+            <div className="bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] p-6 shadow-[8px_8px_0px_#1E293B] w-full max-w-md animate-popIn">
+              <h2 className="text-2xl font-black text-[#1E293B] mb-2 border-b-4 border-[#FB923C] inline-block pb-1">💾 存檔與讀檔</h2>
+              <p className="text-sm font-bold text-[#475569] mb-4">將進度轉換為代碼，下次貼上代碼即可恢復！</p>
               <div className="mb-6">
-                <button onClick={handleSaveCode} className="plat-btn-hard w-full py-3 bg-blue-500 text-white border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)] mb-3 text-base md:text-lg">產生進度代碼 (自動複製)</button>
+                <button onClick={handleSaveCode} className="plat-btn-hard w-full py-3 bg-[#FB923C] text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black shadow-[4px_4px_0px_#1E293B] mb-3 text-base md:text-lg">產生進度代碼 (自動複製)</button>
                 <div className="relative">
-                  <textarea id="saveCodeTextarea" value={saveCode} onChange={(e) => setSaveCode(e.target.value)} placeholder="點擊上方按鈕生成，或是手動貼上舊代碼至此處" rows="4" className="w-full border-4 border-slate-800 rounded-xl p-3 pb-12 font-mono text-sm shadow-inner outline-none focus:bg-blue-50 break-all bg-white" />
-                  <button onClick={handleQuickPaste} className="plat-btn-hard plat-btn-hard-2 absolute bottom-3 right-3 bg-[#f97316] text-slate-900 px-3 py-1.5 rounded-lg text-sm font-black border-2 border-slate-800 shadow-[2px_2px_0px_rgba(30,41,59,1)]">📋 快速貼上</button>
+                  <textarea id="saveCodeTextarea" value={saveCode} onChange={(e) => setSaveCode(e.target.value)} placeholder="點擊上方按鈕生成，或是手動貼上舊代碼至此處" rows="4" className="w-full border-2 border-[#1E293B] rounded-xl p-3 pb-12 font-mono text-sm outline-none focus:bg-white break-all bg-white" />
+                  <button onClick={handleQuickPaste} className="plat-btn-hard plat-btn-hard-2 absolute bottom-3 right-3 bg-[#FFCC00] text-[#1E293B] px-3 py-1.5 rounded-lg text-sm font-black border-2 border-[#1E293B] shadow-[2px_2px_0px_#1E293B]">📋 快速貼上</button>
                 </div>
               </div>
               <div className="flex gap-4">
-                <button onClick={() => setShowSaveModal(false)} className="plat-btn-hard flex-1 py-3 bg-white border-4 border-slate-800 rounded-xl font-black text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]">關閉</button>
-                <button onClick={handleLoadCode} className="plat-btn-hard flex-1 py-3 bg-emerald-400 text-slate-900 border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)]">載入代碼</button>
+                <button onClick={() => setShowSaveModal(false)} className="plat-btn-hard flex-1 py-3 bg-white border-4 border-[#1E293B] rounded-xl font-black text-[#1E293B] shadow-[4px_4px_0px_#1E293B]">關閉</button>
+                <button onClick={handleLoadCode} className="plat-btn-hard flex-1 py-3 bg-[#4ADE80] text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black shadow-[4px_4px_0px_#1E293B]">載入代碼</button>
               </div>
             </div>
           </div>
@@ -2023,7 +2261,7 @@ function MinesGame() {
         <React.Fragment>
           <div className="flex-1 overflow-y-auto min-h-0 flex flex-col items-center px-2 py-2 w-full">
           <div className="relative shrink-0" style={{ maxWidth: '100%' }}>
-            <div ref={boardScrollRef} onScroll={updScrollUi} className="mines-board-scroll bg-white/70 border-[3px] border-slate-800 rounded-xl p-2.5 shadow-[4px_4px_0px_rgba(30,41,59,1)] animate-fadeIn" style={{ maxWidth: '100%', overflowX: 'auto', overflowY: zoom > 1 ? 'auto' : 'visible', maxHeight: zoom > 1 ? '68vh' : 'none' }}>
+            <div ref={boardScrollRef} onScroll={updScrollUi} className="mines-board-scroll bg-[#fffaf0] border-[3px] border-slate-800 rounded-xl p-2.5 shadow-[4px_4px_0px_rgba(30,41,59,1)] animate-fadeIn" style={{ maxWidth: '100%', overflowX: 'auto', overflowY: zoom > 1 ? 'auto' : 'visible', maxHeight: zoom > 1 ? '68vh' : 'none' }}>
               <div ref={boardZoomRef} style={{ width: 'max-content', margin: '0 auto', position: 'relative' }}>{renderBoard()}
                 <svg ref={doodleSvgRef} viewBox={'0 0 1000 ' + (1000 * spec.h / spec.w)} preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: inputMode === 'draw' ? 'auto' : 'none', touchAction: 'none', zIndex: 5 }} onPointerDown={onDoodleDown} onPointerMove={onDoodleMove} onPointerUp={onDoodleUp} onPointerCancel={onDoodleUp}>
                   {strokes.map(sv => (<path key={sv.id} d={'M ' + sv.pts.map(pt => pt[0] + ' ' + pt[1]).join(' L ')} fill="none" stroke={sv.color} strokeOpacity={mpOn && sv.uid !== myId ? 0.55 : 0.9} strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" />))}
@@ -2036,38 +2274,47 @@ function MinesGame() {
             <div ref={fadeLRef} style={{ position: 'absolute', top: 3, left: 3, bottom: 3, width: 30, pointerEvents: 'none', opacity: 0, transition: 'opacity .25s', background: 'linear-gradient(to left, rgba(255,251,243,0), rgba(255,251,243,.96))', borderTopLeftRadius: 9, borderBottomLeftRadius: 9 }}></div>
             <div ref={fadeTRef} style={{ position: 'absolute', left: 3, right: 3, top: 3, height: 30, pointerEvents: 'none', opacity: 0, transition: 'opacity .25s', background: 'linear-gradient(to top, rgba(255,251,243,0), rgba(255,251,243,.96))', borderTopLeftRadius: 9, borderTopRightRadius: 9 }}></div>
             <div ref={indVTrackRef} style={{ position: 'absolute', top: 8, bottom: 8, right: 5, width: 6, borderRadius: 3, background: 'rgba(30,41,59,.14)', display: 'none', pointerEvents: 'none' }}>
-              <div ref={indVRef} style={{ position: 'absolute', left: 0, width: '100%', borderRadius: 3, background: '#f97316', border: '1px solid rgba(30,41,59,.55)' }}></div>
+              <div ref={indVRef} style={{ position: 'absolute', left: 0, width: '100%', borderRadius: 3, background: '#fb923c', border: '1px solid rgba(30,41,59,.55)' }}></div>
             </div>
             <div ref={indHTrackRef} style={{ position: 'absolute', left: 8, right: 8, bottom: 5, height: 6, borderRadius: 3, background: 'rgba(30,41,59,.14)', display: 'none', pointerEvents: 'none' }}>
-              <div ref={indHRef} style={{ position: 'absolute', top: 0, height: '100%', borderRadius: 3, background: '#f97316', border: '1px solid rgba(30,41,59,.55)' }}></div>
+              <div ref={indHRef} style={{ position: 'absolute', top: 0, height: '100%', borderRadius: 3, background: '#fb923c', border: '1px solid rgba(30,41,59,.55)' }}></div>
             </div>
           </div>
       {mpOn && mpRef.current.mode === 'race' && mpRef.current.itemsAllow && mpPhase === 'playing' && !myOutcome && !iAmSpec() && (
-        <div className="w-full mt-2 flex items-center justify-center gap-2 shrink-0" style={{ width: colW, maxWidth: '100%' }}>
-          <button data-fly-me="gift" onClick={() => useGift()} disabled={myItems.gift <= 0} className="plat-btn-hard plat-btn-hard-3 relative w-14 h-14 shrink-0 rounded-full bg-white border-[3px] border-slate-800 shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 text-2xl" title="禮物：幫自己把一顆地雷標上旗子並鎖定（自己按才發動）">🎁{myItems.gift > 0 && (<span className="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-emerald-500 text-white text-xs font-black border-2 border-slate-800 flex items-center justify-center"><PlatNum value={myItems.gift} /></span>)}</button>
-          <button onClick={() => fireItem('question')} disabled={myItems.question <= 0} className="plat-btn-hard plat-btn-hard-3 relative w-14 h-14 shrink-0 rounded-full bg-white border-[3px] border-slate-800 shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 text-2xl" title="問號干擾：把對手 3–6 個還沒確定的數字變成問號（10 秒）">❓{myItems.question > 0 && (<span className="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-violet-600 text-white text-xs font-black border-2 border-slate-800 flex items-center justify-center"><PlatNum value={myItems.question} /></span>)}</button>
-          <button onClick={() => fireItem('backfill')} disabled={myItems.backfill <= 0} className="plat-btn-hard plat-btn-hard-3 relative w-14 h-14 shrink-0 rounded-full bg-white border-[3px] border-slate-800 shadow-[3px_3px_0px_rgba(30,41,59,1)] disabled:opacity-40 text-2xl" title="回填：把對手已打開的一片格子（3×3，連鎖空格整片）蓋回去">⏪{myItems.backfill > 0 && (<span className="absolute -top-1.5 -right-1.5 min-w-[22px] h-[22px] px-1 rounded-full bg-amber-500 text-white text-xs font-black border-2 border-slate-800 flex items-center justify-center"><PlatNum value={myItems.backfill} /></span>)}</button>
+        <div className="plat-item-rail w-full mt-2 grid grid-cols-3 gap-2 shrink-0" style={{ width: colW, maxWidth: '100%' }}>
+          <button data-fly-me="gift" onClick={() => useGift()} disabled={myItems.gift <= 0} className="plat-btn-hard plat-btn-hard-3 relative py-2 px-2 rounded-xl bg-[#4ADE80] text-[#1E293B] border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] disabled:opacity-40 flex flex-col items-center justify-center gap-0.5" title="禮物：幫自己把一顆地雷標上旗子並鎖定（自己按才發動）">
+            <span className="font-black text-xs whitespace-nowrap"><PlatIc name="gift" fallback="🎁" /> 鎖定旗禮物</span>
+            <span className="font-mono text-xs px-2 bg-white text-[#1E293B] border border-[#1E293B] rounded"><PlatNum value={myItems.gift} />/3</span>
+          </button>
+          <button onClick={() => fireItem('question')} disabled={myItems.question <= 0} className="plat-btn-hard plat-btn-hard-3 relative py-2 px-2 rounded-xl bg-[#E9D5FF] text-[#1E293B] border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] disabled:opacity-40 flex flex-col items-center justify-center gap-0.5" title="問號干擾：把對手 3–6 個還沒確定的數字變成問號（10 秒）">
+            <span className="font-black text-xs whitespace-nowrap"><PlatIc name="help" fallback="❓" /> 問號干擾</span>
+            <span className="font-mono text-xs px-2 bg-white text-[#1E293B] border border-[#1E293B] rounded"><PlatNum value={myItems.question} />/3</span>
+          </button>
+          <button onClick={() => fireItem('backfill')} disabled={myItems.backfill <= 0} className="plat-btn-hard plat-btn-hard-3 relative py-2 px-2 rounded-xl bg-[#FB923C] text-[#1E293B] border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] disabled:opacity-40 flex flex-col items-center justify-center gap-0.5" title="回填：把對手已打開的一片格子（3×3，連鎖空格整片）蓋回去">
+            <span className="font-black text-xs whitespace-nowrap"><PlatIc name="rewind" fallback="⏪" /> 回填</span>
+            <span className="font-mono text-xs px-2 bg-white text-[#1E293B] border border-[#1E293B] rounded"><PlatNum value={myItems.backfill} />/3</span>
+          </button>
         </div>)}
-      {itemToast && (<div className="fixed left-1/2 bottom-24 z-[96] -translate-x-1/2 bg-slate-900/90 text-white font-black text-sm px-4 py-2 rounded-full shadow-lg animate-popIn text-center" style={{ maxWidth: '92vw' }}>{itemToast}</div>)}
+      {itemToast && (<div className="fixed left-1/2 bottom-24 z-[96] -translate-x-1/2 bg-[#1E293B] text-white font-black text-sm px-4 py-2 rounded-full border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] animate-popIn text-center" style={{ maxWidth: '92vw' }}>{itemToast}</div>)}
       {mpOn && mpRef.current.mode === 'coop' && ownArr && (() => { var cc = players.map((p, ix) => ({ p: p, n: ownArr.reduce((a, o) => a + (o === ix ? 1 : 0), 0) })).filter(c => !c.p.spectator && !c.p.pending); var tot = cc.reduce((a, c) => a + c.n, 0); return (
         <div className="w-full mt-2" style={{ width: colW, maxWidth: '100%' }}>
-          <div className="flex h-3.5 rounded-full overflow-hidden border-2 border-slate-800 bg-white">
+          <div className="flex h-3.5 rounded-full overflow-hidden border-2 border-[#1E293B] bg-white">
             {tot > 0 && cc.map(c => c.n > 0 ? <div key={c.p.id} style={{ width: (c.n / tot * 100) + '%', background: c.p.color }}></div> : null)}
           </div>
           <div className="flex flex-wrap gap-1.5 mt-1.5">
             {cc.map(c => (
-              <span key={c.p.id} className="text-xs font-black px-2 py-1 rounded-full border-2 border-slate-300 bg-white flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full border border-slate-800" style={{ background: c.p.color }}></span>{c.p.name} 開了 {c.n} 格{tot > 0 ? '・' + Math.round(c.n / tot * 100) + '%' : ''}
+              <span key={c.p.id} className="text-xs font-black px-2 py-1 rounded-full border-2 border-[#1E293B] bg-white flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full border border-[#1E293B]" style={{ background: c.p.color }}></span>{c.p.name} 開了 {c.n} 格{tot > 0 ? '・' + Math.round(c.n / tot * 100) + '%' : ''}
               </span>))}
           </div>
         </div>); })()}
       {mpOn && mpRef.current.mode === 'race' && mpPhase === 'playing' && !myOutcome && !iAmSpec() && (
         <div className="w-full mt-2 flex flex-wrap gap-1.5" style={{ width: colW, maxWidth: "100%" }}>
           {players.filter(p => !p.spectator && !p.pending && p.id !== myId).map(p => { const g = godBoards[p.id] || { progress: 0, state: 'playing' }; return (
-            <div key={p.id} data-fly-uid={p.id} className="shrink-0 flex flex-col gap-0.5 border-2 border-slate-800 rounded px-1.5 py-0.5 relative bg-white">
+            <div key={p.id} data-fly-uid={p.id} className="shrink-0 flex flex-col gap-0.5 border-2 border-[#1E293B] rounded px-1.5 py-0.5 relative bg-white shadow-[2px_2px_0px_#1E293B]">
               <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l-[1px]" style={{ background: p.color }}></div>
-              <div className="flex items-center gap-1 text-[10px] md:text-xs font-bold text-slate-800 pl-1.5 whitespace-nowrap">
-                {p.name} {g.state === 'finished' ? <span>🏁</span> : g.state === 'boom' ? <span>💥</span> : <span className="text-emerald-600 font-mono ml-1"><PlatPct value={Math.floor(effOfGod(g) * 100)} /></span>}
+              <div className="flex items-center gap-1 text-[10px] md:text-xs font-bold text-[#1E293B] pl-1.5 whitespace-nowrap">
+                {p.name} {g.state === 'finished' ? <PlatIc name="flag" fallback="🏁" /> : g.state === 'boom' ? <PlatIc name="boom" fallback="💥" /> : <span className="text-emerald-600 font-mono ml-1"><PlatPct value={Math.floor(effOfGod(g) * 100)} /></span>}
               </div>
               <div className="w-24 md:w-32 h-1.5 bg-slate-200 rounded-full overflow-hidden ml-1.5 relative border border-slate-300">
                 <div className="h-full plat-pbar" style={{ width: Math.floor(effOfGod(g) * 100) + '%', background: p.color }}></div>
@@ -2077,18 +2324,47 @@ function MinesGame() {
       )}
           {renderGodPanel()}
           </div>
-          <div ref={platBarRef} className="h-16 shrink-0 w-full"></div>
+          <div ref={platBarRef} className="h-16 shrink-0 w-full overflow-visible"></div>
         </React.Fragment>
       ), frameBody)}
         {over && !mpOn && (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-white border-4 border-slate-800 rounded-xl shadow-[10px_10px_0px_rgba(30,41,59,1)] max-w-sm w-full p-6 text-center animate-popIn">
-            <div className="text-5xl mb-2">{status === 'won' ? '🎉' : '💥'}</div>
-            <h3 className="font-black text-2xl text-slate-800 mb-1">{status === 'won' ? '全部排完了！' : '踩到地雷！'}</h3>
-            <p className="font-bold text-slate-500 mb-4">{status === 'won' ? ('用時 ' + fmtTime(elapsed) + (dailyDate ? '・🔥 連續 ' + (readDailyStreak().count || 0) + ' 天' : '')) : (progMode === 'bv' ? ('進度（3BV）' + Math.floor(effProg * 100) + '%') : ('開格 ' + Math.floor(progress * 100) + '%'))}</p>
-            <div className="flex flex-col gap-2">
-              <button onClick={() => { if (dailyDate) startDaily(dailyDate); else newGame(sizeId); }} className="plat-btn-hard plat-btn-hard-3 w-full py-3 bg-[#f97316] border-[3px] border-slate-800 rounded-xl font-black text-lg text-slate-900 shadow-[3px_3px_0px_rgba(30,41,59,1)]">🔁 再來一局</button>
-              <button onClick={() => setScreen('home')} className="plat-btn-hard plat-btn-hard-3 w-full py-2.5 bg-white border-[3px] border-slate-800 rounded-xl font-black text-slate-700 shadow-[3px_3px_0px_rgba(30,41,59,1)]">回主選單</button>
+        <div className="fixed inset-0 z-50 bg-[#1E293B]/60 flex items-center justify-center p-4">
+          <div className="bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] shadow-[8px_8px_0px_#1E293B] max-w-sm w-full p-6 text-center animate-popIn flex flex-col items-center gap-3">
+            <div className="w-16 h-16 rounded-full border-4 border-[#1E293B] shadow-[2px_2px_0px_#1E293B] flex items-center justify-center text-3xl" style={{ background: status === 'won' ? '#FFCC00' : '#FB923C' }}>{status === 'won' ? <PlatIc name="trophyGold" fallback="🏆" /> : <PlatIc name="boom" fallback="💥" />}</div>
+            <h3 className="font-black text-2xl text-[#1E293B]">{status === 'won' ? '🎉 恭喜過關！' : '💥 踩到地雷！'}</h3>
+            {status === 'won' && (
+              <div className="flex items-center gap-2" aria-label="獲得 3 顆金星">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="#FFCC00" stroke="#1E293B" strokeWidth="2" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="#FFCC00" stroke="#1E293B" strokeWidth="2" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="#FFCC00" stroke="#1E293B" strokeWidth="2" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </div>
+            )}
+            {status === 'won' ? (
+              <div className="w-full p-3 bg-white border-2 border-[#1E293B] rounded-xl flex items-center justify-between gap-2">
+                <div className="text-left">
+                  <div className="text-xs font-bold text-[#475569]">完賽用時</div>
+                  <div className="font-mono font-black text-xl text-[#1E293B]">{fmtTime(elapsed)}</div>
+                </div>
+                {dailyDate && <span className="px-2.5 py-1 bg-[#FFCC00] text-[#1E293B] border-2 border-[#1E293B] rounded-full text-xs font-black shadow-[2px_2px_0px_#1E293B]"><PlatIc name="flame" fallback="🔥" /> 連續 {readDailyStreak().count || 0} 天</span>}
+              </div>
+            ) : (
+              <div className="w-full grid grid-cols-2 gap-2">
+                <div className="p-2.5 bg-white border-2 border-[#1E293B] rounded-xl">
+                  <div className="text-xs font-bold text-[#475569]">已開進度</div>
+                  <div className="font-mono font-black text-lg text-[#1E293B]">{Math.floor((progMode === 'bv' ? effProg : progress) * 100)}%</div>
+                </div>
+                <div className="p-2.5 bg-white border-2 border-[#1E293B] rounded-xl">
+                  <div className="text-xs font-bold text-[#475569]">剩餘雷數</div>
+                  <div className="font-mono font-black text-lg text-[#DC2626]">{Math.max(0, spec.mines - flagsUsed)} 顆</div>
+                </div>
+              </div>
+            )}
+            <div className="w-full flex flex-col gap-2">
+              <button onClick={() => { if (dailyDate) startDaily(dailyDate); else newGame(sizeId); }} className="plat-btn-hard plat-btn-hard-3 w-full py-3 bg-[#FB923C] border-4 border-[#1E293B] rounded-xl font-black text-lg text-[#1E293B] shadow-[4px_4px_0px_#1E293B]"><PlatIc name="refresh" fallback="🔁" /> {status === 'won' ? '再來一局' : '再試一次'}</button>
+              {status !== 'won' && (
+                <button onClick={() => newGame(sizeId)} className="plat-btn-hard plat-btn-hard-3 w-full py-2.5 bg-[#FFCC00] border-4 border-[#1E293B] rounded-xl font-black text-[#1E293B] shadow-[4px_4px_0px_#1E293B]">🔄 更換盤面</button>
+              )}
+              <button onClick={() => setScreen('home')} className="plat-btn-hard plat-btn-hard-3 w-full py-2.5 bg-white border-4 border-[#1E293B] rounded-xl font-black text-[#1E293B] shadow-[4px_4px_0px_#1E293B]">🏠 回首頁</button>
             </div>
           </div>
         </div>

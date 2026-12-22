@@ -1,11 +1,12 @@
 body {
       overscroll-behavior-y: none;
-      background-color: #fdf3e7;
+      background-color: #fffaf0; /* v1.80.0：奶油紙 --plat-paper */
       /* 點陣底紙已收歸殼持有（框架層 F2）：圖樣在 shell.css .plat-view、色調走 #view-mines 的 --plat-dot 變數（#f7ddba 不變） */
       margin: 0; padding: 0;
       font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
     }
-    button { transition: all 150ms ease; }
+
+button { transition: transform var(--plat-press-ms, 120ms) ease-out, box-shadow var(--plat-press-ms, 120ms) ease-out, background-color 150ms ease, color 150ms ease; } /* v1.80.0：按壓 120ms */
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(-5px); }
       to { opacity: 1; transform: translateY(0); }
@@ -19,10 +20,10 @@ body {
     .mine-cell { touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
     /* 盤面卷軸（桌面/Android 的原生 scrollbar 染色常駐）：讓玩家看得出盤面有溢出、目前看到多少；
        iOS 不吃 ::-webkit-scrollbar 這套，由遊戲內的自製指示條＋邊緣虛化補上（app.js updScrollUi）。 */
-    .mines-board-scroll { scrollbar-width: thin; scrollbar-color: #f97316 rgba(30,41,59,.12); }
+    .mines-board-scroll { scrollbar-width: thin; scrollbar-color: #fb923c rgba(30,41,59,.12); }
     .mines-board-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
     .mines-board-scroll::-webkit-scrollbar-track { background: rgba(30,41,59,.08); border-radius: 6px; }
-    .mines-board-scroll::-webkit-scrollbar-thumb { background: #f97316; border: 2px solid rgba(255,251,243,.9); border-radius: 6px; }
+    .mines-board-scroll::-webkit-scrollbar-thumb { background: #fb923c; border: 2px solid rgba(255,251,243,.9); border-radius: 6px; }
     .mines-board-scroll::-webkit-scrollbar-corner { background: transparent; }
     /* 玩法教學動畫（卡片式，比照數獨 tut-*；mtut- 前綴避免平台同頁與數獨撞名） */
     @keyframes mtutCover { 0%, 22% { opacity: 1; } 38%, 84% { opacity: 0; } 97%, 100% { opacity: 1; } }
@@ -62,3 +63,12 @@ body {
 .mine-cell:active { transform: scale(0.96); filter: brightness(0.92); transition-duration: 70ms; transition-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1); }
 /* 模式段位鈕（挖開/插旗）選取填色 150ms 滑入滑出，不硬切 */
 #view-mines [data-mode] { transition: background-color 150ms ease, color 150ms ease; }
+
+/* v1.80.0：操作圖示 SVG 包裝（PlatIc） */
+.plat-ic-wrap { display: inline-flex; align-items: center; }
+.plat-ic-wrap .plat-ic { width: 1.15em; height: 1.15em; }
+
+/* v2.0.0：Neo-Brutalist 硬邊陰影（無 backdrop-blur） */
+.hard-shadow-lg { box-shadow: 8px 8px 0 #1E293B; }
+.hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+.hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }

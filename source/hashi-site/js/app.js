@@ -24,6 +24,16 @@ function PlatNum(props) {
   return <span ref={ref}></span>;
 }
 
+// PlatIc：框架/操作圖示 SVG（v1.80.0 對局換裝）——殼 window.PlatIcon 渲染；無殼/混版舊殼退 emoji 文字。棋盤內 💡🚩💣 不走這裡、保留原樣。
+function PlatIc(props) {
+  var ref = useRef(null);
+  useEffect(function () {
+    if (ref.current && typeof window !== 'undefined' && typeof window.PlatIcon === 'function') ref.current.innerHTML = window.PlatIcon(props.name);
+  }, [props.name]);
+  if (typeof window === 'undefined' || typeof window.PlatIcon !== 'function') return <span>{props.fallback || ''}</span>;
+  return <span ref={ref} className="plat-ic-wrap" aria-hidden="true"></span>;
+}
+
 
     // === 20 色票 ===
     const COLORS = [
@@ -417,6 +427,16 @@ function platAudio() {
 
       const [zoomLevel, setZoomLevel] = useState(1);
       const [showSolution, setShowSolution] = useState(false);
+      // 🔗 檢查連通（v1.84.0）：純本地視覺提示——島群不同色＋超額/不足標示，只算實線橋（草稿不算）、不改盤、不洩解答、多人不同步
+      const [connOn, setConnOn] = useState(false);
+      // ✓ 自動標記完成（v1.84.0）：實線橋數剛好滿足數字（且無草稿超額）→ 淡化＋打勾；純視覺，不影響進度/里程碑/禮物判定（定案不變）。預設開、可關、記住選擇
+      const [autoMarkOn, setAutoMarkOn] = useState(() => platSave().getStr('hashi_auto_mark', '1') !== '0');
+      const chkRef = useRef({ connOn: false, autoMarkOn: true, groupCount: 0, over: [], under: [], done: [] }); // debug 鏡像（boardCheck 在元件後段才算，debug 經 ref 讀）
+      // v1.85.0 提示政策：次數/冷卻由殼 PlatHint 持有（每局每人 5 次、冷卻 20 秒）；高亮只在本機、不同步
+      const [hintVer, setHintVer] = useState(0);
+      const hintRef = useRef(null);
+      const [hintPolicyOn, setHintPolicyOn] = useState(true);
+      const hintPolicyRef = useRef(true); hintPolicyRef.current = hintPolicyOn;
 
       const [showSaveModal, setShowSaveModal] = useState(false);
       const [soloPick, setSoloPick] = useState(false); // 單機入口先選難度（v1.58.0 使用者要求，比照數獨設定畫面／地雷 setup）：由主畫面「單機挑戰」開 modal 時為 true，取消＝回主畫面、選定才開局
@@ -647,6 +667,11 @@ function platAudio() {
       const [brawlSettings, setBrawlSettings] = useState({ sizeId: 2, itemsEnabled: true, godNumbers: true });
       const [raceRacers, setRaceRacers] = useState([]);
       const [godViewUid, setGodViewUid] = useState(null);
+      const [finishViewMode, setFinishViewMode] = useState('god');
+      const errorCountRef = useRef(0);
+      const itemHitsRef = useRef(0);
+      const statsReportedRef = useRef(false);
+      const lobbySpectatorRef = useRef(false);
       const [myItems, setMyItems] = useState([]);
       const [fxFog, setFxFog] = useState({});
       const [fxFogBoxes, setFxFogBoxes] = useState([]); // 雲霧：[{id,minX,minY,maxX,maxY,until,cx,cy,R,puffs}]（命中島嶼外接矩形＋命中時算好的雲團幾何）
@@ -803,12 +828,6 @@ function platAudio() {
       const _mePlayer = playersList.find(p => p.id === myId);
       myNameRef.current = _mePlayer ? _mePlayer.name : "";
       myColorRef.current = myCurrentColor;
-
-      useEffect(function() {
-        if (engine !== 'peerjs' && interactionMode >= 2) {
-            setInteractionMode(0);
-        }
-      }, [engine, interactionMode]);
 
       useEffect(() => { zoomLevelRef.current = zoomLevel; pz().setRaw(zoomLevel); }, [zoomLevel]);
       useEffect(() => { zoomModeIdxRef.current = zoomModeIdx; }, [zoomModeIdx]);
@@ -1627,6 +1646,7 @@ function platAudio() {
         if (!foes.length) return false;
         const foeProgs = foes.map(p => { const info = raceProgress[p.id]; return info ? info.progress : 0; });
         const sel = platPickWeighted(foes, platProgWeights(foeProgs, 'attack'));
+        itemHitsRef.current += 1;
         sendBrawlMsg({ type: 'BRAWL_ITEM', item: key, fromUid: myId, fromName: (myNameRef.current || '對手'), targetUid: sel.id });
         showToast(meta.icon + ' 已對 ' + (sel.name || '對手') + ' 使用 ' + meta.name + '！');
         return true;
@@ -1698,7 +1718,7 @@ function platAudio() {
               const done = counts[i.id] === i.req, over = counts[i.id] > i.req;
               return (
                 <g key={'gi-' + i.id}>
-                  <circle cx={cx} cy={cy} r={ISLAND_RADIUS} fill={done ? '#d1fae5' : (over ? '#fee2e2' : '#ffffff')} stroke={done ? '#059669' : (over ? '#dc2626' : '#1e293b')} strokeWidth="4" />
+                  <circle cx={cx} cy={cy} r={ISLAND_RADIUS} fill={done ? '#4ade80' : (over ? '#fee2e2' : '#ffffff')} stroke={done ? '#1e293b' : (over ? '#dc2626' : '#1e293b')} strokeWidth="4" />
                   <text x={cx} y={cy + 2} textAnchor="middle" dominantBaseline="central" className="text-xl font-black font-sans" fill="#1e293b">{brawlSettings.godNumbers ? i.req : '?'}</text>
                 </g>
               );
@@ -1711,22 +1731,36 @@ function platAudio() {
         const board = brawlBoards[godViewUid];
         if (!board || !randomLevelData) return null;
         const opps = Object.keys(brawlBoards);
+        const myRankIdx = (raceResult && raceResult.entries) ? raceResult.entries.findIndex(e => e.uid === myId && e.finished) : -1;
+        const entryBadge = raceState === 'spectating' ? '👁️ 觀戰者模式' : (myRankIdx >= 0 ? (myRankIdx === 0 ? '#1 率先完賽' : '#' + (myRankIdx + 1) + ' 完賽') : '#1 率先完賽');
         return (
-          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4" onClick={() => setGodViewUid(null)}>
-            <div className="bg-white rounded-2xl border-[4px] border-[#1e293b] shadow-[10px_10px_0px_#1e293b] p-4 w-full max-w-[430px] max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="font-black text-base md:text-lg text-[#1e293b]">👁️ 上帝視角 — {board.name}（{Math.round((board.progress || 0) * 100)}%）</h3>
-                <button onClick={() => setGodViewUid(null)} className="w-8 h-8 shrink-0 bg-white border-2 border-slate-800 rounded-lg font-black shadow-[2px_2px_0px_rgba(30,41,59,1)]">✕</button>
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/70 p-4" onClick={() => setGodViewUid(null)}>
+            <div className="bg-[#FFFAF0] rounded-[20px] border-[4px] border-[#1E293B] shadow-[8px_8px_0px_#1E293B] p-4 w-full max-w-[440px] max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                <span className="px-2.5 py-0.5 bg-[#4ADE80] border-2 border-slate-800 rounded-full font-black text-xs text-slate-900 shadow-[2px_2px_0_#1E293B]">{entryBadge}</span>
+                {!brawlSettings.godNumbers && <span className="px-2 py-0.5 bg-slate-200 border border-slate-800 rounded-full font-black text-[10px] text-slate-700">隱藏數字</span>}
+                <button onClick={() => setGodViewUid(null)} className="plat-btn-hard plat-btn-hard-2 ml-auto w-8 h-8 shrink-0 bg-white border-2 border-slate-800 rounded-lg font-black shadow-[2px_2px_0px_#1E293B]"><PlatIc name="x" fallback="✕" /></button>
               </div>
+              <h3 className="font-black text-base md:text-lg text-[#1e293b] mb-2"><PlatIc name="eye" fallback="👁️" /> 上帝視角 — {board.name}（{Math.round((board.progress || 0) * 100)}%）</h3>
               {opps.length > 1 && (
                 <div className="flex gap-1.5 mb-2 flex-wrap">
                   {opps.map(u => (
-                    <button key={u} onClick={() => setGodViewUid(u)} className={"px-2.5 py-1 rounded-lg border-2 border-slate-800 font-black text-xs " + (u === godViewUid ? "bg-slate-800 text-white" : "bg-white text-slate-700")}>{brawlBoards[u].name}</button>
+                    <button key={u} onClick={() => setGodViewUid(u)} className={"plat-btn-hard plat-btn-hard-2 px-2.5 py-1 rounded-lg border-2 border-slate-800 font-black text-xs shadow-[2px_2px_0px_#1e293b]" + (u === godViewUid ? " bg-slate-800 text-white" : " bg-white text-slate-700")}>{brawlBoards[u].name}</button>
                   ))}
                 </div>
               )}
               {renderGodBoard(board)}
-              <p className="text-[11px] font-bold text-slate-400 mt-2 text-center">即時同步對手盤面（唯讀）・點外面或 ✕ 關閉</p>
+              <div className="mt-3 pt-3 border-t-2 border-slate-200 flex flex-wrap items-center justify-center gap-2">
+                {[
+                  { id: 'cheer', emoji: '📣', label: '送出加油' },
+                  { id: 'clap', emoji: '👏', label: '全場拍手' },
+                  { id: 'wow', emoji: '😮', label: '驚呼連連' }
+                ].map(ch => (
+                  <button key={ch.id} onClick={() => { if (window.PlatCheer) window.PlatCheer.send(ch.id); }} className="plat-btn-hard plat-btn-hard-2 px-3 py-1.5 bg-white hover:bg-[#4ADE80] border-2 border-slate-800 rounded-xl font-black text-xs text-slate-800 shadow-[2px_2px_0_#1E293B] flex items-center gap-1">
+                    <span>{ch.emoji}</span><span>{ch.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         );
@@ -1810,7 +1844,8 @@ function platAudio() {
         lastProgressSentRef.current = now;
         const info = { progress: p, name: (myNameRef.current || '你'), color: myColorRef.current };
         setRaceProgress(prev => ({ ...prev, [myId]: info }));
-        const msg = { type: 'RACE_PROGRESS', uid: myId, name: info.name, color: info.color, progress: p };
+        const elapsedMs = raceStartAtRef.current ? Math.max(0, Date.now() + platTimeOffset() - raceStartAtRef.current) : 0;
+        const msg = { type: 'RACE_PROGRESS', uid: myId, name: info.name, color: info.color, progress: p, timeMs: elapsedMs, errorCount: errorCountRef.current, itemHits: itemHitsRef.current };
         try {
           if (isHostRef.current) { connsRef.current.forEach(c => { if (c.open) c.send(msg); }); }
           else if (connRef.current && connRef.current.open) { connRef.current.send(msg); }
@@ -1868,6 +1903,61 @@ function platAudio() {
         });
         return counts;
       }, [bridges, randomLevelData]);
+      // 🔗 檢查連通＋自動標記的共用計算（v1.84.0）：只認實線橋（count>0），草稿不算連通也不算滿足——
+      // 與完賽判定同口徑；進度（度數制含草稿）/里程碑/禮物（嚴格制）完全不碰本計算，定案不變。
+      const boardCheck = useMemo(() => {
+        const islands = (randomLevelData && randomLevelData.islands) ? randomLevelData.islands : [];
+        const adj = {}, real = {};
+        islands.forEach(i => { adj[i.id] = []; real[i.id] = 0; });
+        (bridges || []).forEach(b => {
+          if (!b || !(b.count > 0)) return;
+          if (real[b.from] !== undefined) real[b.from] += b.count;
+          if (real[b.to] !== undefined) real[b.to] += b.count;
+          if (adj[b.from] && adj[b.to]) { adj[b.from].push(b.to); adj[b.to].push(b.from); }
+        });
+        const groups = {}; let groupCount = 0; const groupSizes = [];
+        islands.forEach(isl => {
+          if (groups[isl.id] !== undefined) return;
+          const gi = groupCount++; let size = 0;
+          const queue = [isl.id]; groups[isl.id] = gi;
+          while (queue.length > 0) {
+            const cur = queue.shift(); size++;
+            (adj[cur] || []).forEach(nb => {
+              if (groups[nb] === undefined) { groups[nb] = gi; queue.push(nb); }
+            });
+          }
+          groupSizes.push(size);
+        });
+        const over = [], under = [], done = [];
+        islands.forEach(isl => {
+          if (real[isl.id] > isl.req) over.push(isl.id);
+          else if (real[isl.id] < isl.req) under.push(isl.id);
+          else done.push(isl.id);
+        });
+        return { groups, groupCount, groupSizes, real, over, under, done, total: islands.length };
+      }, [bridges, randomLevelData]);
+      chkRef.current = { connOn, autoMarkOn, groupCount: boardCheck.groupCount, groupSizes: boardCheck.groupSizes, over: boardCheck.over, under: boardCheck.under, done: boardCheck.done, groups: boardCheck.groups };
+      const CONN_GROUP_COLORS = ['#2563eb', '#db2777', '#9333ea', '#ea580c', '#0891b2', '#65a30d', '#b45309', '#4f46e5'];
+      const toggleConnCheck = () => {
+        if (raceStateRef.current === 'countdown') return; // 倒數遮盤期間不給檢查摘要（防偷看盤面資訊）
+        if (connOn) { setConnOn(false); return; }
+        setConnOn(true);
+        const bc = boardCheck;
+        if (bc.total === 0) return;
+        if (bc.groupCount <= 1 && bc.over.length === 0 && bc.under.length === 0) showToast('🔗 全部連通、每座島橋數都符合！');
+        else if (bc.groupCount <= 1) showToast('🔗 全部連成同一島群；橋數不足 ' + bc.under.length + ' 座、超額 ' + bc.over.length + ' 座（只算實線橋）');
+        else showToast('🔗 目前分成 ' + bc.groupCount + ' 個島群（不同色標示）；橋數不足 ' + bc.under.length + ' 座、超額 ' + bc.over.length + ' 座（只算實線橋）');
+      };
+      const toggleAutoMark = () => {
+        const next = !autoMarkOn;
+        setAutoMarkOn(next);
+        platSave().setStr('hashi_auto_mark', next ? '1' : '0'); // platSave 內部 try/catch（iOS 預覽封鎖 localStorage 不炸）
+        showToast(next ? '✓ 自動標記完成：開（滿足的島淡化打勾）' : '自動標記完成：關');
+      };
+      // 換新題/讀檔/新局：檢查高亮不帶到下一盤（自動標記偏好保留）。以島嶼指紋為鍵、不用物件 identity——
+      // 合作 SYNC 每步都帶 randomLevelData 新物件，用 identity 會讓夥伴一架橋就把檢查高亮重置掉。
+      const connLevelKey = ((randomLevelData && randomLevelData.islands) || []).map(i => i.id + ':' + i.x + ',' + i.y + ',' + i.req).join('|');
+      useEffect(() => { setConnOn(false); }, [connLevelKey]);
 
       const crossedBridgeIds = useMemo(() => {
           const crossed = new Set();
@@ -1949,10 +2039,11 @@ function platAudio() {
         const cur = bridges || [];
         const target = cur.find(b => b.id === bId);
         if (!target) return;
-        if (target.locked) { showToast('🎁 這是禮物補上的橋，已鎖定，不會被改掉'); try { platAudio().play('error'); } catch (e) {} return; } // 禮物橋鎖定拒絕＝error（v1.64.1 稽核裁示復原：主動操作被拒要有聲音回饋） // 禮物橋：誤觸不刪（點按/拖曳共用此入口）
+        if (target.locked) { errorCountRef.current += 1; showToast('🎁 這是禮物補上的橋，已鎖定，不會被改掉'); try { platAudio().play('error'); } catch (e) {} return; } // 禮物橋鎖定拒絕＝error（v1.64.1 稽核裁示復原：主動操作被拒要有聲音回饋） // 禮物橋：誤觸不刪（點按/拖曳共用此入口）
 
         if (target.count + (target.draftCount || 0) === 0) {
           if (crossedBridgeIds.has(bId)) {
+             errorCountRef.current += 1;
              try { platAudio().play('error'); } catch (e) {} // 交叉拒絕＝error（v1.64.1 稽核裁示復原：與數獨衝突同類——嘗試的落子不合法）
              return showToast("🚫 橋樑不能交叉喔！請先移除阻擋的橋。");
           }
@@ -1988,6 +2079,20 @@ function platAudio() {
         });
 
         const newB = nextBridges.find(b => b.id === bId);
+        if (newB && newB.count > target.count) {
+            const rldChk = (stateRef.current && stateRef.current.randomLevelData) || randomLevelData;
+            const islsChk = (rldChk && rldChk.islands) || [];
+            const fIsl = islsChk.find(i => i.id === target.from);
+            const tIsl = islsChk.find(i => i.id === target.to);
+            let fCnt = 0, tCnt = 0;
+            nextBridges.forEach(nb => {
+                if (nb.from === target.from || nb.to === target.from) fCnt += (nb.count || 0);
+                if (nb.from === target.to || nb.to === target.to) tCnt += (nb.count || 0);
+            });
+            if ((fIsl && fCnt > fIsl.req) || (tIsl && tCnt > tIsl.req)) {
+                errorCountRef.current += 1;
+            }
+        }
         if (isCoopMpH()) { // 合作歷史：記自己這一步（點按/拖曳都收斂到本函式一次呼叫＝一步）
             coopHistRef.current.push({ bId: bId, prev: { count: target.count, draftCount: target.draftCount || 0 }, next: { count: newB.count, draftCount: newB.draftCount || 0 } });
             if (coopHistRef.current.length > 200) coopHistRef.current.splice(0, coopHistRef.current.length - 200);
@@ -2020,22 +2125,82 @@ function platAudio() {
       const switchMode = (m) => { setInteractionMode(m); showToast(`${modeIcons[m]} 已切換為 ${modeTitles[m]}`); };
 
       const toggleInteractionMode = () => {
-        const maxModes = engineRef.current === 'peerjs' ? 3 : 2;
+        const maxModes = 3;
         const nextMode = (interactionMode + 1) % maxModes;
         setInteractionMode(nextMode);
         showToast(`${modeIcons[nextMode]} 已切換為 ${modeTitles[nextMode]}`);
       };
       const advanceHashiMode = () => {
-        const nextMode = interactionMode === 0 ? 1 : interactionMode === 1 ? (engine === 'peerjs' ? 2 : 0) : 0;
+        const nextMode = interactionMode === 0 ? 1 : interactionMode === 1 ? 2 : 0;
         switchMode(nextMode);
         setDrawSubOpen(nextMode === 2);
       };
       // === 共用底部列 PlatBar（平台模式由殼渲染單一元件；獨立版走舊列） ===
       const platBarRef = useRef(null);
       const platBarCfgRef = useRef(null);
+      // v1.85.0 確定步推理（只讀當前盤面實線、不讀 level.solution 解答鍵、不算草稿）：
+      // 每島還差 need、每座候選橋上限 cap（≤2、交叉橋已有實線則 0、兩端 need 封頂）；
+      // 某橋下界 = need −（該島其他橋 cap 總和），下界 >0 即「至少要再加這麼多座」。矛盾（超額/交叉同存/need 超過總 cap）→ null。
+      const findHashiHint = (islandsIn, bridgesIn) => {
+        const islands = islandsIn || (stateRef.current.randomLevelData && stateRef.current.randomLevelData.islands) || [];
+        const blist = bridgesIn || stateRef.current.bridges || [];
+        if (!islands.length || !blist.length) return null;
+        const islMap = {}; islands.forEach(i => { islMap[i.id] = i; });
+        const need = {}; islands.forEach(i => { need[i.id] = i.req; });
+        for (let bi = 0; bi < blist.length; bi++) {
+          const b = blist[bi];
+          if (!islMap[b.from] || !islMap[b.to] || !(b.count >= 0) || b.count > 2) return null;
+          need[b.from] -= b.count; need[b.to] -= b.count;
+        }
+        for (let ii = 0; ii < islands.length; ii++) { if (need[islands[ii].id] < 0) return null; } // 超額＝矛盾
+        const crosses = (a, b) => {
+          const h = a.type === 'h' ? a : (b.type === 'h' ? b : null);
+          const v = a.type === 'v' ? a : (b.type === 'v' ? b : null);
+          if (!h || !v) return false;
+          const hf = islMap[h.from], ht = islMap[h.to], vf = islMap[v.from], vt = islMap[v.to];
+          const vx = vf.x, hy = hf.y;
+          return vx > Math.min(hf.x, ht.x) && vx < Math.max(hf.x, ht.x) && hy > Math.min(vf.y, vt.y) && hy < Math.max(vf.y, vt.y);
+        };
+        const cap = {};
+        blist.forEach(b => {
+          let blocked = false;
+          blist.forEach(o => {
+            if (o !== b && o.count > 0 && crosses(b, o)) {
+              if (b.count > 0) blocked = 'contra'; else blocked = true;
+            }
+          });
+          if (blocked === 'contra') cap[b.id] = -1;
+          else cap[b.id] = blocked ? 0 : Math.min(2 - b.count, need[b.from], need[b.to]);
+        });
+        const totalCap = {}; islands.forEach(i => { totalCap[i.id] = 0; });
+        let contra = false;
+        blist.forEach(b => {
+          if (cap[b.id] < 0) contra = true;
+          else { totalCap[b.from] += cap[b.id]; totalCap[b.to] += cap[b.id]; }
+        });
+        if (contra) return null;
+        for (let ii = 0; ii < islands.length; ii++) { if (need[islands[ii].id] > totalCap[islands[ii].id]) return null; }
+        let best = null;
+        blist.forEach(b => {
+          if (cap[b.id] <= 0) return;
+          const lower = Math.max(need[b.from] - (totalCap[b.from] - cap[b.id]), need[b.to] - (totalCap[b.to] - cap[b.id]));
+          if (lower > 0 && (!best || lower > best.lower)) best = { bridgeId: b.id, from: b.from, to: b.to, target: b.count + lower, lower: lower, text: '高亮兩島之間至少 ' + (b.count + lower) + ' 座橋' };
+        });
+        return best;
+      };
+      const hintKeyNow = () => 'hashi-' + ((platSessRef.current && platSessRef.current.code) || 'solo') + '-' + (stateRef.current.startTime || startTime);
+      const hintEnsure = () => { if (typeof window !== 'undefined' && window.PlatHint) hintRef.current = window.PlatHint.ensure(hintRef.current, hintKeyNow()); return hintRef.current; };
+      const hintEnabledNow = () => screen === 'game' && !isDailyMode && !isWon && (engine === 'none' || mpMode === 'coop' || raceState === 'racing') && (engine === 'none' || hintPolicyOn);
+      const onHintPress = () => {
+        if (typeof window === 'undefined' || !window.PlatHint || !hintEnabledNow()) return;
+        hintEnsure();
+        window.PlatHint.use(hintRef.current, () => findHashiHint());
+        setHintVer(v => v + 1);
+      };
       platBarCfgRef.current = {
         accent: '#4ade80',
         onAction: (name, payload) => {
+          if (name === 'hint') onHintPress();
           if (name === 'zoom-in') handleZoomIn();
           else if (name === 'zoom-out') handleZoomOut();
           else if (name === 'zoom-cycle') handleCycleZoom();
@@ -2062,15 +2227,17 @@ function platAudio() {
       useEffect(() => {
         if (typeof window.PlatBar === 'undefined' || !window.PlatBar.isAttached()) return;
         if (typeof window !== 'undefined' && window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'hashi') return;
+        if (screen !== 'game') return;
         const st = {
           mode: interactionMode,
-          modes: engine === 'peerjs' ? [{ icon: '🖋️', label: '畫筆' }, { icon: '✏️', label: '草稿' }, { icon: '🖌️', label: '繪圖' }] : [{ icon: '🖋️', label: '畫筆' }, { icon: '✏️', label: '草稿' }],
+          modes: [{ icon: '🖋️', label: '畫筆' }, { icon: '✏️', label: '草稿' }, { icon: '🖌️', label: '繪圖' }],
           modeTitle: '切換模式（畫筆/草稿/繪圖）',
           zoomLabel: zoomLevel > 1 ? Math.round(zoomLevel * 100) + '%' : '🔍', // zoom 標示三款統一百分比（美學稽核 V-22）
           zoomGlyph: zoomModeIdx === 0 ? '1x' : zoomModeIdx === 1 ? '↔️' : zoomModeIdx === 2 ? '↕️' : '🔲',
           showInput: false, inputMode: 'num',
-          showDraw: engine === 'peerjs', drawTool: drawSubMode,
-          showHostClear: !!isHostRef.current
+          showDraw: interactionMode === 2, drawTool: drawSubMode,
+          showHostClear: !!isHostRef.current,
+          hint: (hintEnabledNow() && typeof window !== 'undefined' && window.PlatHint) ? window.PlatHint.barState(hintEnsure(), true) : null
         };
         window.PlatBar.update(st);
       });
@@ -2155,9 +2322,9 @@ function platAudio() {
         })) });
       };
 
-      const hashiRulesHtml = () => '<div class="bg-white border-[3px] border-[#1e293b] rounded-xl p-3 text-[#1e293b] shadow-[4px_4px_0px_#1e293b] flex flex-col md:flex-row gap-3"><div class="flex-1"><h3 class="text-sm md:text-base font-black mb-1 border-b-[3px] border-[#4ade80] inline-block pb-0.5">📜 遊戲四大規則</h3><ol class="list-decimal list-outside ml-4 space-y-1 text-xs md:text-sm leading-relaxed font-bold"><li>每個圓圈是一座「島」，數字代表需要幾座橋樑。</li><li>橋樑必須是垂直或水平方向。</li><li>橋樑之間絕對不能交叉或重疊。</li><li>兩座島之間最多架設 2 座橋，且完成時所有島嶼必須全部連通。</li></ol></div><div class="md:w-1/3 bg-[#4ade80]/20 p-2 md:p-3 rounded-xl border-[3px] border-dashed border-[#1e293b] flex flex-col justify-center"><p class="text-[#1e293b] font-black text-xs md:text-sm mb-1">💡 提示與狀態：</p><p class="text-slate-700 text-xs md:text-sm font-bold leading-relaxed">' + ((cLevel && cLevel.description) || '') + '</p></div></div>';
+      const hashiRulesHtml = () => '<div class="bg-white border-[3px] border-[#1e293b] rounded-xl p-3 text-[#1e293b] shadow-[4px_4px_0px_#1e293b] flex flex-col md:flex-row gap-3"><div class="flex-1"><h3 class="text-sm md:text-base font-black mb-1 border-b-[3px] border-[#4ade80] inline-block pb-0.5">📜 遊戲四大規則</h3><ol class="list-decimal list-outside ml-4 space-y-1 text-xs md:text-sm leading-relaxed font-bold"><li>每個圓圈是一座「島」，數字代表需要幾座橋樑。</li><li>橋樑必須是垂直或水平方向。</li><li>橋樑之間絕對不能交叉或重疊。</li><li>兩座島之間最多架設 2 座橋，且完成時所有島嶼必須全部連通。</li></ol></div><div class="md:w-1/3 bg-[#4ade80]/20 p-2 md:p-3 rounded-xl border-[3px] border-dashed border-[#1e293b] flex flex-col justify-center"><p class="text-[#1e293b] font-black text-xs md:text-sm mb-1">💡 提示與狀態：</p><p class="text-slate-700 text-xs md:text-sm font-bold leading-relaxed">' + ((cLevel && cLevel.description) || '') + '</p><p class="text-slate-700 text-xs md:text-sm font-bold leading-relaxed mt-1">🔗 按「檢查」看島群是否連通、哪座島橋數超額或不足；數字滿足的島會自動淡化打勾。</p></div></div>';
       const platFrameCfgStable = useRef(null);
-      if (!platFrameCfgStable.current) platFrameCfgStable.current = { paper: '#f6fdf6', bodyCls: 'flex-1 w-full flex flex-col min-h-0' };
+      if (!platFrameCfgStable.current) platFrameCfgStable.current = { paper: '#fffaf0', bodyCls: 'flex-1 w-full flex flex-col min-h-0' };
       const platTopCfgStable = useRef(null);
       if (!platTopCfgStable.current) platTopCfgStable.current = {
         accent: '#4ade80', logo: '🌉', name: '數橋 - HASHI', frame: false, rulesRaw: true, rulesHtml: '',
@@ -2235,8 +2402,11 @@ function platAudio() {
         };
         if (fin) {
           const iFinished = raceResult.entries.some(e => e.uid === myId && e.finished);
+          const myEnt = raceResult.entries.find(e => e.uid === myId);
+          const myTText = (myEnt && myEnt.finished) ? formatTime(Math.floor(myEnt.timeMs / 1000)) : (myFinishTimeRef.current != null ? formatTime(Math.floor(myFinishTimeRef.current / 1000)) : '00:00');
           window.PlatResults.show({
             accent: '#4ade80', title: '大亂鬥結果',
+            myStats: { errors: errorCountRef.current, itemHits: itemHitsRef.current, timeText: myTText },
             entries: raceResult.entries.map(e => ({ key: String(e.uid), name: e.name, color: e.color, isMe: e.uid === myId, right: e.finished ? ('⏱ ' + formatTime(Math.floor(e.timeMs / 1000))) : ('未完成 · ' + Math.round((e.progress || 0) * 100) + '%') })),
             verdict: raceResult.winnerUid === myId ? '🎉 你贏了！' : (iFinished ? '完賽了，名次如上！' : '比賽結束，結果如上'),
             stars: iFinished ? stars : null,
@@ -2280,6 +2450,7 @@ function platAudio() {
           fins.sort((a, b) => a.timeMs - b.timeMs);
           window.PlatResults.show({
             accent: '#4ade80', title: '大亂鬥結果',
+            myStats: { errors: errorCountRef.current, itemHits: itemHitsRef.current, timeText: formatTime(Math.floor((myFinishTimeRef.current || 0) / 1000)) },
             entries: fins.map(f => ({ key: String(f.uid), name: f.name, color: f.color, isMe: f.uid === myId, right: '⏱ ' + formatTime(Math.floor(f.timeMs / 1000)) })),
             waitingText: '等待其他玩家完成…',
             buttons: [{ id: 'watch', label: '👁️ 轉變為上帝模式（觀戰）', kind: 'primary' }],
@@ -2360,6 +2531,7 @@ function platAudio() {
             syncState({ levelId: currentLevelId, randomLevelData: newRandomData, bridges: empty, strokes: [], showSolution: false, startTime: Date.now() });
             setIsWon(false); resetUndo(); setEndTime(null); setHideVictoryModal(false);
             resetWinMeta();
+            errorCountRef.current = 0; itemHitsRef.current = 0; statsReportedRef.current = false;
             setBoardFadeKey(k => k + 1); scheduleFitZoom();
             setIsGenerating(false);
         }, 100);
@@ -2439,6 +2611,7 @@ function platAudio() {
                 syncState({ levelId: newLevelId, randomLevelData: newRandomData, bridges: empty, strokes: [], showSolution: false, startTime: Date.now() });
                 setIsWon(false); resetUndo(); setEndTime(null);
                 resetWinMeta();
+                errorCountRef.current = 0; itemHitsRef.current = 0; statsReportedRef.current = false;
                 setBoardFadeKey(k => k + 1); scheduleFitZoom();
                 setIsGenerating(false);
             };
@@ -2459,6 +2632,8 @@ function platAudio() {
           setTempWidth(w);
           setTempHeight(h);
 
+          setScreen('game');
+          if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(false);
           setIsGenerating(true);
           setTimeout(() => {
               purgeGhostPlayers();
@@ -2468,7 +2643,8 @@ function platAudio() {
 
               syncState({ levelId: 'custom', randomLevelData: newRandomData, bridges: empty, strokes: [], showSolution: false, startTime: Date.now() });
               setIsWon(false); resetUndo(); setEndTime(null);
-            resetWinMeta();
+              resetWinMeta();
+              errorCountRef.current = 0; itemHitsRef.current = 0; statsReportedRef.current = false;
               setBoardFadeKey(k => k + 1); scheduleFitZoom();
               setIsGenerating(false);
           }, 100);
@@ -2511,6 +2687,7 @@ function platAudio() {
       const startSinglePlayer = () => {
         setIsDailyMode(false); isDailyModeRef.current = false;
         resetWinMeta();
+        errorCountRef.current = 0; itemHitsRef.current = 0; statsReportedRef.current = false;
         switchToOffline();
         // v1.58.0：單機入口先選難度（不要直接開局）——還原上次單機選的難度供 modal 反綠，再開設定 modal；
         // 選定才生成題目（handleLevelChange/handleCustomGenerate），取消則留主畫面（PlatSetup onCancel 處理）
@@ -2575,6 +2752,7 @@ function platAudio() {
         setStartTime(Date.now());
         setIsWon(false); setEndTime(null); setHideVictoryModal(false);
         resetWinMeta();
+        errorCountRef.current = 0; itemHitsRef.current = 0; statsReportedRef.current = false;
         setBoardFadeKey(k => k + 1); scheduleFitZoom();
         setInteractionMode(0);
         switchToOffline();
@@ -2756,7 +2934,7 @@ function platAudio() {
           myJoinNameRef.current = name;
           guestJoinedRef.current = true;
           joinActiveRef.current = false;
-          const joinMsg = { type: 'JOIN', pName: name, uid: myId, auto: auto };
+          const joinMsg = { type: 'JOIN', pName: name, uid: myId, auto: auto, spectator: !!lobbySpectatorRef.current };
           const hcJoin = hubPlatColor();
           if (hcJoin) { myColorRef.current = hcJoin; joinMsg.color = hcJoin; } // hub 模式：render 會用名單覆寫 myColorRef，故在送出點補釘並把殼的代表色帶進 JOIN（房主以 m.color 為準）；非 hub 不帶色、維持原行為
           connRef.current.send(joinMsg);
@@ -2778,7 +2956,7 @@ function platAudio() {
           if (list.some(pl => pl.id === myId)) return;
           const nm = myJoinNameRef.current || myNameRef.current;
           if (!nm) return;
-          try { connRef.current.send({ type: 'JOIN', pName: nm, uid: myId, color: hubPlatColor() || myColorRef.current, auto: autoNameRef.current }); } catch (e) {}
+          try { connRef.current.send({ type: 'JOIN', pName: nm, uid: myId, color: hubPlatColor() || myColorRef.current, auto: autoNameRef.current, spectator: !!lobbySpectatorRef.current }); } catch (e) {}
         }, 2500);
         return () => clearInterval(t);
       }, []);
@@ -2793,7 +2971,7 @@ function platAudio() {
           if (finishResentRef.current >= 6) return;
           if (!connRef.current || !connRef.current.open) return;
           finishResentRef.current++;
-          try { connRef.current.send({ type: 'RACE_FINISH', uid: myId, name: (myNameRef.current || '你'), color: myColorRef.current, timeMs: myFinishTimeRef.current }); } catch (e) {}
+          try { connRef.current.send({ type: 'RACE_FINISH', uid: myId, name: (myNameRef.current || '你'), color: myColorRef.current, timeMs: myFinishTimeRef.current, errorCount: errorCountRef.current, itemHits: itemHitsRef.current }); } catch (e) {}
         }, 3000);
         return () => clearInterval(t);
       }, []);
@@ -2831,6 +3009,10 @@ function platAudio() {
         window.__PLAT_HOOKS_hashi = {
           enter: (sess) => {
             resetUndo(); // v1.75.0：進新房間先清 undo/redo 堆疊（開新局/回座/離房重置，比照美術燈）
+            var isSpec = !!(sess && sess.spectator);
+            lobbySpectatorRef.current = isSpec;
+            errorCountRef.current = 0; itemHitsRef.current = 0; statsReportedRef.current = false;
+            setFinishViewMode('god');
             platSessRef.current = sess; // hub 模式：代表色以殼 sess.color 為準（enter 在連線建立前執行，先把我的顏色釘住，重複呼叫以最後一次為準）
             const hcEnter = hubPlatColor();
             if (hcEnter) myColorRef.current = hcEnter;
@@ -2842,6 +3024,10 @@ function platAudio() {
             setBrawlBoards({}); setGodViewUid(null);
             setIsWon(false); setEndTime(null); resetWinMeta();
             setPlatTournLock(!!sess.tourn);
+            // v1.85.0 提示政策（附加欄位、舊房主缺欄位依模式預設：合作開、對戰/錦標賽關）
+            const hintPolH = (sess.settings && typeof sess.settings.hintOn === 'boolean') ? sess.settings.hintOn : (sess.settings && sess.settings.brawl && typeof sess.settings.brawl.hintOn === 'boolean') ? sess.settings.brawl.hintOn : (sess.tourn && typeof sess.tourn.hintOn === 'boolean') ? sess.tourn.hintOn : (sess.mode !== 'brawl' && sess.mode !== 'race');
+            setHintPolicyOn(hintPolH); hintPolicyRef.current = hintPolH;
+            hintRef.current = null; setHintVer(v => v + 1);
             tournRosterRef.current = (sess.tourn && sess.tourn.roster) || null;
             setPlatHub(!!sess.hub); platHubRef.current = !!sess.hub;
             setTournRoundInfo(sess.tourn ? { round: sess.tourn.round, total: sess.tourn.total, playoff: !!sess.tourn.playoff, entrants: sess.tourn.entrants } : null);
@@ -2902,7 +3088,7 @@ function platAudio() {
               }, 500);
             }
           },
-          debug: () => ({ engine: engineRef.current, mpMode: mpModeRef.current, raceState: raceStateRef.current, bridges: stateRef.current.bridges, hist: dbgRef.current.hist, future: dbgRef.current.future, coopHist: dbgRef.current.coopHist, coopFuture: dbgRef.current.coopFuture, milestones: Object.assign({}, milestonesRef.current), giftCredit: hashiGiftCreditRef.current, giftUnits: hashiGiftUnitsRef.current, myItems: (myItemsRef.current || []).slice(), raceProgress: dbgRef.current.raceProgress, isWon: dbgRef.current.isWon, screen: dbgRef.current.screen, level: stateRef.current.randomLevelData }),
+          debug: () => ({ engine: engineRef.current, mpMode: mpModeRef.current, raceState: raceStateRef.current, bridges: stateRef.current.bridges, hist: dbgRef.current.hist, future: dbgRef.current.future, coopHist: dbgRef.current.coopHist, coopFuture: dbgRef.current.coopFuture, milestones: Object.assign({}, milestonesRef.current), giftCredit: hashiGiftCreditRef.current, giftUnits: hashiGiftUnitsRef.current, myItems: (myItemsRef.current || []).slice(), raceProgress: dbgRef.current.raceProgress, isWon: dbgRef.current.isWon, screen: dbgRef.current.screen, level: stateRef.current.randomLevelData, conn: chkRef.current, hint: (typeof window !== 'undefined' && window.PlatHint) ? window.PlatHint.debug(hintRef.current) : null, hintPolicyOn: hintPolicyRef.current, hintFind: (isl, br) => findHashiHint(isl, br) }),
           exit: () => { platSessRef.current = null; setPlatTournLock(false); tournRosterRef.current = null; setPlatHub(false); platHubRef.current = false; setTournRoundInfo(null); tournWaitSinceRef.current = null; if (hubStartTimerRef.current) { clearInterval(hubStartTimerRef.current); hubStartTimerRef.current = null; } handleGoHome(); },
           migrate: (amHost, sess) => {
             platSessRef.current = sess; // 接管也以最後帶入的 sess 為準（hub 代表色同 enter）
@@ -2997,10 +3183,10 @@ function platAudio() {
                 setPlayersList(prev => {
                   const others = prev.filter(pl => !pl.isHost && pl.id !== myId);
                   const me = prev.find(pl => pl.id === myId) || { id: myId, name: myNameRef.current || '玩家', color: myColorRef.current };
-                  return [{ ...me, isHost: true }, ...others];
+                  return [{ ...me, isHost: true, isSpectator: !!lobbySpectatorRef.current }, ...others];
                 });
               } else {
-                const seedListH = [{ id: myId, name: "", isHost: true, color: hubPlatColor() || getAvailableColor([]) }]; // hub 模式：種子名單的房主色也用 sess.color
+                const seedListH = [{ id: myId, name: "", isHost: true, isSpectator: !!lobbySpectatorRef.current, color: hubPlatColor() || getAvailableColor([]) }]; // hub 模式：種子名單的房主色也用 sess.color
                 // 五戰名單帶入：還沒進遊戲的選手先種成灰色「未到」席位（真 JOIN 到達時以同名替換）
                 if (tournRosterRef.current) {
                   const selfNameH = platAutoRef.current ? platAutoRef.current.name : null;
@@ -3030,13 +3216,13 @@ function platAudio() {
                       }
                       setPlayersList(prev => {
                           const existingPlayer = prev.find(pl => pl.id === m.uid);
+                          const lateSpec = !!(m.spectator) || (mpModeRef.current === 'race' && (raceStateRef.current === 'countdown' || raceStateRef.current === 'racing' || raceStateRef.current === 'finished'));
                           let nList;
                           if (existingPlayer) {
                               // 老玩家回歸，更新名字
-                              nList = prev.map(pl => pl.id === m.uid ? { ...pl, name: m.pName } : pl);
+                              nList = prev.map(pl => pl.id === m.uid ? { ...pl, name: m.pName, isSpectator: !!(m.spectator) || pl.isSpectator } : pl);
                           } else {
                               // 新玩家加入（比賽進行中加入 → 自動觀戰，比照數獨）
-                              const lateSpec = mpModeRef.current === 'race' && (raceStateRef.current === 'countdown' || raceStateRef.current === 'racing' || raceStateRef.current === 'finished');
                               const pendIdxH = prev.findIndex(pl => pl.pending && pl.name === m.pName);
                               if (pendIdxH >= 0) { // 五戰未到席位被真人頂上：沿用預期名單的顏色與位置
                                   nList = prev.slice();
@@ -3276,6 +3462,8 @@ function platAudio() {
                       setMpMode(m.mode); mpModeRef.current = m.mode;
                       if (m.mode === 'race') { setRaceState('lobby'); raceStateRef.current = 'lobby'; } else { setRaceState('idle'); raceStateRef.current = 'idle'; }
                   } else if (m.type === 'COOP_START') {
+                      errorCountRef.current = 0; itemHitsRef.current = 0; statsReportedRef.current = false;
+                      setFinishViewMode('god');
                       setRoomOpen(false);
                   } else if (m.type === 'TO_LOBBY') {
                       returnToLobbyLocal();
@@ -3299,7 +3487,7 @@ function platAudio() {
                   } else if (m.type === 'JOIN_REJECTED' && m.reason === 'name_taken') {
                       handleJoinRejected(m);
                   } else if (m.type === 'REQ_REJOIN') {
-                      connRef.current.send({ type: 'JOIN', pName: myNameRef.current, uid: myId, color: hubPlatColor() || myColorRef.current, auto: autoNameRef.current });
+                      connRef.current.send({ type: 'JOIN', pName: myNameRef.current, uid: myId, color: hubPlatColor() || myColorRef.current, auto: autoNameRef.current, spectator: !!lobbySpectatorRef.current });
                   }
                 });
                 c.on('close', function() {
@@ -3438,6 +3626,7 @@ function platAudio() {
         const empty = HASHI_PUZZLE.generateEmptyBridges(data);
         syncState({ randomLevelData: data, bridges: empty, levelId: levelDef.id, showSolution: false, strokes: [], startTime: Date.now() });
         setIsWon(false); setEndTime(null); resetWinMeta();
+        errorCountRef.current = 0; itemHitsRef.current = 0; statsReportedRef.current = false;
       };
       const setMyReady = (v) => {
         setPlayersList(prev => prev.map(pl => pl.id === myId ? { ...pl, isReady: v } : pl));
@@ -3466,7 +3655,9 @@ function platAudio() {
 
       const beginRace = (payload, startAt, racersIds, settings) => {
         if (settings) applyBrawlSettings(settings, false);
-        const rIds = racersIds || playersListRef.current.filter(p => !p.isSpectator).map(p => p.id);
+        errorCountRef.current = 0; itemHitsRef.current = 0; statsReportedRef.current = false;
+        setFinishViewMode('god');
+        const rIds = (racersIds || playersListRef.current.filter(p => !p.isSpectator).map(p => p.id)).filter(uid => !(uid === myId && lobbySpectatorRef.current));
         racersRef.current = rIds;
         setRaceRacers(rIds);
         stateRef.current = { ...stateRef.current, racers: rIds };
@@ -3537,7 +3728,13 @@ function platAudio() {
         sendBrawlMsg({ type: 'BRAWL_STATE', uid: myId, name: (myNameRef.current || '你'), color: myColorRef.current, progress: 1, bridges: stateRef.current.bridges });
         myFinishTimeRef.current = timeMs;
         finishResentRef.current = 0;
-        const msg = { type: 'RACE_FINISH', uid: myId, name: (myNameRef.current || '你'), color: myColorRef.current, timeMs: timeMs };
+        if (!statsReportedRef.current) {
+          statsReportedRef.current = true;
+          if (typeof window !== 'undefined' && typeof window.__PLAT_REPORT_STATS === 'function') {
+            window.__PLAT_REPORT_STATS({ game: 'hashi', timeMs: timeMs, errors: errorCountRef.current, itemHits: itemHitsRef.current, outcome: 'finished' });
+          }
+        }
+        const msg = { type: 'RACE_FINISH', uid: myId, name: (myNameRef.current || '你'), color: myColorRef.current, timeMs: timeMs, errorCount: errorCountRef.current, itemHits: itemHitsRef.current };
         if (isHostRef.current) { connsRef.current.forEach(c => { if (c.open) c.send(msg); }); }
         else if (connRef.current && connRef.current.open) { connRef.current.send(msg); }
         if (!maybeFinalize()) {
@@ -3694,6 +3891,13 @@ function platAudio() {
                     recordBest(secs);
                     if (isDailyModeRef.current) {
                         recordDailyWin(secs);
+                    }
+                    if (!statsReportedRef.current) {
+                        statsReportedRef.current = true;
+                        const soloMs = Math.max(0, Date.now() - startTime);
+                        if (typeof window !== 'undefined' && typeof window.__PLAT_REPORT_STATS === 'function') {
+                            window.__PLAT_REPORT_STATS({ game: 'hashi', timeMs: soloMs, errors: errorCountRef.current, itemHits: itemHitsRef.current, outcome: 'finished' });
+                        }
                     }
                 }
             }
@@ -3913,7 +4117,32 @@ function platAudio() {
 
       if (screen === 'home') {
         return (
-          <div key="hashi-home" className="h-screen w-screen flex flex-col items-center justify-center p-4 relative overflow-hidden animate-fadeIn">
+          <div key="hashi-home" className="min-h-screen w-full flex flex-col items-center p-4 relative overflow-x-hidden animate-fadeIn">
+            <div className="w-full max-w-md mb-3 bg-[#FFFAF0] border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] z-10" aria-label="快速開局尺寸">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                {LEVELS.filter(function(l) { return l.id !== 'custom'; }).map(function(l) {
+                  var label = l.width + '×' + l.height;
+                  var isSel = currentLevelId === l.id;
+                  return (
+                    <button key={l.id} type="button" onClick={function() { platSave().setStr('hashi_solo_level', String(l.id)); setScreen('game'); if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(false); handleLevelChange(l.id); }} className={"plat-btn-hard plat-btn-hard-2 py-1.5 px-1 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight " + (isSel ? "bg-[#4ade80] text-[#1E293B]" : "bg-white text-[#1E293B]")}>
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+                <button type="button" onClick={function() { var cw = Math.max(5, Math.min(100, parseInt(tempWidth, 10) || 30)); var ch = Math.max(5, Math.min(100, parseInt(tempHeight, 10) || 30)); openHashiSetup('custom', { w: cw, h: ch }); }} className={"plat-btn-hard plat-btn-hard-2 py-1.5 px-1 border-2 border-[#1E293B] rounded-lg font-black text-xs shadow-[2px_2px_0px_#1E293B] flex flex-col items-center leading-tight " + (currentLevelId === 'custom' ? "bg-[#4ade80] text-[#1E293B]" : "bg-white text-[#1E293B]")} title="自訂寬高 5 ~ 100">
+                  <span>自訂</span>
+                </button>
+              </div>
+              <div className="mt-2 pt-2 border-t-2 border-dashed border-[#1E293B]/20 flex items-center justify-between gap-2 flex-wrap text-[11px] font-black text-slate-700">
+                <span>自訂 5–100（每日 10×10）</span>
+                <div className="flex items-center gap-1">
+                  <input type="number" min="5" max="100" value={tempWidth} onChange={function(e) { var v = e.target.value; setTempWidth(v === '' ? '' : (parseInt(v, 10) || '')); }} onBlur={function() { setTempWidth(Math.max(5, Math.min(100, parseInt(tempWidth, 10) || 5))); }} aria-label="自訂寬度" className="w-12 px-1 py-0.5 text-center bg-white border-2 border-[#1E293B] rounded font-black text-xs text-slate-800" />
+                  <span>×</span>
+                  <input type="number" min="5" max="100" value={tempHeight} onChange={function(e) { var v = e.target.value; setTempHeight(v === '' ? '' : (parseInt(v, 10) || '')); }} onBlur={function() { setTempHeight(Math.max(5, Math.min(100, parseInt(tempHeight, 10) || 5))); }} aria-label="自訂高度" className="w-12 px-1 py-0.5 text-center bg-white border-2 border-[#1E293B] rounded font-black text-xs text-slate-800" />
+                  <button type="button" onClick={function() { var cw = Math.max(5, Math.min(100, parseInt(tempWidth, 10) || 30)); var ch = Math.max(5, Math.min(100, parseInt(tempHeight, 10) || 30)); handleCustomGenerate(cw, ch); }} className="plat-btn-hard plat-btn-hard-2 px-2 py-0.5 bg-[#4ade80] border-2 border-[#1E293B] rounded font-black text-xs text-[#1E293B] shadow-[2px_2px_0px_#1E293B]">產生</button>
+                </div>
+              </div>
+            </div>
             <div ref={platHomeRef} className="contents"></div>
             {!platHomeMounted && (
             <React.Fragment>
@@ -3980,21 +4209,24 @@ function platAudio() {
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="flex items-center gap-0.5 bg-[#4ade80] text-[#1e293b] pl-1 pr-1.5 py-1 rounded-md border-2 border-[#1e293b] font-black text-xs md:text-sm shadow-[2px_2px_0px_rgba(0,0,0,0.3)] whitespace-nowrap">
                     <button onClick={() => startDailyMode(HASHI_PUZZLE.shiftDateStr(dailyDateStr, -1))} disabled={dailyDateStr <= MIN_DAILY_DATE} className="disabled:opacity-30 px-1" title="前一天的題目">◀</button>
-                    <span>📅 {dailyDateStr}</span>
+                    <span><PlatIc name="calendar" fallback="📅" /> {dailyDateStr}</span>
                     <button onClick={() => startDailyMode(HASHI_PUZZLE.shiftDateStr(dailyDateStr, 1))} disabled={dailyDateStr >= HASHI_PUZZLE.getDailyDateStr()} className="disabled:opacity-30 px-1" title="後一天的題目">▶</button>
                   </span>
-                  {dailyStreak > 0 && (<span className="bg-red-500 text-white px-2 py-1 rounded-md border-2 border-[#1e293b] font-black text-xs md:text-sm shadow-[2px_2px_0px_rgba(0,0,0,0.3)] whitespace-nowrap">🔥 x<PlatNum value={dailyStreak} /></span>)}
+                  {dailyStreak > 0 && (<span className="bg-red-500 text-white px-2 py-1 rounded-md border-2 border-[#1e293b] font-black text-xs md:text-sm shadow-[2px_2px_0px_rgba(0,0,0,0.3)] whitespace-nowrap"><PlatIc name="flame" fallback="🔥" /> x<PlatNum value={dailyStreak} /></span>)}
                 </div>
               )}
-              {isMultiplayer && (<span className="bg-emerald-400 text-slate-900 px-2 py-1 rounded-md border-2 border-slate-800 font-black text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] flex items-center gap-1 whitespace-nowrap self-start">{isHostRef.current ? '👑 主機' : '👤 玩家'} | 代碼: {roomId}</span>)}
+              {isMultiplayer && (<span className="bg-[#4ade80] text-[#1e293b] px-2 py-1 rounded-md border-2 border-slate-800 font-black text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] flex items-center gap-1 whitespace-nowrap self-start">{isHostRef.current ? <React.Fragment><PlatIc name="crown" fallback="👑" /> 主機</React.Fragment> : <React.Fragment><PlatIc name="user" fallback="👤" /> 玩家</React.Fragment>} | 代碼: {roomId}</span>)}
               <div className="flex gap-1 md:gap-2 flex-wrap items-center w-full">
-                <div className="flex gap-1 md:gap-2 flex-wrap items-center ml-auto">
-                  {!isWon && hasSolution && !showSolution && !inRace && (<button onClick={handleShowSolution} className="plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 bg-green-400 text-[#1e293b] border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center gap-1" title="解答">💡<span className="hidden sm:inline">解答</span></button>)}
-                  {!isDailyMode && !inRace && (<button onClick={handleRegenerateRandom} className="plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center gap-1" title="新題">🎲<span className="hidden sm:inline">新題</span></button>)}
-                  <button data-hashi-undo onClick={handleUndo} disabled={isWon || (isMultiplayer && mpMode === 'coop' ? coopHistLen === 0 : history.length === 0)} className="plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 bg-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-50 disabled:shadow-none flex items-center gap-1 text-[#1e293b]" title="復原">↩️<span className="hidden sm:inline">復原</span></button>
-                  <button data-hashi-redo onClick={handleRedo} disabled={isWon || (isMultiplayer && mpMode === 'coop' ? coopFutureLen === 0 : future.length === 0)} className="plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 bg-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-50 disabled:shadow-none flex items-center gap-1 text-[#1e293b]" title="重做">↪<span className="hidden sm:inline">重做</span></button>
-                  <button onClick={handleReset} className="plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 bg-red-500 text-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center gap-1" title="重置">🔄<span className="hidden sm:inline">重置</span></button>
-                  <button onClick={() => setShowSaveModal(true)} className="plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center gap-1" title="存檔/讀檔">💾<span className="hidden sm:inline">存檔</span></button>
+                <div className="flex gap-1 md:gap-1.5 flex-wrap items-center ml-auto">
+                  {!isWon && hasSolution && !showSolution && !inRace && (<button onClick={handleShowSolution} className="plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-2.5 md:py-1.5 bg-[#4ade80] text-[#1e293b] border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center gap-1" title="解答"><PlatIc name="bulb" fallback="💡" /><span className="hidden sm:inline">解答</span></button>)}
+                  <button data-hashi-conn onClick={toggleConnCheck} aria-pressed={connOn} className={"plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-2.5 md:py-1.5 border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center gap-1 text-[#1e293b]" + (connOn ? " bg-amber-300" : " bg-white")} title="檢查連通：島群不同色、超額/不足標示（只算實線橋、只影響自己畫面）"><PlatIc name="link" fallback="🔗" /><span className="hidden sm:inline">檢查連通</span></button>
+                  <div className="grid grid-cols-5 gap-1">
+                    <button data-hashi-undo onClick={handleUndo} disabled={isWon || (isMultiplayer && mpMode === 'coop' ? coopHistLen === 0 : history.length === 0)} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-1 text-[#1e293b]" title="復原"><PlatIc name="back" fallback="↩" /><span className="hidden sm:inline">復原</span></button>
+                    <button data-hashi-redo onClick={handleRedo} disabled={isWon || (isMultiplayer && mpMode === 'coop' ? coopFutureLen === 0 : future.length === 0)} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-1 text-[#1e293b]" title="重做"><PlatIc name="redo" fallback="↪" /><span className="hidden sm:inline">重做</span></button>
+                    <button onClick={handleReset} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-red-500 text-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center justify-center gap-1" title="重置"><PlatIc name="refresh" fallback="🔄" /><span className="hidden sm:inline">重置</span></button>
+                    <button onClick={handleRegenerateRandom} disabled={isDailyMode || inRace} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-[#4ADE80] text-[#1e293b] border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-40 flex items-center justify-center gap-1" title="新題"><PlatIc name="dice" fallback="🎲" /><span className="hidden sm:inline">新題</span></button>
+                    <button onClick={() => setShowSaveModal(true)} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center justify-center gap-1" title="存檔/讀檔"><PlatIc name="save" fallback="💾" /><span className="hidden sm:inline">存檔</span></button>
+                  </div>
                 </div>
               </div>
             </React.Fragment>
@@ -4029,8 +4261,8 @@ function platAudio() {
                 </div>
               )}
             {isMultiplayer && !(inRace && raceState !== 'lobby') && (
-              <div className="px-4 py-2 bg-[#f6fdf6] border-b-4 border-slate-800 flex flex-wrap gap-2 items-center relative z-[70] shadow-inner shrink-0">
-                <span className="font-black text-slate-800 text-sm">👥 連線玩家：</span>
+              <div className="px-4 py-2 bg-[#fffaf0] border-b-4 border-slate-800 flex flex-wrap gap-2 items-center relative z-[70] shadow-inner shrink-0">
+                <span className="font-black text-slate-800 text-sm"><PlatIc name="users" fallback="👥" /> 連線玩家：</span>
                 {playersList.map((p, idx) => {
                   const isMe = p.id === myId;
                   const isRainbow = p.color === 'rainbow';
@@ -4160,7 +4392,7 @@ function platAudio() {
             )}
 
             {inRace && raceState !== 'lobby' && (
-              <div className="bg-[#f6fdf6] border-b-4 border-slate-800 shrink-0 relative z-40">
+              <div className="bg-[#fffaf0] border-b-4 border-slate-800 shrink-0 relative z-40">
                 {/* 大亂鬥進度條：改用數獨同款晶片條（左色條＋名字＋%＋玩家色細進度條）；點自己（或房主點任何人）開個人設定改名/改色 */}
                 <div className="px-2 md:px-4 py-1.5 flex flex-nowrap gap-2 items-center shadow-inner overflow-x-auto hide-scrollbar w-full">
                   <span className="font-black text-slate-800 text-xs shrink-0 whitespace-nowrap">👥 玩家：</span>
@@ -4199,7 +4431,7 @@ function platAudio() {
             {renderGodModal()}
 
             {editTarget && (
-              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm pointer-events-auto animate-fadeIn" onClick={(e) => { e.stopPropagation(); setEditTarget(null); setColorSeq([]); }}>
+              <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/70 pointer-events-auto animate-fadeIn" onClick={(e) => { e.stopPropagation(); setEditTarget(null); setColorSeq([]); }}>
                 <div className="bg-[#f6fdf6] border-[3px] border-slate-800 rounded-xl p-4 shadow-[10px_10px_0px_rgba(30,41,59,1)] animate-popUpCenter max-w-[280px] w-full mx-4" onClick={e => e.stopPropagation()}>
                   <div className="flex justify-between items-center mb-3 border-b-2 border-slate-800 pb-2">
                     <h3 className="text-sm font-bold text-slate-800">⚙️ 個人設定</h3>
@@ -4237,7 +4469,7 @@ function platAudio() {
               </div>
             )}
 
-            <div className={"relative z-0 flex-1 flex flex-col min-h-0 bg-[#f6fdf6]" + ((raceState === 'spectating' || (inRace && raceWaiting)) ? " hidden" : "")}>
+            <div className={"relative z-0 flex-1 flex flex-col min-h-0 bg-[#FFFAF0]" + ((raceState === 'spectating' || (inRace && raceWaiting && finishViewMode === 'god')) ? " hidden" : "")}>
 
               {isGenerating && (
                 <div className="absolute inset-0 z-[40] flex items-center justify-center pointer-events-none">
@@ -4248,18 +4480,27 @@ function platAudio() {
               )}
 
               {inRace && (raceState === 'racing' || raceState === 'finished') && myItems.length > 0 && (
-                <div data-fly-me="items" className="absolute bottom-20 left-1/2 -translate-x-1/2 z-[45] flex items-end gap-4">
+                <div data-fly-me="items" className="plat-item-rail absolute bottom-20 left-1/2 -translate-x-1/2 z-[45] flex items-end gap-4">
                   {BRAWL_BAR_ORDER.filter(k => myItems.indexOf(k) >= 0).map(k => {
                     const meta = BRAWL_ITEMS.find(x => x.key === k);
                     const cnt = myItems.filter(x => x === k).length;
                     return (
-                      <button key={k} onClick={() => useBrawlItem(k)} disabled={raceState !== 'racing'} className="plat-btn-hard plat-btn-hard-3 anim-item relative w-14 h-14 md:w-16 md:h-16 rounded-full bg-white border-4 border-slate-800 shadow-[3px_3px_0px_rgba(30,41,59,1)] flex flex-col items-center justify-center disabled:opacity-40">
-                        <span className="text-[22px] md:text-2xl leading-none">{meta.icon}</span>
+                      <button key={k} onClick={() => useBrawlItem(k)} disabled={raceState !== 'racing'} className="plat-btn-hard plat-btn-hard-3 anim-item relative w-14 h-14 md:w-16 md:h-16 rounded-full bg-[#fffaf0] text-[#1e293b] border-4 border-slate-800 shadow-[3px_3px_0px_rgba(30,41,59,1)] flex flex-col items-center justify-center disabled:opacity-40">
+                        <span className="text-[22px] md:text-2xl leading-none"><PlatIc name={k === 'bomb' ? 'bomb' : (k === 'fog' ? 'fog' : 'gift')} fallback={meta.icon} /></span>
                         <span className="text-[9px] font-black text-slate-600 leading-tight mt-0.5">{meta.name}</span>
                         {cnt > 1 && <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-black w-5 h-5 rounded-full border-2 border-white flex items-center justify-center"><PlatNum value={cnt} /></span>}
                       </button>
                     );
                   })}
+                </div>
+              )}
+
+              {connOn && (
+                <div data-hashi-conn-banner className="shrink-0 relative z-30 flex items-center gap-2 flex-wrap px-3 py-1.5 bg-amber-100 border-b-[3px] border-slate-800 text-[#1e293b]">
+                  <span className="font-black text-xs md:text-sm flex items-center gap-1"><PlatIc name="link" fallback="🔗" /> {boardCheck.groupCount <= 1 ? '全部連成同一島群' : ('分成 ' + boardCheck.groupCount + ' 個島群（不同色）')}</span>
+                  <span className="font-bold text-xs md:text-sm">完成 {boardCheck.done.length}/{boardCheck.total}・不足 {boardCheck.under.length}・超額 {boardCheck.over.length}<span className="hidden md:inline text-slate-500">（只算實線橋、草稿不算）</span></span>
+                  <button data-hashi-automark onClick={toggleAutoMark} aria-pressed={autoMarkOn} className={"plat-btn-hard plat-btn-hard-2 ml-auto px-2 py-0.5 border-2 border-slate-800 rounded-md font-black text-xs shadow-[2px_2px_0px_#1e293b]" + (autoMarkOn ? " bg-[#4ade80] text-[#1e293b]" : " bg-white text-slate-500")} title="島數字滿足時自動淡化打勾（純視覺）">✓ 自動標記{autoMarkOn ? '開' : '關'}</button>
+                  <button data-hashi-conn-close onClick={() => setConnOn(false)} className="plat-btn-hard plat-btn-hard-2 px-2 py-0.5 bg-white border-2 border-slate-800 rounded-md font-black text-xs shadow-[2px_2px_0px_#1e293b]" title="關閉檢查高亮"><PlatIc name="x" fallback="✕" /></button>
                 </div>
               )}
 
@@ -4285,7 +4526,7 @@ function platAudio() {
                     }}>
                     <defs>
                       <pattern id="grid" width={SCALE} height={SCALE} patternUnits="userSpaceOnUse">
-                        <path d={`M ${SCALE} 0 L 0 0 0 ${SCALE}`} fill="none" stroke="#d97706" strokeOpacity="0.28" strokeWidth="1"/>
+                        <path d={`M ${SCALE} 0 L 0 0 0 ${SCALE}`} fill="none" stroke="#16a34a" strokeOpacity="0.22" strokeWidth="1"/>
                       </pattern>
                       <pattern id="warningStripe" width="16" height="16" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
                           <line x1="0" y1="0" x2="0" y2="16" stroke="#facc15" strokeWidth="8" strokeOpacity="0.7" />
@@ -4401,6 +4642,7 @@ function platAudio() {
                       if (b.locked) { lineStroke = '#000000'; lineOpacity = 1; isRainbow = false; } // 禮物橋：黑色實線鎖定
 
                       const isCrossed = crossedBridgeIds.has(b.id);
+                      const isHintBridge = !!(hintRef.current && hintRef.current.hl && hintRef.current.hl.bridgeId === b.id && b.count < hintRef.current.hl.target); // v1.85.0 提示高亮（只在本機）
                       const isIslandHovered = (hoveredIslandId === b.from || hoveredIslandId === b.to) && interactionMode < 2;
 
                       const bridgeGroupClass = interactionMode >= 2 || (isCrossed && totalLines === 0) ? "pointer-events-none" : "cursor-pointer group";
@@ -4411,6 +4653,7 @@ function platAudio() {
                       if (totalLines === 0) {
                           return (
                             <g key={b.id}
+                               data-hint={isHintBridge ? '1' : undefined}
                                onPointerDown={(e) => handleBridgePointerDown(e, b)}
                                style={interactionMode < 2 ? { touchAction: 'none' } : undefined}
                                onPointerEnter={(e) => { if(e.pointerType==='mouse' && interactionMode < 2) setHoveredBridgeId(b.id); }}
@@ -4422,6 +4665,7 @@ function platAudio() {
                                 ) : (
                                   <rect x={x1 - 20} y={Math.min(y1, y2) + ISLAND_RADIUS} width={40} height={Math.abs(y1 - y2) - ISLAND_RADIUS * 2} className={isCrossed ? 'fill-transparent' : bridgeRectClass} />
                                 )}
+                               {isHintBridge && <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#f59e0b" strokeWidth="10" strokeOpacity="0.55" strokeDasharray="10,7" strokeLinecap="round" className="pointer-events-none" />}
 
                                {isCrossed && isIslandHovered && (
                                     b.type === 'h' ? (
@@ -4452,6 +4696,7 @@ function platAudio() {
 
                       return (
                         <g key={b.id}
+                           data-hint={isHintBridge ? '1' : undefined}
                            onPointerDown={(e) => handleBridgePointerDown(e, b)}
                            style={interactionMode < 2 ? { touchAction: 'none' } : undefined}
                            onPointerEnter={(e) => { if(e.pointerType==='mouse' && interactionMode < 2) setHoveredBridgeId(b.id); }}
@@ -4462,18 +4707,26 @@ function platAudio() {
                           ) : (
                             <rect x={x1 - 20} y={Math.min(y1, y2) + ISLAND_RADIUS} width={40} height={Math.abs(y1 - y2) - ISLAND_RADIUS * 2} className={bridgeRectClass} />
                           )}
+                          {isHintBridge && <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#f59e0b" strokeWidth="12" strokeOpacity="0.45" strokeDasharray="10,7" strokeLinecap="round" className="pointer-events-none" />}
                           {linesToDraw.map((lineObj, lIdx) => {
                               const isDraft = lineObj.isDraft;
                               const off = lineObj.offset;
-                              const w = totalLines === 1 ? (isDraft ? "5" : "6") : (isDraft ? "4" : "5");
+                              const w = b.locked ? (totalLines === 1 ? "7" : "5.5") : (totalLines === 1 ? (isDraft ? "5" : "6") : (isDraft ? "4" : "5"));
+                              const strokeCol = b.locked ? '#0F172A' : (isRainbow ? undefined : lineStroke);
                               const op = isDraft ? (lineOpacity * 0.4) : lineOpacity;
                               const dash = isDraft ? "8,6" : "none";
                               if (b.type === 'h') {
-                                 return <line key={lIdx} x1={x1} y1={y1+off} x2={x2} y2={y2+off} stroke={isRainbow ? undefined : lineStroke} strokeWidth={w} strokeLinecap="round" strokeOpacity={op} strokeDasharray={dash} className={bridgeLineClass} style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.25))' }} />;
+                                 return <line key={lIdx} x1={x1} y1={y1+off} x2={x2} y2={y2+off} stroke={strokeCol} strokeWidth={w} strokeLinecap="round" strokeOpacity={op} strokeDasharray={dash} className={bridgeLineClass} style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.25))' }} />;
                               } else {
-                                 return <line key={lIdx} x1={x1+off} y1={y1} x2={x2+off} y2={y2} stroke={isRainbow ? undefined : lineStroke} strokeWidth={w} strokeLinecap="round" strokeOpacity={op} strokeDasharray={dash} className={bridgeLineClass} style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.25))' }} />;
+                                 return <line key={lIdx} x1={x1+off} y1={y1} x2={x2+off} y2={y2} stroke={strokeCol} strokeWidth={w} strokeLinecap="round" strokeOpacity={op} strokeDasharray={dash} className={bridgeLineClass} style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.25))' }} />;
                               }
                           })}
+                          {b.locked && (
+                            <g className="pointer-events-none select-none">
+                              <rect x={(x1 + x2) / 2 - 22} y={(y1 + y2) / 2 - 10} width="44" height="20" rx="10" fill="#4ADE80" stroke="#1E293B" strokeWidth="2" />
+                              <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 + 1} textAnchor="middle" dominantBaseline="central" fontSize="10" fontWeight="900" fill="#1E293B">🎁 鎖定</text>
+                            </g>
+                          )}
                         </g>
                       );
                     })}
@@ -4500,28 +4753,67 @@ function platAudio() {
 
                     {islandsToRender.map(island => {
                       const cx = island.x * SCALE + PADDING; const cy = island.y * SCALE + PADDING; const current = islandCurrentCounts[island.id].total;
+                      const realCnt = islandCurrentCounts[island.id].real;
                       let strokeColor = "#1e293b"; let bgColor = "#ffffff"; let textColor = "#1e293b";
-                      if (current === island.req) { strokeColor = "#059669"; bgColor = "#d1fae5"; textColor = "#065f46"; }
+                      if (current === island.req) { strokeColor = "#1e293b"; bgColor = "#4ade80"; textColor = "#1e293b"; } // v1.80.0：滿足島薄荷填色＋墨邊（_9 參考）
                       else if (current > island.req) { strokeColor = "#dc2626"; bgColor = "#fee2e2"; textColor = "#991b1b"; }
+                      // v1.84.0 自動標記：實線剛好滿足且無草稿超額 → 淡化＋打勾（純視覺；草稿湊滿不算、實線滿足但草稿超額也不標，避免誤導）
+                      const autoDone = autoMarkOn && island.req > 0 && realCnt === island.req && current === island.req;
+                      // v1.84.0 檢查連通：填色改以實線口徑（超額紅/不足琥珀/完成綠）＋島群色環與群號徽章
+                      const connState = !connOn ? null : (realCnt > island.req ? 'over' : (realCnt < island.req ? 'under' : 'done'));
+                      const connGroup = connOn ? boardCheck.groups[island.id] : null;
+                      const connColor = connGroup != null ? CONN_GROUP_COLORS[connGroup % CONN_GROUP_COLORS.length] : null;
+                      if (connState === 'over') { strokeColor = "#dc2626"; bgColor = "#fee2e2"; textColor = "#991b1b"; }
+                      else if (connState === 'under') { strokeColor = "#d97706"; bgColor = "#fef3c7"; textColor = "#92400e"; }
+                      else if (connState === 'done') { strokeColor = "#1e293b"; bgColor = "#4ade80"; textColor = "#1e293b"; }
+                      const showDoneBadge = autoDone || connState === 'done';
 
                       const showHighlight = highlightedIslandIds.has(island.id) && interactionMode < 2;
                       const isDirectlyHovered = hoveredIslandId === island.id && interactionMode < 2;
 
                       return (
-                        <g key={`island-${island.id}`} className="hashi-island"
+                        <g key={`island-${island.id}`} className="hashi-island" data-island-id={island.id} data-hint-island={(hintRef.current && hintRef.current.hl && (hintRef.current.hl.from === island.id || hintRef.current.hl.to === island.id)) ? '1' : undefined} data-auto-done={autoDone ? '1' : undefined} data-conn-group={connGroup != null ? connGroup : undefined} data-conn-state={connState || undefined}
                            onPointerEnter={(e) => { if(e.pointerType==='mouse' && interactionMode < 2) setHoveredIslandId(island.id); }}
                            onPointerLeave={(e) => { if(e.pointerType==='mouse' && interactionMode < 2) setHoveredIslandId(null); }}
                            onPointerDown={(e) => handleIslandPointerDown(e, island)}
                            style={interactionMode < 2 ? { touchAction: 'none' } : undefined}
+                           opacity={(autoDone && !connOn) ? 0.72 : 1}
                         >
                           {showHighlight && (
-                              <circle cx={cx} cy={cy} r={ISLAND_RADIUS + 8} fill="#fde047" fillOpacity="0.5" className="pointer-events-none transition-all duration-300" />
+                              <circle cx={cx} cy={cy} r={ISLAND_RADIUS + 8} fill="#ffcc00" fillOpacity="0.5" className="pointer-events-none transition-all duration-300" />
+                          )}
+                          {connOn && boardCheck.groupCount > 1 && connColor && (
+                              <circle cx={cx} cy={cy} r={ISLAND_RADIUS + 9} fill="none" stroke={connColor} strokeWidth="5" strokeOpacity="0.85" className="pointer-events-none" />
                           )}
 
                           <circle cx={cx + 3} cy={cy + 3} r={ISLAND_RADIUS} fill="rgba(30,41,59,0.2)" className="pointer-events-none" />
                           <circle cx={cx} cy={cy} r={ISLAND_RADIUS} fill={bgColor} stroke={strokeColor} strokeWidth="4" className="transition-colors duration-300" />
                           <circle cx={cx - 6} cy={cy - 7} r={ISLAND_RADIUS * 0.55} fill="url(#islandShine)" className="pointer-events-none" />
                           <text x={cx} y={cy + 2} textAnchor="middle" dominantBaseline="central" className="text-xl font-black font-sans pointer-events-none select-none transition-colors duration-300" fill={textColor}>{island.req}</text>
+                          {connOn && boardCheck.groupCount > 1 && connColor && (
+                            <g className="pointer-events-none">
+                              <circle cx={cx - ISLAND_RADIUS + 2} cy={cy - ISLAND_RADIUS + 2} r="10" fill={connColor} stroke="#ffffff" strokeWidth="2.5" />
+                              <text x={cx - ISLAND_RADIUS + 2} y={cy - ISLAND_RADIUS + 3} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="900" fill="#ffffff" className="pointer-events-none select-none">{connGroup + 1}</text>
+                            </g>
+                          )}
+                          {showDoneBadge && (
+                            <g className="pointer-events-none" data-done-badge="1">
+                              <circle cx={cx + ISLAND_RADIUS - 2} cy={cy - ISLAND_RADIUS + 2} r="10" fill="#16a34a" stroke="#ffffff" strokeWidth="2.5" />
+                              <path d={'M ' + (cx + ISLAND_RADIUS - 7) + ' ' + (cy - ISLAND_RADIUS + 2) + ' l 3.5 3.5 l 6 -7'} fill="none" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                            </g>
+                          )}
+                          {connState === 'over' && (
+                            <g className="pointer-events-none">
+                              <rect x={cx + 2} y={cy + ISLAND_RADIUS - 8} width="34" height="17" rx="8.5" fill="#dc2626" stroke="#ffffff" strokeWidth="2" />
+                              <text x={cx + 19} y={cy + ISLAND_RADIUS + 1} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="900" fill="#ffffff" className="pointer-events-none select-none">{'超' + (realCnt - island.req)}</text>
+                            </g>
+                          )}
+                          {connState === 'under' && (
+                            <g className="pointer-events-none">
+                              <rect x={cx + 2} y={cy + ISLAND_RADIUS - 8} width="34" height="17" rx="8.5" fill="#d97706" stroke="#ffffff" strokeWidth="2" />
+                              <text x={cx + 19} y={cy + ISLAND_RADIUS + 1} textAnchor="middle" dominantBaseline="central" fontSize="11" fontWeight="900" fill="#ffffff" className="pointer-events-none select-none">{'差' + (island.req - realCnt)}</text>
+                            </g>
+                          )}
 
                           {/* 只在被阻擋的路徑顯示紅色 X 提示，拔除原本的黃色提示點 */}
                           {isDirectlyHovered && activeHints.map(b => {
@@ -4592,7 +4884,7 @@ function platAudio() {
                         );
                     })}
 
-                    {/* ☁️ 雲霧（最上層）：一團團雲 puff 蓋住命中區，橋和數字全遮；雲團面積上限＝盤面 1/5（命中時已夾半徑）；fog-box-in 淡入進場、到期前淡出，內層緩慢漂移 */}
+                    {/* ☁️ 雲霧（最上層）：有機白色 SVG 雲朵 + 🌫️ 迷霧中 標籤 */}
                     {fxFogBoxes.filter(b => b.until > fxNow).map(b => {
                         const remain = b.until - fxNow;
                         const op = remain > 1600 ? 1 : Math.max(0.12, remain / 1600);
@@ -4601,11 +4893,13 @@ function platAudio() {
                           <g key={b.id} className="pointer-events-none fog-box-in" style={{ opacity: op, transition: 'opacity 0.5s ease', transformBox: 'fill-box', transformOrigin: 'center' }}>
                             <g className="fog-cloud-drift">
                               <g transform={`translate(${CCX} ${CCY}) scale(1 0.84) translate(${-CCX} ${-CCY})`}>
-                                <ellipse cx={CCX} cy={CCY} rx={RR * 0.68} ry={RR * 0.62} fill="#f7fafc" fillOpacity="0.97" />
+                                <circle cx={CCX} cy={CCY} r={RR * 0.58} fill="#FFFFFF" stroke="#94A3B8" strokeWidth="2" opacity="0.96" />
                                 {(b.puffs || []).map((pf, i) => (
-                                  <circle key={i} cx={pf.x} cy={pf.y} r={pf.r} fill="url(#fogPuff)" />
+                                  <circle key={i} cx={pf.x} cy={pf.y} r={pf.r} fill="#FFFFFF" stroke="#94A3B8" strokeWidth="2" opacity="0.96" />
                                 ))}
                               </g>
+                              <rect x={CCX - 36} y={CCY - 12} width="72" height="24" rx="12" fill="#1E293B" stroke="#FFFFFF" strokeWidth="1.5" />
+                              <text x={CCX} y={CCY + 0.5} textAnchor="middle" dominantBaseline="central" fill="#FFFFFF" fontSize="11" fontWeight="900">🌫️ 迷霧中</text>
                             </g>
                           </g>
                         );
@@ -4618,27 +4912,71 @@ function platAudio() {
                 </div>
               </div>
 
-              {(raceState === 'spectating' || (inRace && raceWaiting)) && (
+              {inRace && raceWaiting && finishViewMode === 'my' && (
+                <div className="absolute bottom-20 inset-x-0 flex justify-center z-50 pointer-events-none">
+                  <button onClick={() => setFinishViewMode('god')} className="plat-btn-hard plat-btn-hard-6 pointer-events-auto bg-[#4ADE80] text-[#1E293B] border-4 border-[#1E293B] px-5 py-2.5 rounded-full shadow-[4px_4px_0_#1E293B] font-black flex items-center gap-2 text-sm">👁️ 上帝視角</button>
+                </div>
+              )}
+
+              {(raceState === 'spectating' || (inRace && raceWaiting && finishViewMode === 'god')) && (
                 <div className="relative z-0 flex-1 min-h-0 overflow-y-auto p-4 plat-chat-clear">
-                  <div className="max-w-md mx-auto bg-white border-4 border-[#1e293b] rounded-2xl shadow-[10px_10px_0px_#1e293b] p-5 mt-2">
-                    <div className="flex items-center justify-between mb-3">
-                      <h2 className="text-xl font-black text-[#1e293b]"><span key={raceState === 'spectating' ? 'spec' : 'fin'} className="plat-lite-in" style={{ display: 'inline-block' }}>{raceState === 'spectating' ? '👁️ 觀戰中' : '🏁 已完賽・觀戰中'}</span></h2>
-                      <span className="text-xs font-semibold text-slate-400">比賽結束後自動顯示結果</span>
+                  <div className="max-w-lg mx-auto bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] shadow-[8px_8px_0px_#1E293B] p-5 mt-2">
+                    <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                      <span key={raceState === 'spectating' ? 'spec' : 'fin'} className="plat-lite-in px-3 py-1 bg-[#4ADE80] border-2 border-slate-800 rounded-full font-black text-xs text-slate-900 shadow-[2px_2px_0_#1E293B]">
+                        {raceState === 'spectating' ? '👁️ 觀戰者模式' : '#1 率先完賽'}
+                      </span>
+                      <div className="flex items-center gap-2 ml-auto">
+                        {!lobbySpectatorRef.current && inRace && raceWaiting && (
+                          <button onClick={() => setFinishViewMode('my')} className="plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-white hover:bg-[#DCFCE7] border-2 border-slate-800 rounded-xl font-black text-xs text-slate-800 shadow-[2px_2px_0_#1E293B]">👤 看我的盤面</button>
+                        )}
+                        <button onClick={() => {
+                          if (window.PlatLeaveMenu) {
+                            const btns = [
+                              ...(typeof window !== 'undefined' && window.__PLAT_TOURN_CAN_FORCEEND && window.__PLAT_TOURN_CAN_FORCEEND() ? [{ id: 'forceend', label: '⏹️ 結束本局', kind: 'danger' }] : []),
+                              ...(isHostRef.current ? [{ id: 'lobby', label: '🏁 回等待室' }] : []),
+                              { id: 'leave', label: '🚪 退出（回大廳）', kind: isHostRef.current ? undefined : 'primary' }
+                            ];
+                            window.PlatLeaveMenu.show({
+                              title: '要離開對局嗎？',
+                              buttons: btns,
+                              onAction: (id) => {
+                                if (id === 'lobby') requestLobby();
+                                else if (id === 'leave') handleGoHome('leave');
+                                else if (id === 'forceend' && window.__PLAT_TOURN_FORCEEND) window.__PLAT_TOURN_FORCEEND();
+                              }
+                            });
+                          } else {
+                            handleGoHome('leave');
+                          }
+                        }} className="plat-btn-hard plat-btn-hard-2 px-3 py-1 bg-white hover:bg-rose-50 border-2 border-slate-800 rounded-xl font-black text-xs text-slate-800 shadow-[2px_2px_0_#1E293B]">🚪 退出</button>
+                      </div>
                     </div>
                     <div className="flex gap-1.5 mb-3 flex-wrap">
                       {raceRacers.filter(uid => raceState === 'spectating' || uid !== myId).map(uid => {
                         const p = playersList.find(x => x.id === uid);
-                        return <button key={uid} onClick={() => setGodViewUid(uid)} className={"px-2.5 py-1 rounded-lg border-2 border-slate-800 font-black text-xs " + (spectateUid === uid ? "bg-slate-800 text-white" : "bg-white text-slate-700")}>{p ? p.name : '選手'}</button>;
+                        return <button key={uid} onClick={() => setGodViewUid(uid)} className={"plat-btn-hard plat-btn-hard-2 px-2.5 py-1 rounded-lg border-2 border-slate-800 font-black text-xs shadow-[2px_2px_0px_#1e293b]" + (spectateUid === uid ? " bg-slate-800 text-white" : " bg-white text-slate-700")}>{p ? p.name : '選手'}</button>;
                       })}
+                      {!brawlSettings.godNumbers && <span className="ml-auto px-2 py-1 bg-slate-200 border border-slate-800 rounded-full text-[10px] font-black text-slate-700">隱藏數字</span>}
                     </div>
                     {spectateUid && brawlBoards[spectateUid] ? renderGodBoard(brawlBoards[spectateUid]) : <p className="font-bold text-slate-400 text-center py-8">等待選手盤面同步…</p>}
+                    <div className="mt-3 pt-3 border-t-2 border-slate-200 flex flex-wrap items-center justify-center gap-2">
+                      {[
+                        { id: 'cheer', emoji: '📣', label: '送出加油' },
+                        { id: 'clap', emoji: '👏', label: '全場拍手' },
+                        { id: 'wow', emoji: '😮', label: '驚呼連連' }
+                      ].map(ch => (
+                        <button key={ch.id} onClick={() => { if (window.PlatCheer) window.PlatCheer.send(ch.id); }} className="plat-btn-hard plat-btn-hard-2 px-3 py-1.5 bg-white hover:bg-[#4ADE80] border-2 border-slate-800 rounded-xl font-black text-xs text-slate-800 shadow-[2px_2px_0_#1E293B] flex items-center gap-1">
+                          <span>{ch.emoji}</span><span>{ch.label}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               )}
 
-              {typeof window.PlatBar !== 'undefined' ? (<div ref={platBarRef} className="shrink-0 relative z-30"></div>) : (<React.Fragment>)}
+              {typeof window.PlatBar !== 'undefined' ? (<div ref={platBarRef} className="shrink-0 relative z-30"></div>) : (<React.Fragment>
               {/* 底部工具列（比照數獨排列：左縮放 / 右模式切換，繪圖子工具居中） */}
-              <div className="shrink-0 bg-[#fffdfa]/95 backdrop-blur-md border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-1 px-3 md:px-6 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] relative z-30">
+              <div className="shrink-0 bg-[#FFFFFF] border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-1 px-3 md:px-6 shadow-[0_-4px_0_#1E293B] relative z-30">
                 <div className="flex items-center gap-1.5 md:gap-3 bg-slate-100 p-1 rounded-xl border-2 border-slate-300 relative">
                   <button onClick={() => setZoomOpen(!zoomOpen)} title="縮放（點開/收合）" className="plat-btn-hard plat-btn-hard-2 w-11 h-11 md:w-14 md:h-14 bg-white border-[3px] border-slate-800 rounded-lg shadow-[2px_2px_0px_#1e293b] flex items-center justify-center text-base md:text-lg font-black hover:bg-[#4ade80]">🔍</button>
                   {zoomOpen && (
@@ -4670,30 +5008,30 @@ function platAudio() {
               </React.Fragment>)}
 
               {resultsDismissedUi && inRace && raceState === 'finished' && (
-                <button onClick={() => { resultsDismissRef.current = null; setResultsDismissedUi(false); }} className="plat-btn-hard plat-btn-hard-3 fixed bottom-24 right-3 z-[56] bg-white border-[3px] border-slate-800 rounded-full px-4 py-2 font-black shadow-[3px_3px_0px_#1e293b]">🏆 結果</button>
+                <button onClick={() => { resultsDismissRef.current = null; setResultsDismissedUi(false); }} className="plat-btn-hard plat-btn-hard-3 fixed bottom-24 right-3 z-[56] bg-white border-[3px] border-slate-800 rounded-full px-4 py-2 font-black shadow-[3px_3px_0px_#1e293b]"><PlatIc name="trophyGold" fallback="🏆" /> 結果</button>
               )}
 
               {roomOpen && platHub && platTournLock ? (
-                <div className="absolute inset-0 z-[60] overflow-y-auto bg-slate-900/60 backdrop-blur-[2px] p-4 flex">
-                  <div className="bg-[#fffaf0] border-4 border-[#1e293b] rounded-2xl shadow-[10px_10px_0px_#1e293b] p-6 max-w-md w-full my-auto mx-auto">
-                    <div className="text-center text-4xl mb-1">🏆</div>
+                <div className="absolute inset-0 z-[60] overflow-y-auto bg-slate-900/60 p-4 flex">
+                  <div className="bg-[#fffaf0] border-4 border-[#1e293b] rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-6 max-w-md w-full my-auto mx-auto">
+                    <div className="text-center text-4xl mb-1"><PlatIc name="trophyGold" fallback="🏆" /></div>
                     <div className="font-black text-2xl text-[#1e293b] text-center">錦標賽・{(tournRoundInfo && tournRoundInfo.playoff) ? '加賽' : ('第 ' + ((tournRoundInfo && tournRoundInfo.round) || '?') + ' 局')}</div>
                     <div className="font-semibold text-slate-400 text-sm text-center mt-1 mb-4">本局：數橋大亂鬥・全員準備好房主才能開始，或等滿 1 分鐘強制開始</div>
                     <div className="flex flex-col gap-2 mb-4">
                       {playersList.filter(p => !p.isSpectator).map(p => (
                         <div key={p.id} className="flex items-center gap-2 bg-slate-50 border-2 border-slate-800 rounded-xl px-3 py-2 font-black text-slate-800">
                           <span className="w-4 h-4 rounded-full border-2 border-slate-800 inline-block shrink-0" style={{ background: p.color === 'rainbow' ? 'linear-gradient(45deg, red, orange, yellow, green, blue, indigo, violet)' : p.color }}></span>
-                          <span className="truncate">{p.name}{p.isHost ? ' 👑' : ''}{p.id === myId ? '（你）' : ''}</span>
-                          <span className="ml-auto shrink-0">{p.pending ? <span className="text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md">未到</span> : (p.isReady ? <span className="text-[10px] bg-emerald-100 border border-emerald-500 text-emerald-700 px-1.5 py-0.5 rounded-md">✅ 準備好了</span> : <span className="text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md">未準備</span>)}</span>
+                          <span className="truncate">{p.name}{p.isHost ? <React.Fragment> <PlatIc name="crown" fallback="👑" /></React.Fragment> : ''}{p.id === myId ? '（你）' : ''}</span>
+                          <span className="ml-auto shrink-0">{p.pending ? <span className="text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md">未到</span> : (p.isReady ? <span className="text-[10px] bg-emerald-100 border border-emerald-500 text-emerald-700 px-1.5 py-0.5 rounded-md"><PlatIc name="check" fallback="✅" /> 準備好了</span> : <span className="text-[10px] bg-slate-100 border border-slate-300 text-slate-400 px-1.5 py-0.5 rounded-md">未準備</span>)}</span>
                         </div>
                       ))}
                     </div>
                     {tournMyEntry && !tournMyEntry.pending && (
-                      <button onClick={() => setMyReady(!(tournMyEntry && tournMyEntry.isReady))} className={"plat-btn-hard plat-btn-hard-3 w-full py-3 mb-2 rounded-xl border-[3px] border-slate-800 font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)]" + (tournMyEntry.isReady ? ' bg-amber-400 text-slate-900' : ' bg-white text-slate-500')}>{tournMyEntry.isReady ? '✅ 已準備（點擊取消）' : '✋ 準備好了'}</button>
+                      <button onClick={() => setMyReady(!(tournMyEntry && tournMyEntry.isReady))} className={"plat-btn-hard plat-btn-hard-3 w-full py-3 mb-2 rounded-xl border-[3px] border-slate-800 font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)]" + (tournMyEntry.isReady ? ' bg-amber-400 text-slate-900' : ' bg-white text-slate-500')}>{tournMyEntry.isReady ? <React.Fragment><PlatIc name="check" fallback="✅" /> 已準備（點擊取消）</React.Fragment> : <React.Fragment><PlatIc name="hand" fallback="✋" /> 準備好了</React.Fragment>}</button>
                     )}
                     {isHostRef.current ? (
                       <div>
-                        <button onClick={() => { if (mpModeRef.current === 'race') startRace(); else startCoop(); }} disabled={!tournCanStart} className="w-full py-3 bg-red-500 text-white border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_rgba(30,41,59,1)] hover:translate-y-[2px] hover:shadow-none transition-all disabled:opacity-40 disabled:cursor-not-allowed">🏁 開始本局</button>
+                        <button onClick={() => { if (mpModeRef.current === 'race') startRace(); else startCoop(); }} disabled={!tournCanStart} className="plat-btn-hard plat-btn-hard-3 w-full py-3 bg-red-500 text-white border-[3px] border-slate-800 rounded-xl font-black text-lg shadow-[3px_3px_0px_#1e293b] disabled:opacity-40 disabled:cursor-not-allowed"><PlatIc name="flag" fallback="🏁" /> 開始本局</button>
                         <p className="text-xs text-slate-500 font-semibold text-center mt-2">{tournStartNote}</p>
                       </div>
                     ) : (
@@ -4702,9 +5040,9 @@ function platAudio() {
                   </div>
                 </div>
               ) : roomOpen && platHub ? (
-                <div className="absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4">
-                  <div className="bg-[#fffaf0] border-4 border-[#1e293b] rounded-2xl shadow-[10px_10px_0px_#1e293b] p-8 text-center max-w-sm w-full">
-                    <div className="text-5xl mb-3">⏳</div>
+                <div className="absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/60 p-4">
+                  <div className="bg-[#fffaf0] border-4 border-[#1e293b] rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-8 text-center max-w-sm w-full">
+                    <div className="text-5xl mb-3"><PlatIc name="clock" fallback="⏳" /></div>
                     <div className="font-black text-2xl text-[#1e293b] animate-pulse">等房主開始對局…</div>
                     <div className="font-semibold text-slate-400 text-sm mt-2">準備和設定都在房間頁完成了，馬上開始</div>
                   </div>
@@ -4728,33 +5066,33 @@ function platAudio() {
               )}
 
               {inRace && raceState === 'finished' && raceResult && !(typeof window !== 'undefined' && window.PlatResults) && (
-                <div className="absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] p-4">
-                  <div className="bg-white rounded-2xl p-6 md:p-8 border-[4px] border-[#1e293b] shadow-[10px_10px_0px_#1e293b] text-center min-w-[300px] max-w-md w-full animate-popUpCenter max-h-[92vh] overflow-y-auto">
-                    <div className="text-5xl mb-2">🏆</div>
+                <div className="absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-4">
+                  <div className="bg-[#fffaf0] rounded-[20px] p-6 md:p-8 border-[4px] border-[#1e293b] shadow-[8px_8px_0px_#1e293b] text-center min-w-[300px] max-w-md w-full animate-popUpCenter max-h-[92vh] overflow-y-auto">
+                    <div className="text-5xl mb-2"><PlatIc name="trophyGold" fallback="🏆" /></div>
                     <h2 className="text-2xl font-black text-[#1e293b] mb-4">大亂鬥結果</h2>
                     {raceResult.entries.map((e, idx) => (
-                      <div key={e.uid} className={'flex items-center justify-between gap-3 px-4 py-2 mb-2 rounded-xl border-[3px] ' + (idx === 0 ? 'bg-[#4ade80] border-slate-800' : 'bg-slate-50 border-slate-300')}>
-                        <span className="font-black text-slate-800 truncate">{['🥇', '🥈', '🥉'][idx] || ((idx + 1) + '.')} {e.name}{e.uid === myId ? '(你)' : ''}</span>
+                      <div key={e.uid} className={'flex items-center justify-between gap-3 px-4 py-2 mb-2 rounded-xl border-[3px] border-slate-800 shadow-[2px_2px_0px_#1e293b] ' + (idx === 0 ? 'bg-[#4ade80]' : 'bg-white')}>
+                        <span className="font-black text-slate-800 truncate">{idx < 3 ? <PlatIc name={['medalGold', 'medalSilver', 'medalBronze'][idx]} fallback={['🥇', '🥈', '🥉'][idx]} /> : ((idx + 1) + '.')} {e.name}{e.uid === myId ? '(你)' : ''}</span>
                         <span className="font-mono font-black text-slate-800 shrink-0">{e.finished ? formatTime(Math.floor(e.timeMs / 1000)) : ('未完成 · ' + Math.round((e.progress || 0) * 100) + '%')}</span>
                       </div>
                     ))}
                     {raceResult.winnerUid === myId ? (
-                      <p className="text-emerald-600 font-black text-lg my-2">🎉 你贏了！</p>
+                      <p className="text-emerald-600 font-black text-lg my-2"><PlatIc name="party" fallback="🎉" /> 你贏了！</p>
                     ) : (
                       <p className="text-slate-500 font-black text-lg my-2">{raceResult.entries.some(e => e.uid === myId && e.finished) ? '完賽了，名次如上！' : '比賽結束，結果如上'}</p>
                     )}
                     {raceResult.entries.some(e => e.uid === myId && e.finished) && (
                       <div className="flex justify-center gap-2 my-3">
                         {[0, 1, 2].map(i => (
-                          <span key={i} className={i < stars ? "animate-starPop text-4xl inline-block" : "text-4xl inline-block opacity-20 grayscale"} style={i < stars ? { animationDelay: (i * 0.3) + 's' } : {}}>⭐</span>
+                          <span key={i} className={i < stars ? "animate-starPop text-4xl inline-block" : "text-4xl inline-block opacity-20 grayscale"} style={i < stars ? { animationDelay: (i * 0.3) + 's' } : {}}><PlatIc name="starGold" fallback="⭐" /></span>
                         ))}
                       </div>
                     )}
                     <div className="flex justify-center gap-2 mt-4 flex-wrap">
-                      <button onClick={() => { const opps = Object.keys(brawlBoards); if (opps.length) setGodViewUid(opps[0]); }} disabled={Object.keys(brawlBoards).length === 0} className="px-4 py-3 bg-sky-200 text-slate-900 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all disabled:opacity-40">👁️ 看盤面</button>
-                      <button onClick={playAgain} className="px-4 py-3 bg-[#4ade80] text-slate-900 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all">🔁 再來一局</button>
-                      <button onClick={requestLobby} className="px-4 py-3 bg-red-400 text-slate-900 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all">🏁 回等待室</button>
-                      <button onClick={handleGoHome} className="px-4 py-3 bg-white text-slate-800 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all">離開</button>
+                      <button onClick={() => { const opps = Object.keys(brawlBoards); if (opps.length) setGodViewUid(opps[0]); }} disabled={Object.keys(brawlBoards).length === 0} className="plat-btn-hard px-4 py-3 bg-sky-200 text-slate-900 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b] disabled:opacity-40"><PlatIc name="eye" fallback="👁️" /> 看盤面</button>
+                      <button onClick={playAgain} className="plat-btn-hard px-4 py-3 bg-[#4ade80] text-slate-900 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b]"><PlatIc name="refresh" fallback="🔁" /> 再來一局</button>
+                      <button onClick={requestLobby} className="plat-btn-hard px-4 py-3 bg-red-400 text-slate-900 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b]"><PlatIc name="flag" fallback="🏁" /> 回等待室</button>
+                      <button onClick={handleGoHome} className="plat-btn-hard px-4 py-3 bg-white text-slate-800 border-4 border-slate-800 font-black rounded-xl shadow-[4px_4px_0px_#1e293b]">離開</button>
                     </div>
                     {!isHostRef.current && <p className="text-xs font-semibold text-slate-400 mt-3">再來一局／回等待室都會帶全員一起</p>}
                   </div>
@@ -4770,34 +5108,36 @@ function platAudio() {
               )}
 
               {isWon && !hideVictoryModal && !inRace && (
-                <div className={`absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/40 backdrop-blur-[2px] pointer-events-auto ${isClosingModal ? 'animate-fadeOut' : 'animate-fadeIn'}`}>
-                  <div className={`bg-white rounded-2xl p-6 md:p-8 border-[4px] border-[#1e293b] shadow-[10px_10px_0px_#1e293b] text-center min-w-[280px] md:min-w-[320px] relative ${isClosingModal ? 'animate-popOutCenter' : 'animate-popUpCenter'}`}>
+                <div className={`absolute inset-0 z-[60] flex items-center justify-center bg-slate-900/40 pointer-events-auto ${isClosingModal ? 'animate-fadeOut' : 'animate-fadeIn'}`}>
+                  <div className={`bg-[#fffaf0] rounded-[20px] p-6 md:p-8 border-[4px] border-[#1e293b] shadow-[8px_8px_0px_#1e293b] text-center min-w-[280px] md:min-w-[320px] relative ${isClosingModal ? 'animate-popOutCenter' : 'animate-popUpCenter'}`}>
                     <button onClick={closeVictoryModal} className="absolute top-2 right-4 text-slate-400 hover:text-[#1e293b] text-2xl font-black">✕</button>
-                    <div className="text-5xl md:text-6xl mb-3">💥🏆</div>
+                    <div className="text-5xl md:text-6xl mb-3"><PlatIc name="boom" fallback="💥" /><PlatIc name="trophyGold" fallback="🏆" /></div>
                     <h2 className="text-2xl md:text-3xl font-black text-[#1e293b] mb-2 uppercase tracking-wide">PERFECT!</h2>
                     <p className="text-slate-600 mb-1 text-sm md:text-base font-bold">所有的島嶼都成功連結了！</p>
                     <p className="text-blue-600 mb-1 text-sm md:text-base font-bold">完成時間：{endTime ? formatTime(Math.floor((endTime - startTime) / 1000)) : "00:00"}</p>
                     <div className="flex justify-center gap-2 my-3">
                       {[0, 1, 2].map(i => (
-                        <span key={i} className={i < stars ? "animate-starPop text-4xl md:text-5xl inline-block" : "text-4xl md:text-5xl inline-block opacity-20 grayscale"} style={i < stars ? { animationDelay: (i * 0.3) + 's' } : {}}>⭐</span>
+                        <svg key={i} className={"w-10 h-10 " + (i < stars ? "animate-starPop" : "opacity-25")} style={i < stars ? { animationDelay: (i * 0.3) + 's' } : {}} viewBox="0 0 24 24" fill={i < stars ? "#FFCC00" : "#E2E8F0"} stroke="#1E293B" strokeWidth="2" strokeLinejoin="round">
+                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
                       ))}
                     </div>
-                    {isNewBest && <p className="text-amber-600 font-black mb-2 animate-pulse">🎉 新紀錄！</p>}
+                    {isNewBest && <p className="text-amber-600 font-black mb-2 animate-pulse"><PlatIc name="party" fallback="🎉" /> 新紀錄！</p>}
                     {isDailyMode ? (
-                      <p className="text-emerald-600 mb-6 text-sm md:text-base font-black border-b-[3px] border-dashed border-slate-300 pb-4">✅ 今日挑戰完成！明天再來</p>
+                      <p className="text-emerald-600 mb-6 text-sm md:text-base font-black border-b-[3px] border-dashed border-slate-300 pb-4"><PlatIc name="check" fallback="✅" /> 今日挑戰完成！明天再來</p>
                     ) : (
                       <div className="border-b-[3px] border-dashed border-slate-300 mb-6"></div>
                     )}
                     <div className="flex justify-center gap-3">
                       {isDailyMode ? (
-                        <button onClick={triggerDailyHome} className="px-5 py-3 bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all text-base md:text-lg">回主選單 🏠</button>
+                        <button onClick={triggerDailyHome} className="plat-btn-hard px-5 py-3 bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-base md:text-lg">回主選單 <PlatIc name="home" fallback="🏠" /></button>
                       ) : engine === 'peerjs' ? (
                         <React.Fragment>
-                          <button onClick={playAgain} className="px-5 py-3 bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all text-base md:text-lg">再來一局 ➔</button>
-                          <button onClick={requestLobby} className="px-5 py-3 bg-white text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all text-base md:text-lg">回等待室</button>
+                          <button onClick={playAgain} className="plat-btn-hard px-5 py-3 bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-base md:text-lg">再來一局 ➔</button>
+                          <button onClick={requestLobby} className="plat-btn-hard px-5 py-3 bg-white text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-base md:text-lg">回等待室</button>
                         </React.Fragment>
                       ) : (
-                        <button onClick={triggerRegenerate} className="px-5 py-3 bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] hover:translate-y-[2px] transition-all text-base md:text-lg">再來一局 ➔</button>
+                        <button onClick={triggerRegenerate} className="plat-btn-hard px-5 py-3 bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] font-black rounded-xl shadow-[4px_4px_0px_#1e293b] text-base md:text-lg">再來一局 ➔</button>
                       )}
                     </div>
                   </div>
@@ -4806,7 +5146,7 @@ function platAudio() {
 
               {isWon && hideVictoryModal && (
                 <div className="absolute bottom-6 inset-x-0 flex justify-center z-50 pointer-events-none">
-                  <button onClick={() => setHideVictoryModal(false)} className="pointer-events-auto bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] px-6 py-3 rounded-full shadow-[6px_6px_0px_#1e293b] hover:translate-y-[2px] transition-all font-black flex items-center gap-2 tracking-wide text-lg">🏆 顯示成績</button>
+                  <button onClick={() => setHideVictoryModal(false)} className="plat-btn-hard plat-btn-hard-6 pointer-events-auto bg-[#4ade80] text-[#1e293b] border-[4px] border-[#1e293b] px-6 py-3 rounded-full shadow-[6px_6px_0px_#1e293b] font-black flex items-center gap-2 tracking-wide text-lg"><PlatIc name="trophyGold" fallback="🏆" /> 顯示成績</button>
                 </div>
               )}
             </div>
@@ -4815,20 +5155,20 @@ function platAudio() {
 
           {/* 存檔彈窗 */}
           {showSaveModal && (
-            <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
-              <div className="bg-[#f6fdf6] border-[4px] border-[#1e293b] rounded-2xl p-6 shadow-[10px_10px_0px_rgba(30,41,59,1)] w-full max-w-md animate-popUp">
-                <h2 className="text-2xl font-black text-slate-800 mb-2 border-b-4 border-blue-500 inline-block pb-1">💾 存檔與讀檔</h2>
+            <div className="fixed inset-0 bg-slate-900/70 z-[70] flex items-center justify-center p-4">
+              <div className="bg-[#FFFAF0] border-[4px] border-[#1E293B] rounded-2xl p-6 shadow-[8px_8px_0px_#1E293B] w-full max-w-md animate-popUp">
+                <h2 className="text-2xl font-black text-slate-800 mb-2 border-b-4 border-[#4ADE80] inline-block pb-1">💾 存檔與讀取進度</h2>
                 <p className="text-sm font-bold text-slate-600 mb-4">將進度轉換為代碼，下次貼上代碼即可恢復！</p>
                 <div className="mb-6">
-                  <button onClick={handleSaveCode} className="plat-btn-hard w-full py-3 bg-blue-500 text-white border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)] mb-3 text-base md:text-lg">產生進度代碼 (自動複製)</button>
+                  <button onClick={handleSaveCode} className="plat-btn-hard w-full py-3 bg-[#4ADE80] text-[#1E293B] border-2 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_#1E293B] mb-3 text-base md:text-lg">📋 產生並複製代碼</button>
                   <div className="relative">
-                    <textarea id="saveCodeTextarea" value={saveCode} onChange={(e) => setSaveCode(e.target.value)} placeholder="點擊上方按鈕生成，或是手動貼上舊代碼至此處" rows="4" className="w-full border-4 border-slate-800 rounded-xl p-3 pb-12 font-mono text-sm shadow-inner outline-none focus:bg-blue-50 break-all bg-white" />
-                    <button onClick={handleQuickPaste} className="plat-btn-hard plat-btn-hard-2 absolute bottom-3 right-3 bg-[#4ade80] text-slate-900 px-3 py-1.5 rounded-lg text-sm font-black border-2 border-slate-800 hover:bg-[#e6b800] shadow-[2px_2px_0px_rgba(30,41,59,1)]">📋 快速貼上</button>
+                    <textarea id="saveCodeTextarea" value={saveCode} onChange={(e) => setSaveCode(e.target.value)} placeholder="點擊上方按鈕生成，或是手動貼上舊代碼至此處" rows="4" className="w-full border-2 border-slate-800 rounded-xl p-3 pb-12 font-mono text-sm outline-none focus:bg-[#DCFCE7] break-all bg-white" />
+                    <button onClick={handleQuickPaste} className="plat-btn-hard plat-btn-hard-2 absolute bottom-3 right-3 bg-white text-slate-900 px-3 py-1.5 rounded-lg text-sm font-black border-2 border-slate-800 hover:bg-[#DCFCE7] shadow-[2px_2px_0px_#1E293B]">📋 快速貼上</button>
                   </div>
                 </div>
                 <div className="flex gap-4">
-                  <button onClick={() => setShowSaveModal(false)} className="plat-btn-hard flex-1 py-3 bg-white border-4 border-slate-800 rounded-xl font-black text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]">關閉</button>
-                  <button onClick={handleLoadCode} className="plat-btn-hard flex-1 py-3 bg-emerald-400 text-slate-900 border-4 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_rgba(30,41,59,1)]">載入代碼</button>
+                  <button onClick={() => setShowSaveModal(false)} className="plat-btn-hard flex-1 py-3 bg-white border-2 border-slate-800 rounded-xl font-black text-slate-800 shadow-[4px_4px_0px_#1E293B]">關閉</button>
+                  <button onClick={handleLoadCode} className="plat-btn-hard flex-1 py-3 bg-[#4ADE80] text-slate-900 border-2 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_#1E293B]">📥 貼上並載入進度</button>
                 </div>
               </div>
             </div>
@@ -4846,7 +5186,7 @@ function platAudio() {
 
           {chatOpen && !PLAT_MODE && engineRef.current === 'peerjs' && (
             <div className="absolute inset-0 z-[95] flex items-end justify-center pointer-events-none p-3">
-              <div className="pointer-events-auto w-full max-w-md bg-[#f6fdf6]/90 backdrop-blur-[2px] border-4 border-slate-800 rounded-2xl shadow-[4px_4px_0px_rgba(30,41,59,0.6)] flex flex-col overflow-hidden" style={chatMin ? {} : { height: '40vh', maxHeight: '380px' }}>
+              <div className="pointer-events-auto w-full max-w-md bg-[#FFFAF0] border-4 border-slate-800 rounded-2xl shadow-[4px_4px_0px_#1E293B] flex flex-col overflow-hidden" style={chatMin ? {} : { height: '40vh', maxHeight: '380px' }}>
                 <div onClick={() => setChatMin(prev => !prev)} className="flex items-center justify-between px-3 py-2 bg-[#4ade80] border-b-[3px] border-slate-800 shrink-0 cursor-pointer select-none">
                   <span className="font-black text-slate-900">💬 聊天室 {unreadChat > 0 && <span className="ml-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black inline-flex items-center justify-center border-2 border-white align-middle">{unreadChat > 99 ? '99+' : unreadChat}</span>}</span>
                   <div className="flex items-center gap-2">

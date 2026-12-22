@@ -1,11 +1,12 @@
 body {
       overscroll-behavior-y: none;
-      background-color: #e9f7e9; /* 點陣圖樣已收歸殼 .plat-view（--plat-dot #b7ddb7，v1.72.0 F3）；底色由 build 轉 body[data-view] 保留 */
+      background-color: #fffaf0; /* v1.80.0：奶油紙 --plat-paper（點陣仍殼 --plat-dot 綠點） */ /* 點陣圖樣已收歸殼 .plat-view（--plat-dot #b7ddb7，v1.72.0 F3）；底色由 build 轉 body[data-view] 保留 */
       margin: 0; padding: 0;
       font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
     }
-    /* 所有按鈕統一 150ms 過渡（已有 Tailwind transition class 的不受影響） */
-    button { transition: all 150ms ease; }
+
+/* 所有按鈕統一 150ms 過渡（已有 Tailwind transition class 的不受影響） */
+    button { transition: transform var(--plat-press-ms, 120ms) ease-out, box-shadow var(--plat-press-ms, 120ms) ease-out, background-color 150ms ease, color 150ms ease; } /* v1.80.0：按壓 120ms */
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(-5px); }
       to { opacity: 1; transform: translateY(0); }
@@ -76,7 +77,7 @@ body {
     }
     .animate-boardFade { animation: boardFade 0.2s ease-out; }
     /* 橋樑按壓回饋（手機觸控 :active） */
-    .bridge-group:active .bridge-hotzone { fill: rgba(250, 204, 21, 0.55) !important; }
+    .bridge-group:active .bridge-hotzone { fill: rgba(74, 222, 128, 0.55) !important; } /* v1.80.0：橋按壓薄荷 --plat-hashi */
     .bridge-group:active line { filter: brightness(1.25); }
 
     /* === 零耗能 SVG 材質動畫 === */
@@ -319,3 +320,14 @@ body {
 .hashi-island { transform-box: fill-box; transform-origin: center; transition: transform 200ms cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 200ms cubic-bezier(0.175, 0.885, 0.32, 1.275); }
 .hashi-island:active { transform: scale(0.96); filter: brightness(0.92); transition-duration: 70ms; transition-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1); }
 @media (prefers-reduced-motion: reduce) { .hashi-island { transition: none; } .hashi-island:active { transform: none; filter: none; } }
+
+/* v1.80.0：操作圖示 SVG 包裝（PlatIc） */
+.plat-ic-wrap { display: inline-flex; align-items: center; }
+.plat-ic-wrap .plat-ic { width: 1.15em; height: 1.15em; }
+
+/* v2.0.0 Neo-Brutalist hard shadows & border utilities */
+.hard-shadow-lg { box-shadow: 8px 8px 0 #1E293B; }
+@media (max-width: 767px) { .hard-shadow-lg { box-shadow: 6px 6px 0 #1E293B; } }
+.hard-shadow-md { box-shadow: 4px 4px 0 #1E293B; }
+.hard-shadow-sm { box-shadow: 2px 2px 0 #1E293B; }
+
