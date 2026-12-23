@@ -74,6 +74,7 @@
               <button type="button" id="home-help-btn" class="plat-btn-hard plat-btn-hard-2 home-help-btn" title="平台說明" onclick="if(window.PlatTutorial){window.PlatTutorial.show({accent:'#ffcc00',title:'❓ 三磚益智說明',steps:[{html:'<div style=&quot;text-align:left;font-weight:800;line-height:1.9;color:#1e293b&quot;><p>• 單人可選四款益智遊戲：數獨、數橋、踩地雷、美術燈。</p><p>• 每日一題全球同步種子，無提示挑戰、累積連勝天數。</p><p>• 多人連線大廳支援 4 碼房號、QR 掃碼、合作與大亂鬥錦標賽。</p></div>',caption:'選擇任一張遊戲卡片即可開始挑戰！'}]});}"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2A2.6 2.6 0 1 1 12 12.4V14"/><circle cx="12" cy="17.2" r="0.7" fill="currentColor" stroke="none"/></svg></button>
             </div>
           </div>
+          <div class="stitch-frame-scroll">
           <div class="home-grid">
             <button type="button" onclick="PLAT_show('sudoku')" class="plat-btn-hard home-card home-card-sudoku" data-home-game="sudoku">
               <span class="home-card-top"><span class="home-ic-tile"><svg class="home-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/><circle cx="6.3" cy="6.3" r="1" fill="currentColor" stroke="none"/><circle cx="17.7" cy="17.7" r="1" fill="currentColor" stroke="none"/></svg></span>
@@ -116,6 +117,7 @@
               <button type="button" id="home-create-btn" class="plat-btn-hard plat-btn-hard-2 home-mp-btn home-mp-btn-create" data-home-game="lobby">開新房間</button>
             </div>
           </div>
+          </div>
         </div>
       </div>
       <div class="home-footer">Copyright © 2026 葉大帥. All rights reserved. (三磚益智 <span id="plat-ver">v2.0.0</span>)</div>
@@ -128,7 +130,7 @@
         <div id="lob-step-entry" style="display:none" aria-hidden="true"></div>
 
         <div id="lob-step-nick" style="display:block">
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b-2 border-slate-200">
+          <div class="shrink-0 flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b-2 border-slate-200">
             <div class="flex items-center gap-2.5 flex-wrap">
               <button type="button" onclick="PLAT_show('home')" class="stitch-pill-btn px-3.5 py-2 text-sm bg-white whitespace-nowrap">← 回首頁</button>
               <span class="stitch-icon-box w-9 h-9 md:w-10 md:h-10" style="background:#60a5fa">
@@ -151,10 +153,11 @@
             </div>
           </div>
 
+          <div class="stitch-frame-scroll">
           <button id="lob-rejoin" type="button" style="display:none" class="stitch-btn-lg w-full mt-4 py-2.5 px-4 text-sm md:text-base flex items-center justify-center gap-2"><span id="lob-rejoin-code"></span></button>
           <button id="lob-back" type="button" style="display:none" aria-hidden="true"></button>
 
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 mt-4 md:mt-5 items-stretch">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 mt-4 items-stretch">
             <div class="lg:col-span-7 stitch-card-4 p-4 md:p-5 flex flex-col justify-between gap-4">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2">
@@ -231,15 +234,16 @@
               </div>
             </div>
           </div>
+          </div>
 
-          <div class="mt-4 md:mt-5 pt-4 border-t-2 border-slate-200 flex flex-col gap-2">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="shrink-0 mt-3 pt-3 border-t-2 border-slate-200 flex flex-col gap-1.5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
               <div class="inline-flex items-center gap-2 px-3.5 py-2 bg-white border-2 border-[#1e293b] rounded-full shadow-[2px_2px_0_#1e293b] self-start">
                 <span id="lob-preview-dot" class="w-4 h-4 rounded-full border-2 border-[#1e293b] inline-flex items-center justify-center text-[10px] font-black bg-slate-200 text-[#1e293b] shrink-0">?</span>
                 <span id="lob-preview-name" class="font-black text-sm text-[#1e293b]">神秘玩家</span>
                 <span class="text-xs font-bold text-slate-500">· 準備進房</span>
               </div>
-              <button id="lob-confirm" type="button" class="stitch-btn-lg px-7 py-3 text-base text-[#1e293b] flex items-center justify-center gap-2" style="background:#ffcc00">建立房間並進入 →</button>
+              <button id="lob-confirm" type="button" class="stitch-btn-lg px-7 py-2.5 text-base text-[#1e293b] flex items-center justify-center gap-2" style="background:#ffcc00">建立房間並進入 →</button>
             </div>
             <div id="lob-msg" class="text-sm font-black text-red-600 text-center sm:text-right min-h-[20px]"></div>
           </div>
@@ -308,7 +312,7 @@
                     <div class="text-[10px] text-slate-500 font-bold">名次計分 10/7/5/3/2；同分先比勝場再加賽數橋。</div>
                   </div>
                 </div>
-                <details class="border-2 border-[#1e293b] rounded-xl bg-[#f8fafc] overflow-hidden">
+                <details id="t-global-details" class="border-2 border-[#1e293b] rounded-xl bg-[#f8fafc] overflow-hidden">
                   <summary class="px-3 py-2 font-black text-xs text-[#1e293b] cursor-pointer select-none flex items-center justify-between"><span>四款遊戲全域預設設定 ▾</span><span class="text-slate-500">展開／收合</span></summary>
                   <div class="p-2.5 pt-1 flex flex-col gap-2">
                     <div class="bg-white border-2 border-slate-300 rounded-lg p-2 flex flex-col gap-1.5">
@@ -329,7 +333,7 @@
                     </div>
                     <div class="bg-white border-2 border-slate-300 rounded-lg p-2 flex flex-col gap-1.5">
                       <div class="font-black text-xs text-[#1e293b] flex items-center gap-1.5"><span class="stitch-legend-dot" style="background:#4ade80"></span> 數橋大亂鬥預設</div>
-                      <label class="flex items-center justify-between gap-2 text-xs">關卡<select id="th-size" class="bg-[#f8fafc] border-2 border-[#1e293b] rounded-lg px-2 py-1 font-black text-[#1e293b]"><option value="1">5×5 幼幼班</option><option value="2" selected>10×10 標準</option><option value="3">10×20 手機直式</option><option value="4">15×15 魔王</option><option value="5">20×20 史詩</option></select></label>
+                      <label class="flex items-center justify-between gap-2 text-xs">關卡<select id="th-size" class="bg-[#f8fafc] border-2 border-[#1e293b] rounded-lg px-2 py-1 font-black text-[#1e293b]"><option value="1">5×5 幼幼班</option><option value="2" selected>10×10 標準</option><option value="3">10×20 手機直式</option><option value="4">15×15 魔王</option><option value="5">20×20 史詩</option><option value="custom">自訂尺寸（5–100）</option></select></label>
                       <div class="grid grid-cols-2 gap-x-3 text-[11px]">
                         <label class="flex items-center justify-between">里程碑道具 <input type="checkbox" id="th-items" class="w-4 h-4 accent-emerald-500" checked></label>
                         <label class="flex items-center justify-between">上帝數字 <input type="checkbox" id="th-god" class="w-4 h-4 accent-emerald-500" checked></label>

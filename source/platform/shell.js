@@ -1341,20 +1341,22 @@
   var TOURN_MODES = ['rotate', 'random', 'custom'];
   function tournNearest(v, list, fallback) { var n = Number(v); if (isNaN(n)) return fallback; var best = list[0], bd = 1e9; list.forEach(function (x) { var d = Math.abs(x - n); if (d < bd) { bd = d; best = x; } }); return best; }
   function tournNormMinesCustom(c) { c = c && typeof c === 'object' ? c : {}; return hubMinesCustom({ customW: c.w != null ? c.w : c.customW, customH: c.h != null ? c.h : c.customH, customMines: c.mines != null ? c.mines : c.customMines }); }
+  function tournNormHashiCustom(c) { c = c && typeof c === 'object' ? c : {}; var w = Math.max(5, Math.min(100, Math.round(Number(c.w != null ? c.w : c.customW) || 15))); var h = Math.max(5, Math.min(100, Math.round(Number(c.h != null ? c.h : c.customH) || 15))); return { w: w, h: h }; }
   function tournNormSpec(game, spec, fb) { // 具體規格正規化：不支援的值夾回支援範圍/最接近值，舊版規格或損毀訊息都不讓開局失敗
     spec = spec && typeof spec === 'object' ? spec : {}; fb = fb && typeof fb === 'object' ? fb : {};
     function pick(k) { return spec[k] != null && spec[k] !== '' ? spec[k] : fb[k]; }
     if (game === 'sudoku') return { sizeId: tournNearest(pick('sizeId'), [4, 9, 16], 9), diffId: ['easy', 'medium', 'hard'].indexOf(pick('diffId')) >= 0 ? pick('diffId') : 'medium' };
-    if (game === 'hashi') { var hs = Number(pick('sizeId')); if (isNaN(hs)) hs = 2; return { sizeId: Math.max(1, Math.min(5, Math.round(hs))) }; } // 'custom' 尺寸錦標賽不支援→回標準 2（與舊版 Number('custom')||2 行為一致）
-    if (game === 'mines') { if (pick('sizeId') === 'custom') return { sizeId: 'custom', custom: tournNormMinesCustom(spec.custom || fb.custom || fb) }; return { sizeId: tournNearest(pick('sizeId'), [9, 16], 9), custom: null }; }
+    if (game === 'hashi') { if (String(pick('sizeId')) === 'custom') return { sizeId: 'custom', custom: tournNormHashiCustom(spec.custom || fb.custom || fb) }; var hs = Number(pick('sizeId')); if (isNaN(hs)) hs = 2; return { sizeId: Math.max(1, Math.min(5, Math.round(hs))), custom: null }; }
+    if (game === 'mines') { if (String(pick('sizeId')) === 'custom') return { sizeId: 'custom', custom: tournNormMinesCustom(spec.custom || fb.custom || fb) }; return { sizeId: tournNearest(pick('sizeId'), [9, 16], 9), custom: null }; }
     return { sizeId: tournNearest(pick('sizeId'), [7, 10, 12], 10) }; // akari
   }
   function tournNormPickSpec(spec) { // pick 層的「逐站覆寫」正規化：保留 game 標籤與有改的欄位，值先夾到支援範圍
     if (!spec || typeof spec !== 'object' || TOURN_SEQ.indexOf(spec.game) < 0) return null;
     var out = { game: spec.game };
-    if (spec.sizeId != null && spec.sizeId !== '') out.sizeId = (spec.game === 'mines' && spec.sizeId === 'custom') ? 'custom' : tournNormSpec(spec.game, spec, {}).sizeId;
+    if (spec.sizeId != null && spec.sizeId !== '') out.sizeId = ((spec.game === 'mines' || spec.game === 'hashi') && String(spec.sizeId) === 'custom') ? 'custom' : tournNormSpec(spec.game, spec, {}).sizeId;
     if (spec.game === 'sudoku' && ['easy', 'medium', 'hard'].indexOf(spec.diffId) >= 0) out.diffId = spec.diffId;
-    if (spec.game === 'mines' && out.sizeId === 'custom' && spec.custom) out.custom = tournNormMinesCustom(spec.custom);
+    if (spec.game === 'mines' && out.sizeId === 'custom') out.custom = tournNormMinesCustom(spec.custom || {});
+    if (spec.game === 'hashi' && out.sizeId === 'custom') out.custom = tournNormHashiCustom(spec.custom || {});
     return (out.sizeId != null || out.diffId) ? out : null;
   }
   function tournNormPick(raw) { // 任何來源（舊版房主無新欄位/損毀訊息）→ 安全 pick：站數夾 1–20、遊戲白名單、缺站以輪替補齊
@@ -1420,10 +1422,30 @@
     if (p.mode === 'random' || i < 0 || i >= p.count) return;
     var game = p.rounds[i];
     var cur = p.specs[i] && p.specs[i].game === game ? { game: game, sizeId: p.specs[i].sizeId, diffId: p.specs[i].diffId, custom: p.specs[i].custom } : { game: game };
-    if (value === '' || value == null) delete cur[field];
-    else if (field === 'sizeId') cur.sizeId = (game === 'mines' && value === 'custom') ? 'custom' : Number(value);
+    if (value === '' || value == null) { delete cur[field]; if (field === 'sizeId') delete cur.custom; }
+    else if (field === 'sizeId') {
+      if ((game === 'mines' || game === 'hashi') && String(value) === 'custom') {
+        cur.sizeId = 'custom';
+        if (!cur.custom) cur.custom = game === 'hashi' ? tournNormHashiCustom(tournGlobalCfg('hashi')) : tournNormMinesCustom(tournGlobalCfg('mines'));
+      } else {
+        cur.sizeId = Number(value);
+        delete cur.custom;
+      }
+    }
     else if (field === 'diffId') cur.diffId = value;
     else return;
+    p.specs[i] = tournNormPickSpec(cur);
+    tournPickChanged();
+  }
+  function tournPickSetCustom(i, field, value) {
+    var p = tournPickGet();
+    if (p.mode === 'random' || i < 0 || i >= p.count) return;
+    var game = p.rounds[i];
+    if (game !== 'hashi' && game !== 'mines') return;
+    var cur = p.specs[i] && p.specs[i].game === game ? { game: game, sizeId: 'custom', custom: Object.assign({}, p.specs[i].custom || {}) } : { game: game, sizeId: 'custom', custom: {} };
+    var base = game === 'hashi' ? tournNormHashiCustom(Object.assign({}, tournGlobalCfg('hashi'), cur.custom)) : tournNormMinesCustom(Object.assign({}, tournGlobalCfg('mines'), cur.custom));
+    base[field] = Number(value);
+    cur.custom = game === 'hashi' ? tournNormHashiCustom(base) : tournNormMinesCustom(base);
     p.specs[i] = tournNormPickSpec(cur);
     tournPickChanged();
   }
@@ -1432,28 +1454,29 @@
     var s = tournNormSpec(game, spec, tournGlobalCfg(game));
     function nameOf(list, id) { for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i].name; return String(id); }
     if (game === 'sudoku') return nameOf(HUB_SIZES, s.sizeId) + '・' + nameOf(HUB_DIFFS, s.diffId);
-    if (game === 'hashi') return nameOf(HUB_LEVELS, s.sizeId);
-    if (game === 'mines') return s.sizeId === 'custom' ? '自訂盤面' : nameOf(HUB_MINES_SIZES, s.sizeId);
+    if (game === 'hashi') return s.sizeId === 'custom' && s.custom ? ('自訂 ' + s.custom.w + '×' + s.custom.h) : nameOf(HUB_LEVELS, s.sizeId);
+    if (game === 'mines') return s.sizeId === 'custom' && s.custom ? ('自訂 ' + s.custom.w + '×' + s.custom.h + '・' + s.custom.mines + '雷') : nameOf(HUB_MINES_SIZES, s.sizeId);
     return nameOf(HUB_AKARI_SIZES, s.sizeId);
   }
-  function tournSpecSelect(i, field, options, curVal, followName, editable) {
-    var h = '<select data-tspec="' + i + ':' + field + '"' + (editable ? '' : ' disabled') + ' class="flex-1 min-w-0 bg-white border-2 border-slate-800 rounded-lg px-1.5 py-1 text-[11px] font-black text-slate-800">';
-    h += '<option value=""' + (curVal == null || curVal === '' ? ' selected' : '') + '>跟隨下方</option>'; // 有效規格看卡片標題摘要，下拉只標跟隨（390 窄欄不截字）
+  function tournSpecSelect(i, field, label, options, curVal, followName, editable) {
+    var h = '<label class="flex-1 min-w-0 flex items-center gap-1 text-[10px] font-black text-slate-600"><span class="shrink-0">' + label + '</span>';
+    h += '<select data-tspec="' + i + ':' + field + '"' + (editable ? '' : ' disabled') + ' class="flex-1 min-w-0 bg-white border-2 border-slate-800 rounded-lg px-1.5 py-1 text-[11px] font-black text-slate-800">';
+    h += '<option value=""' + (curVal == null || curVal === '' ? ' selected' : '') + '>預設（' + esc(followName || '全域') + '）</option>';
     options.forEach(function (o) { h += '<option value="' + o.id + '"' + (String(curVal) === String(o.id) ? ' selected' : '') + '>' + o.name + '</option>'; });
-    return h + '</select>';
+    return h + '</select></label>';
   }
   function tournCardsHtml(editable) {
     var p = tournPickGet();
     var h = '';
-    if (p.mode === 'rotate') h += '<div class="text-[11px] font-black text-amber-700 bg-amber-50 border-2 border-amber-300 rounded-lg px-2 py-1">平均循環：四款輪替均分，規格可逐關改；點任一關遊戲即改為自訂。</div>';
-    else if (p.mode === 'random') h += '<div class="text-[11px] font-black text-amber-700 bg-amber-50 border-2 border-amber-300 rounded-lg px-2 py-1">隨機排程：每關遊戲開賽時決定並同步全員，規格跟隨下方四款設定。</div>';
+    if (p.mode === 'rotate') h += '<div class="text-[11px] font-black text-amber-700 bg-amber-50 border-2 border-amber-300 rounded-lg px-2 py-1">平均循環：四款輪替均分，每關盤面/難度皆可獨立調整；點任一關遊戲即改為自訂。</div>';
+    else if (p.mode === 'random') h += '<div class="text-[11px] font-black text-amber-700 bg-amber-50 border-2 border-amber-300 rounded-lg px-2 py-1">隨機排程：開賽時才決定每關遊戲，已為您展開下方四款全域預設，可調整每款的盤面與難度。</div>';
     for (var i = 0; i < p.count; i++) {
       var cur = p.rounds[i] || 'sudoku';
       var spec = p.specs[i] && p.specs[i].game === cur ? p.specs[i] : null;
       var isRandom = p.mode === 'random';
       h += '<div class="tourn-pick-card"><div class="flex items-center gap-1.5 mb-1.5"><span class="tourn-pick-stage shrink-0 whitespace-nowrap">第 ' + (i + 1) + ' 關</span>';
       if (isRandom) h += '<span class="text-xs font-black text-slate-500">● ' + platIconify('🎲 開賽隨機') + '</span>';
-      else h += '<span class="text-xs font-black shrink-0 whitespace-nowrap" style="color:' + TOURN_ACC[cur] + '">● ' + platIconify(TOURN_SHORT[cur]) + '</span><span class="ml-auto text-[11px] font-bold text-slate-400 text-right">' + tournSpecText(cur, spec) + '</span>';
+      else h += '<span class="text-xs font-black shrink-0 whitespace-nowrap" style="color:' + TOURN_ACC[cur] + '">● ' + platIconify(TOURN_SHORT[cur]) + '</span><span class="ml-auto text-[11px] font-bold text-slate-500 text-right">' + tournSpecText(cur, spec) + '</span>';
       if (editable && p.count > 1) h += '<button type="button" data-tdel="' + i + '" title="刪除此關" aria-label="刪除第 ' + (i + 1) + ' 關" class="plat-btn-hard plat-btn-hard-1 ml-1 shrink-0 w-6 h-6 rounded-md bg-rose-50 border-2 border-slate-800 text-rose-700 font-black text-xs leading-none flex items-center justify-center">×</button>';
       h += '</div><div class="flex gap-1">'; // v1.79.0：卡片硬邊框硬陰影＋遊戲圖示 SVG（_21/_22）
       for (var k = 0; k < TOURN_SEQ.length; k++) {
@@ -1463,14 +1486,35 @@
       h += '</div>';
       if (!isRandom) {
         var gc = tournGlobalCfg(cur);
-        h += '<div class="flex gap-1 mt-1.5">';
+        var effSpec = tournNormSpec(cur, spec, gc);
+        h += '<div class="flex flex-wrap gap-1.5 mt-1.5">';
         if (cur === 'sudoku') {
-          h += tournSpecSelect(i, 'sizeId', HUB_SIZES, spec && spec.sizeId, tournSpecText(cur, { sizeId: gc.sizeId, diffId: gc.diffId }).split('・')[0], editable);
-          h += tournSpecSelect(i, 'diffId', HUB_DIFFS, spec && spec.diffId, tournSpecText(cur, { sizeId: gc.sizeId, diffId: gc.diffId }).split('・')[1] || '', editable);
-        } else if (cur === 'hashi') h += tournSpecSelect(i, 'sizeId', HUB_LEVELS.filter(function (l) { return l.id !== 'custom'; }), spec && spec.sizeId, tournSpecText(cur, gc), editable);
-        else if (cur === 'mines') h += tournSpecSelect(i, 'sizeId', HUB_MINES_SIZES.map(function (l) { return { id: l.id, name: l.id === 'custom' ? '自訂盤面（用對局自訂值）' : l.name }; }), spec && spec.sizeId, tournSpecText(cur, gc), editable);
-        else h += tournSpecSelect(i, 'sizeId', HUB_AKARI_SIZES, spec && spec.sizeId, tournSpecText(cur, gc), editable);
+          var sParts = tournSpecText(cur, { sizeId: gc.sizeId, diffId: gc.diffId }).split('・');
+          h += tournSpecSelect(i, 'sizeId', '盤面', HUB_SIZES, spec && spec.sizeId, sParts[0], editable);
+          h += tournSpecSelect(i, 'diffId', '難度', HUB_DIFFS, spec && spec.diffId, sParts[1] || '', editable);
+        } else if (cur === 'hashi') {
+          h += tournSpecSelect(i, 'sizeId', '盤面', HUB_LEVELS.map(function (l) { return { id: l.id, name: l.id === 'custom' ? '自訂尺寸（5–100）' : l.name }; }), spec && spec.sizeId, tournSpecText(cur, gc), editable);
+        } else if (cur === 'mines') {
+          h += tournSpecSelect(i, 'sizeId', '雷區', HUB_MINES_SIZES.map(function (l) { return { id: l.id, name: l.id === 'custom' ? '自訂盤面' : l.name }; }), spec && spec.sizeId, tournSpecText(cur, gc), editable);
+        } else {
+          h += tournSpecSelect(i, 'sizeId', '盤面', HUB_AKARI_SIZES, spec && spec.sizeId, tournSpecText(cur, gc), editable);
+        }
         h += '</div>';
+        if (cur === 'hashi' && effSpec.sizeId === 'custom') {
+          var hc = effSpec.custom || tournNormHashiCustom(gc);
+          h += '<div class="flex flex-wrap items-center gap-1.5 mt-1.5 bg-emerald-50 border-2 border-slate-800 rounded-lg px-2 py-1 text-[11px] font-black text-slate-700">';
+          h += '<label class="flex items-center gap-1">寬<input type="number" min="5" max="100" value="' + hc.w + '" data-tspec-cust="' + i + ':w"' + (editable ? '' : ' disabled') + ' class="w-14 bg-white border-2 border-slate-800 rounded px-1 py-0.5 text-center font-black"></label>';
+          h += '<label class="flex items-center gap-1">高<input type="number" min="5" max="100" value="' + hc.h + '" data-tspec-cust="' + i + ':h"' + (editable ? '' : ' disabled') + ' class="w-14 bg-white border-2 border-slate-800 rounded px-1 py-0.5 text-center font-black"></label>';
+          h += '<span class="text-[10px] text-slate-500">5–100</span></div>';
+        }
+        if (cur === 'mines' && effSpec.sizeId === 'custom') {
+          var mc = effSpec.custom || tournNormMinesCustom(gc);
+          h += '<div class="flex flex-wrap items-center gap-1.5 mt-1.5 bg-orange-50 border-2 border-slate-800 rounded-lg px-2 py-1 text-[11px] font-black text-slate-700">';
+          h += '<label class="flex items-center gap-1">寬<input type="number" min="8" max="30" value="' + mc.w + '" data-tspec-cust="' + i + ':w"' + (editable ? '' : ' disabled') + ' class="w-12 bg-white border-2 border-slate-800 rounded px-1 py-0.5 text-center font-black"></label>';
+          h += '<label class="flex items-center gap-1">高<input type="number" min="8" max="24" value="' + mc.h + '" data-tspec-cust="' + i + ':h"' + (editable ? '' : ' disabled') + ' class="w-12 bg-white border-2 border-slate-800 rounded px-1 py-0.5 text-center font-black"></label>';
+          h += '<label class="flex items-center gap-1">雷<input type="number" min="5" max="' + (mc.w * mc.h - 9) + '" value="' + mc.mines + '" data-tspec-cust="' + i + ':mines"' + (editable ? '' : ' disabled') + ' class="w-14 bg-white border-2 border-slate-800 rounded px-1 py-0.5 text-center font-black"></label>';
+          h += '</div>';
+        }
       }
       h += '</div>';
     }
@@ -1487,6 +1531,7 @@
   function tournSetHtml(id, html) { var el = $(id); if (!el) return null; if (_tRenderCache[id] !== html) { _tRenderCache[id] = html; el.innerHTML = html; } return el; } // 內容沒變不重建：下拉選單開著時不被 renderLobby 打斷
   function renderTournCards() {
     var p = tournPickGet();
+    var gd = $('t-global-details'); if (gd && p.mode === 'random') gd.open = true;
     var ch = '';
     [3, 5, 7, 10].forEach(function (n) { ch += '<button data-tcount="' + n + '" class="plat-btn-hard plat-btn-hard-2 flex-1 min-w-0 whitespace-nowrap px-0.5 py-1.5 rounded-lg border-2 font-black text-xs" style="' + (p.count === n ? 'background:#f59e0b;border-color:#1e293b;color:#1e293b' : 'background:#ffffff;border-color:#cbd5e1;color:#94a3b8') + '">' + n + '</button>'; }); // 快捷鈕只放數字（390 窄欄＋站數下拉並排不擠）
     ch += '<select data-tcount-sel="1" aria-label="站數（1 到 20）" class="shrink-0 bg-white border-2 border-slate-800 rounded-lg px-1 py-1.5 text-sm font-black text-slate-800" style="width:74px">';
@@ -1719,6 +1764,8 @@
     set('tm-size', H.cfg.mines.sizeId);
     set('ta-size', (H.cfg.akari || {}).sizeId);
     var tpol = hubTournPolicy(); set('t-items', tpol.items, 1); set('t-hint', tpol.hint, 1); // v1.85.0 錦標賽政策（預設道具開/提示關）
+    var ae = document.activeElement;
+    if (!ae || !ae.getAttribute || !ae.getAttribute('data-tspec-cust')) renderTournCards();
   }
   function hubRender() {
     if (!window.PlatRoom) return;
@@ -2496,13 +2543,13 @@
     var settings = null;
     if (t.curGame === 'sudoku') settings = { mode: 'brawl', sizeId: eff.sizeId, diffId: eff.diffId, hintOn: tpol.hint, itemsOn: tpol.items,
       brawl: { winnersCount: t.entrants.length, allowWeapons: tpol.items && S.allowWeapons !== false, allowGifts: tpol.items && S.allowGifts !== false, allowYellowHint: !!S.allowYellowHint, showNumbersInGodMode: !!S.showNumbersInGodMode, allowOthersToPlayAgain: true, allowQuickFill: !!S.allowQuickFill, allowTraversal: !!S.allowTraversal, hideAnswers: true, weaponStartTime: (S.weaponStartTime == null ? 60 : S.weaponStartTime), hintOn: tpol.hint } };
-    else if (t.curGame === 'hashi') settings = { mode: 'brawl', sizeId: eff.sizeId, hintOn: tpol.hint, itemsOn: tpol.items,
+    else if (t.curGame === 'hashi') settings = { mode: 'brawl', sizeId: eff.sizeId, customW: eff.custom ? eff.custom.w : undefined, customH: eff.custom ? eff.custom.h : undefined, custom: eff.custom || undefined, hintOn: tpol.hint, itemsOn: tpol.items,
       brawl: { itemsEnabled: tpol.items && Hh.itemsEnabled !== false, godNumbers: Hh.godNumbers !== false, hintOn: tpol.hint } };
     else if (t.curGame === 'mines') settings = { mode: 'brawl', sizeId: eff.sizeId, custom: eff.custom || undefined, allowItems: tpol.items && M.allowItems !== false, itemStartTime: (M.itemStartTime == null ? 60 : M.itemStartTime), hintOn: tpol.hint, itemsOn: tpol.items, brawl: {} };
     else if (t.curGame === 'akari') settings = { mode: 'race', sizeId: eff.sizeId, allowItems: tpol.items && A.allowItems !== false, itemStartTime: (A.itemStartTime == null ? 60 : A.itemStartTime), hintOn: tpol.hint, itemsOn: tpol.items, brawl: {} };
     return { round: t.round, total: t.totalRounds, playoff: t.phase === 'playoff', entrants: t.entrants.length, hintOn: tpol.hint, itemsOn: tpol.items,
       roster: t.entrants.map(function (e) { return { uid: e.uid, name: e.name, color: e.color }; }),
-      sizeId: eff.sizeId, diffId: t.curGame === 'sudoku' ? eff.diffId : tournNormSpec('sudoku', null, S).diffId, roundSecs: t.roundSecs, settings: settings,
+      sizeId: eff.sizeId, diffId: t.curGame === 'sudoku' ? eff.diffId : tournNormSpec('sudoku', null, S).diffId, customW: eff.custom ? eff.custom.w : undefined, customH: eff.custom ? eff.custom.h : undefined, roundSecs: t.roundSecs, settings: settings,
       station: sp ? { game: t.curGame, spec: sp } : undefined }; // station 為附加欄位（新版顯示/除錯用），舊版忽略
   }
   function tournBuildRounds(order, n) {
@@ -2550,7 +2597,7 @@
       : (mode === 'random' ? tournBuildRounds('random', pick.count) : pick.rounds.slice(0, pick.count));
     var cfg = { order: mode, mode: mode,
       sudoku: { sizeId: tournNormSpec('sudoku', sC, {}).sizeId, diffId: tournNormSpec('sudoku', sC, {}).diffId, allowWeapons: sC.allowWeapons !== false, allowGifts: sC.allowGifts !== false, allowYellowHint: !!sC.allowYellowHint, showNumbersInGodMode: !!sC.showNumbersInGodMode, allowQuickFill: !!sC.allowQuickFill, allowTraversal: !!sC.allowTraversal, weaponStartTime: (function () { var w = Number(sC.weaponStartTime); return isNaN(w) ? 60 : Math.max(0, Math.min(600, w)); })() },
-      hashi: { sizeId: Number(hC.sizeId) || 2, itemsEnabled: hC.itemsEnabled !== false, godNumbers: hC.godNumbers !== false },
+      hashi: { sizeId: String(hC.sizeId) === 'custom' ? 'custom' : tournNormSpec('hashi', hC, {}).sizeId, custom: String(hC.sizeId) === 'custom' ? tournNormHashiCustom(hC) : null, itemsEnabled: hC.itemsEnabled !== false, godNumbers: hC.godNumbers !== false },
       mines: { sizeId: String(mC.sizeId) === 'custom' ? 'custom' : tournNormSpec('mines', mC, {}).sizeId, custom: String(mC.sizeId) === 'custom' ? hubMinesCustom(mC) : null, allowItems: mC.allowItems !== false, itemStartTime: (function () { var w = Number(mC.itemStartTime); return isNaN(w) ? 60 : Math.max(0, Math.min(600, w)); })() }, // 錦標賽地雷回合沿用對局設定的盤面（含自訂）
       akari: { sizeId: tournNormSpec('akari', aC, {}).sizeId, allowItems: aC.allowItems !== false, itemStartTime: (function () { var w = Number(aC.itemStartTime); return isNaN(w) ? 60 : Math.max(0, Math.min(600, w)); })() },
       policy: hubTournPolicy(), // v1.85.0 開賽定版（附加欄位，舊來賓忽略、道具欄位已烘進各局 settings）
@@ -2559,7 +2606,7 @@
     // 每站具體規格：逐站覆寫（標籤相符才生效）疊在四款全域設定上，開賽即定版同步；隨機站抽到不同遊戲時覆寫不生效、跟隨全域
     cfg.stations = rounds.map(function (g, i) {
       var specIn = pick.specs[i] && pick.specs[i].game === g ? pick.specs[i] : null;
-      var fb = g === 'mines' ? { sizeId: cfg.mines.sizeId, custom: cfg.mines.custom || hubMinesCustom(mC) } : cfg[g];
+      var fb = g === 'mines' ? { sizeId: cfg.mines.sizeId, custom: cfg.mines.custom || hubMinesCustom(mC) } : (g === 'hashi' ? { sizeId: cfg.hashi.sizeId, custom: cfg.hashi.custom || tournNormHashiCustom(hC) } : cfg[g]);
       return { game: g, spec: tournNormSpec(g, specIn, fb) };
     });
     if (mode === 'random') pick.rounds = rounds.slice(); // 中止賽程後房主卡片顯示本屆抽到的賽程（再開賽會重抽）
@@ -3350,7 +3397,7 @@
     var ds = dock && dock.isActive() ? dock.getState() : null;
     var drawIdx = st.modes.length - 1;
     var h = '';
-    h += '<div class="plat-bar-inner relative bg-[#fffaf0] border-t-4 border-[#1e293b] rounded-b-[12px] min-h-[4rem] md:min-h-[4.5rem] flex flex-nowrap items-center justify-between gap-x-2 gap-y-1 py-1.5 px-3 md:px-5" style="width:100%">';
+    h += '<div class="plat-bar-inner relative bg-[#fffaf0] border-t-4 border-[#1e293b] rounded-b-[12px] min-h-[3.5rem] md:min-h-[4.25rem] flex flex-nowrap items-center justify-between gap-x-2 gap-y-1 py-1 md:py-1.5 px-2 md:px-5" style="width:100%">';
     // v1.85.0 提示訊息泡（四款一致：確定步說明/「目前無確定步」/冷卻；只在本機顯示、不同步）
     if (st.hint && st.hint.msg) h += '<div data-hint-msg="1" class="absolute left-1/2 bottom-full mb-2 -translate-x-1/2 z-50 bg-slate-800 text-white border-[3px] border-slate-800 rounded-full px-4 py-1.5 font-black text-sm shadow-[3px_3px_0px_rgba(30,41,59,1)] whitespace-nowrap pointer-events-none">' + pbEsc(st.hint.msg) + '</div>';
     // 縮放組
@@ -3862,7 +3909,7 @@
     var h = '<div class="stitch-stage" style="width:100%">';
     h += '<div class="stitch-frame p-4 md:p-8" style="max-width:940px" data-phome-card="1">';
     // Top Header Row (_23-_30)
-    h += '<div class="flex items-center justify-between gap-3 flex-wrap pb-4 md:pb-5 border-b-2 border-slate-200">';
+    h += '<div class="shrink-0 flex items-center justify-between gap-3 flex-wrap pb-3 md:pb-4 border-b-2 border-slate-200">';
     h += '<div class="flex items-center gap-3 md:gap-4 min-w-0">';
     h += '<div class="flex items-center gap-1.5 shrink-0">' + bricks + '</div>';
     h += '<div class="min-w-0"><div class="font-black text-lg md:text-2xl text-[#1e293b] tracking-wider uppercase leading-tight truncate">' + pbEsc(cfg.enName || '') + '</div>';
@@ -3874,7 +3921,8 @@
     if (st.inPlatform !== false) h += '<button type="button" data-ph="lobby" class="stitch-pill-btn px-3.5 md:px-4 py-2 text-xs md:text-sm whitespace-nowrap" style="background:#1e293b;color:#fff">' + platIcon('home') + ' 回大廳</button>';
     h += '</div></div>';
     // 2-Column Body Grid (_23-_30)
-    h += '<div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mt-4 md:mt-6 items-stretch">';
+    h += '<div class="stitch-frame-scroll">';
+    h += '<div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mt-4 md:mt-5 items-stretch">';
     // Left Card: Solo Challenge (accent fill)
     h += '<div class="border-4 border-[#1e293b] rounded-2xl shadow-[4px_4px_0_#1e293b] p-4 md:p-5 flex flex-col justify-between" style="background:' + ac + '">';
     h += '<div>';
@@ -3906,7 +3954,7 @@
     h += '</div></div>';
     // Mobile-only bottom Tutorial button (_24/_26/_28/_30)
     h += '<button type="button" data-ph="tutorial" class="md:hidden stitch-btn-lg w-full py-3 bg-white text-[#1e293b] text-base flex items-center justify-center gap-2 mt-4">' + platIcon('help') + ' 玩法教學</button>';
-    h += '</div>';
+    h += '</div></div>';
     h += '<div class="stitch-footer">Copyright © 2026 葉大帥. All rights reserved. (三磚益智 v' + pbEsc(window.PLAT_VERSION || '') + ')</div>';
     h += '</div>';
     PH.el.innerHTML = h;
@@ -4003,10 +4051,10 @@
     if (!PTC.el || !PTC.cfg) return;
     var cfg = PTC.cfg, ac = cfg.accent || '#ffcc00';
     var frameCls = cfg.frame ? ' border-[3px] rounded-xl shadow-[3px_3px_0px_rgba(30,41,59,1)] mb-3' : '';
-    PTC.el.innerHTML = '<div class="border-b-[3px] border-slate-800 px-2 md:px-4 py-1.5 flex flex-col gap-1.5 relative z-50' + frameCls + '" style="background:' + ac + '" data-ptc-band="1">'
+    PTC.el.innerHTML = '<div class="border-b-[3px] border-slate-800 px-2 md:px-4 py-1.5 flex flex-col relative z-50' + frameCls + '" style="background:' + ac + '" data-ptc-band="1">'
       + '<div data-ptc-region="row1"></div>'
-      + '<div class="plat-collapse-y w-full" data-ptc-region="ruleswrap">' + (cfg.rulesRaw ? '<div data-ptc-rulesbody="1"></div>' : '<div class="bg-[#fffaf0] border-[3px] border-slate-800 rounded-xl p-2 md:p-3 text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]"><h3 class="text-sm md:text-base font-black mb-1 inline-block pb-0.5" style="border-bottom:3px solid ' + ac + '">'+platIcon('book')+' 遊戲規則</h3><div data-ptc-rulesbody="1" class="text-xs md:text-sm leading-relaxed font-bold"></div></div>') + '</div>'
-      + '<div data-ptc-region="chips"></div>'
+      + '<div class="plat-collapse-y w-full" data-ptc-region="ruleswrap">' + (cfg.rulesRaw ? '<div class="min-h-0 overflow-hidden"><div data-ptc-rulesbody="1" class="mt-1.5 max-h-[26vh] overflow-y-auto"></div></div>' : '<div class="min-h-0 overflow-hidden"><div class="mt-1.5 bg-[#fffaf0] border-[3px] border-slate-800 rounded-xl p-2 md:p-3 text-slate-800 shadow-[4px_4px_0px_rgba(30,41,59,1)]"><h3 class="text-sm md:text-base font-black mb-1 inline-block pb-0.5" style="border-bottom:3px solid ' + ac + '">'+platIcon('book')+' 遊戲規則</h3><div data-ptc-rulesbody="1" class="text-xs md:text-sm leading-relaxed font-bold max-h-[26vh] overflow-y-auto"></div></div></div>') + '</div>'
+      + '<div data-ptc-region="chips" class="mt-1" style="display:none"></div>'
       + '<div data-ptc-slot="1"></div></div>';
     PTC.slot = PTC.el.querySelector('[data-ptc-slot]');
     ptcRenderRegions();
@@ -4132,8 +4180,8 @@
       if (PF.el && PF.el !== el) window.PlatFrame.detach(PF.el);
       PF.el = el;
       el.innerHTML = '<div data-pframe="1" class="plat-game-frame w-full h-full max-w-[1200px] mx-auto rounded-xl border-4 border-slate-800 shadow-[8px_8px_0px_rgba(30,41,59,1)] flex flex-col relative z-10 overflow-visible" style="background:' + ((cfg && cfg.paper) || '#fffaf0') + '">'
-        + '<div data-pframe-top="1"></div>'
-         + '<div data-pframe-body="1" class="plat-game-body ' + ((cfg && cfg.bodyCls) || 'flex-1 w-full px-2 py-2 md:px-4 md:py-3') + '"></div></div>';
+        + '<div data-pframe-top="1" class="shrink-0"></div>'
+         + '<div data-pframe-body="1" class="plat-game-body ' + ((cfg && cfg.bodyCls) || 'flex-1 min-h-0 flex flex-col w-full px-2 py-2 md:px-4 md:py-3 overflow-visible') + '"></div></div>';
       PF.top = el.querySelector('[data-pframe-top]');
       PF.body = el.querySelector('[data-pframe-body]');
     },
@@ -4303,9 +4351,9 @@
     rescueTournNodes();
     rescueRoomNodes();
     PR.el.innerHTML =
-      '<div class="stitch-frame p-4 md:p-6 w-full" style="max-width:1080px">' +
+      '<div class="stitch-frame h-full p-4 md:p-5 w-full" style="max-width:1080px">' +
         // Header (_5/_6)
-        '<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b-2 border-slate-200">' +
+        '<div class="shrink-0 flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b-2 border-slate-200">' +
           '<div class="flex items-center gap-2.5 flex-wrap">' +
             '<span class="stitch-icon-box w-9 h-9 stitch-icon-box-dark"><svg class="plat-ic" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>' +
             '<h2 class="font-black text-xl md:text-2xl text-[#1e293b] leading-none">多人連線等待室</h2>' +
@@ -4322,7 +4370,8 @@
           '</div>' +
         '</div>' +
         // 2-Column Body Grid (_5)
-        '<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-4 items-start">' +
+        '<div class="stitch-frame-scroll">' +
+        '<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-3 items-start">' +
           // Left Column: Game Tiles + Settings OR Tournament
           '<div class="lg:col-span-7 flex flex-col gap-3">' +
             '<div data-pr-region="game-card" class="bg-white border-[3px] border-[#1e293b] rounded-2xl p-3 shadow-[3px_3px_0_#1e293b]">' +
@@ -4347,10 +4396,10 @@
             '</div>' +
           '</div>' +
         '</div>' +
+        '</div>' +
         // Bottom Action Bar
-        '<div data-pr-region="controls" class="mt-4 pt-3 border-t-2 border-slate-200"></div>' +
+        '<div data-pr-region="controls" class="shrink-0 mt-3 pt-3 border-t-2 border-slate-200"></div>' +
       '</div>';
-    PR.el.style.paddingBottom = '16px';
     PR.slot = PR.el.querySelector('[data-pr-slot="settings"]');
   }
   function prClick(e) {
@@ -5353,7 +5402,9 @@
       var t = e.target; if (!t || !t.getAttribute || !Net.isHost || Net.tourn) return;
       if (t.getAttribute('data-tcount-sel')) { tournPickSetCount(Number(t.value)); return; }
       var sp = t.getAttribute('data-tspec');
-      if (sp) { var parts = String(sp).split(':'); tournPickSetSpec(Number(parts[0]), parts[1], t.value); }
+      if (sp) { var parts = String(sp).split(':'); tournPickSetSpec(Number(parts[0]), parts[1], t.value); return; }
+      var sc = t.getAttribute('data-tspec-cust');
+      if (sc) { var cp = String(sc).split(':'); tournPickSetCustom(Number(cp[0]), cp[1], t.value); }
     });
     $('plat-chat-close').onclick = function (e) { e.stopPropagation(); closeChat(); };
     $('plat-chat-min').onclick = function (e) {

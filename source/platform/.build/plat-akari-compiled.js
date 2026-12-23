@@ -489,8 +489,10 @@ function AkariGame() {
       if (zoomModeIdxRef.current !== 0 && recalcRef.current) recalcRef.current(zoomModeIdxRef.current);
     };
     window.addEventListener('resize', onR);
+    window.addEventListener('orientationchange', onR);
     return function () {
-      return window.removeEventListener('resize', onR);
+      window.removeEventListener('resize', onR);
+      window.removeEventListener('orientationchange', onR);
     };
   }, []);
   var _useState33 = useState(null),
@@ -3450,7 +3452,7 @@ function AkariGame() {
     // 主畫面由殼 PlatHome 單一實作渲染（Stitch _29/_30，嚴守 7×7 / 10×10 / 12×12）
     return /*#__PURE__*/React.createElement("div", {
       key: "akari-home",
-      className: "min-h-screen w-full flex flex-col items-center justify-center p-3 md:p-6"
+      className: "h-full w-full flex flex-col items-center justify-center overflow-hidden"
     }, /*#__PURE__*/React.createElement("div", {
       ref: platHomeRef,
       className: "contents"
@@ -3486,7 +3488,7 @@ function AkariGame() {
     if (!M.tourn) {
       return /*#__PURE__*/React.createElement("div", {
         key: "akari-mp",
-        className: "min-h-screen w-full flex flex-col items-center p-4 relative"
+        className: "h-full w-full flex flex-col items-center p-3 overflow-y-auto relative"
       }, /*#__PURE__*/React.createElement("div", {
         className: "flex-1 flex items-center justify-center w-full"
       }, /*#__PURE__*/React.createElement("div", {
@@ -3523,7 +3525,7 @@ function AkariGame() {
     var tInfo = M.tournInfo || {};
     return /*#__PURE__*/React.createElement("div", {
       key: "akari-mp",
-      className: "min-h-screen w-full flex flex-col items-center p-4 relative"
+      className: "h-full w-full flex flex-col items-center p-3 overflow-y-auto relative"
     }, /*#__PURE__*/React.createElement("div", {
       className: "flex-1 flex items-center justify-center w-full"
     }, /*#__PURE__*/React.createElement("div", {
@@ -3598,7 +3600,12 @@ function AkariGame() {
   }
 
   // game 畫面
-  var cellPxBase = puzzle ? Math.max(22, Math.min(48, Math.floor((Math.min(window.innerWidth || 400, 560) - 48 - (puzzle.w - 1) * 3) / puzzle.w))) : 36;
+  var akW = typeof window !== 'undefined' && window.innerWidth || 400;
+  var akH = typeof window !== 'undefined' && window.innerHeight || 700;
+  var isPortraitLayout = akW < 1024 || akH > akW;
+  var akAvailW = !isPortraitLayout ? Math.max(280, Math.min(620, akW - 440)) : Math.max(260, akW - 48);
+  var akAvailH = !isPortraitLayout ? Math.max(240, akH - 205) : Math.max(210, Math.floor((akH - 190) * 0.56));
+  var cellPxBase = puzzle ? Math.max(22, Math.min(48, Math.floor(Math.min((akAvailW - 20 - (puzzle.w - 1) * 3) / puzzle.w, (akAvailH - 20 - (puzzle.h - 1) * 3) / puzzle.h)))) : 36;
   var cellPx = Math.round(cellPxBase * zoom);
   var openGodLeaveMenu = function openGodLeaveMenu() {
     if (typeof window !== 'undefined' && window.PlatLeaveMenu) {
@@ -3644,12 +3651,13 @@ function AkariGame() {
     return p.id !== myId && godBoards[p.id] && godBoards[p.id].state === 'finished' && (godBoards[p.id].timeMs || 0) < myFinTms;
   });
   var isFirstAkari = myOutcome === 'finished' && finsBeforeMe.length === 0;
+  var showGodView = !!(mpOn && mpRef.current.mode !== 'coop' && (myOutcome || iAmSpecRef.current) && puzzle);
   return /*#__PURE__*/React.createElement("div", {
     key: "akari-game",
-    className: "min-h-screen flex flex-col items-center p-2 md:p-4 pb-28 overflow-visible"
+    className: "plat-game-viewport relative font-sans"
   }, /*#__PURE__*/React.createElement("div", {
     ref: platFrameRef,
-    className: "w-full overflow-visible"
+    className: "w-full max-w-[1200px] flex-1 min-h-0 overflow-visible"
   }), ptcSlot && ReactDOM.createPortal( /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center gap-2"
   }, /*#__PURE__*/React.createElement("div", {
@@ -3670,14 +3678,16 @@ function AkariGame() {
   }, "\u26A1 \u65B7\u96FB\u4E2D\u2026\u5149\u6688\u66AB\u6642\u6D88\u5931\uFF085s\uFF09"), itemToast && /*#__PURE__*/React.createElement("div", {
     className: "mt-2 bg-white border-2 border-[#1E293B] text-[#1E293B] font-black text-sm rounded-lg px-3 py-1.5 text-center shadow-[2px_2px_0px_#1E293B]"
   }, itemToast)), ptcSlot), frameBody && ReactDOM.createPortal( /*#__PURE__*/React.createElement("div", {
-    className: "w-full flex flex-col items-center overflow-visible"
+    className: "flex-1 min-h-0 w-full flex flex-col overflow-visible"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-4 items-start"
+    className: "flex-1 min-h-0 w-full overflow-y-auto p-2 md:p-3 flex flex-col"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "lg:col-span-7 flex justify-center w-full" + (mpOn && iAmSpecRef.current ? " hidden" : "")
+    className: "flex-1 min-h-0 w-full flex gap-2 md:gap-4 items-stretch " + (isPortraitLayout ? "flex-col" : "flex-row") + (showGodView && !viewMyBoard ? " hidden" : "")
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "flex-1 min-h-0 min-w-0 flex flex-col overflow-auto custom-scrollbar" + (mpOn && iAmSpecRef.current ? " hidden" : "")
   }, /*#__PURE__*/React.createElement("div", {
     ref: boardScrollRef,
-    className: "akari-board-scroll overflow-auto flex justify-center w-full",
+    className: "akari-board-scroll overflow-auto m-auto max-w-full max-h-full",
     onPointerMove: onBoardMove,
     onPointerCancel: onBoardCancel
   }, /*#__PURE__*/React.createElement("div", {
@@ -3784,27 +3794,31 @@ function AkariGame() {
       }
     }));
   })))), !(mpOn && iAmSpecRef.current) && /*#__PURE__*/React.createElement("aside", {
-    className: "lg:col-span-5 flex flex-col gap-3 w-full"
+    className: isPortraitLayout ? "w-full shrink-0 max-h-[44%] overflow-y-auto custom-scrollbar flex flex-col gap-2" : "w-[330px] xl:w-[360px] shrink-0 overflow-y-auto custom-scrollbar flex flex-col gap-2.5"
   }, mpOn && itemsLive() && !iAmSpecRef.current && !myOutcome && mpPhase === 'playing' && /*#__PURE__*/React.createElement("div", {
-    className: "plat-item-rail bg-white border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] flex flex-col gap-2"
-  }, /*#__PURE__*/React.createElement("div", {
+    className: "plat-item-rail bg-white border-[3px] border-[#1E293B] rounded-xl p-2 md:p-3 shadow-[3px_3px_0px_#1E293B] flex flex-col gap-1.5 md:gap-2 shrink-0"
+  }, !isPortraitLayout && /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-between"
   }, /*#__PURE__*/React.createElement("span", {
-    className: "font-black text-sm text-[#1E293B]"
+    className: "font-black text-xs text-[#1E293B]"
   }, "\u5927\u4E82\u9B25\u9053\u5177"), /*#__PURE__*/React.createElement("span", {
-    className: "font-bold text-xs text-[#475569]"
+    className: "font-bold text-[10px] text-[#475569]"
   }, "\u6EFF 3 \u500B\u81EA\u52D5\u767C\u52D5")), /*#__PURE__*/React.createElement("div", {
-    className: "p-2.5 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg flex flex-col gap-1.5",
+    className: isPortraitLayout ? "grid grid-cols-2 gap-1.5 items-stretch" : "flex flex-col gap-2"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "p-1.5 md:p-2.5 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg flex flex-col justify-center gap-1",
     title: "\u6578\u5B57\u7246\u6EFF\u8DB3\u81EA\u52D5\u7D2F\u7A4D\uFF0C\u6EFF 1 \u81EA\u52D5\u9001\u8F03\u5F31\u5C0D\u624B\u4E26\u9396\u5B9A\u4E00\u76DE\u71C8"
   }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center justify-between text-xs font-black text-[#1E293B]"
-  }, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement(PlatIc, {
+    className: "flex items-center justify-between text-[11px] font-black text-[#1E293B] gap-1"
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "whitespace-nowrap"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "gift",
     fallback: "\uD83C\uDF81"
-  }), " \u79AE\u7269\u984D\u5EA6 ", giftCreditRef.current.toFixed(1), " / 1.0"), /*#__PURE__*/React.createElement("span", {
-    className: "text-[#475569]"
+  }), " \u79AE\u7269\u984D\u5EA6 ", giftCreditRef.current.toFixed(1), "/1.0"), !isPortraitLayout && /*#__PURE__*/React.createElement("span", {
+    className: "text-[#475569] text-[10px]"
   }, "\u81EA\u52D5\u7D2F\u7A4D")), /*#__PURE__*/React.createElement("div", {
-    className: "w-full h-2.5 bg-[#E2E8F0] border border-[#1E293B] rounded-full overflow-hidden"
+    className: "w-full h-2 bg-[#E2E8F0] border border-[#1E293B] rounded-full overflow-hidden"
   }, /*#__PURE__*/React.createElement("div", {
     className: "h-full bg-[#4ADE80] transition-all duration-300",
     style: {
@@ -3813,14 +3827,16 @@ function AkariGame() {
   }))), /*#__PURE__*/React.createElement("button", {
     onClick: fireTrap,
     disabled: (myItems.trap || 0) <= 0,
-    className: "plat-btn-hard w-full py-2 px-3 bg-[#FB923C] text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-sm shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none flex items-center justify-between",
+    className: "plat-btn-hard w-full py-1.5 md:py-2 px-2 md:px-3 bg-[#FB923C] text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-xs md:text-sm shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none flex items-center justify-between gap-1",
     title: "\u65B7\u96FB\u9677\u9631\uFF1A\u8B93\u4E00\u4F4D\u5C0D\u624B\u7684\u71C8\u5149\u6688\u6D88\u5931 5 \u79D2"
-  }, /*#__PURE__*/React.createElement("span", null, /*#__PURE__*/React.createElement(PlatIc, {
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "whitespace-nowrap"
+  }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "bolt",
     fallback: "\u26A1"
   }), " \u65B7\u96FB\u9677\u9631"), /*#__PURE__*/React.createElement("span", {
-    className: "font-mono text-xs px-2 py-0.5 bg-white border border-[#1E293B] rounded"
-  }, myItems.trap || 0, "/3"))), /*#__PURE__*/React.createElement("div", {
+    className: "font-mono text-[10px] md:text-xs px-1.5 py-0.5 bg-white border border-[#1E293B] rounded"
+  }, myItems.trap || 0, "/3")))), /*#__PURE__*/React.createElement("div", {
     className: "bg-white border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] flex flex-col gap-2.5"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-between"
@@ -4107,7 +4123,10 @@ function AkariGame() {
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "home",
     fallback: "\uD83C\uDFE0"
-  }), " \u56DE\u9996\u9801")))), frameBody), showSaveModal && !mpOn && /*#__PURE__*/React.createElement("div", {
+  }), " \u56DE\u9996\u9801")))), /*#__PURE__*/React.createElement("div", {
+    ref: platBarRef,
+    className: "shrink-0 w-full relative z-30 overflow-visible"
+  })), frameBody), showSaveModal && !mpOn && /*#__PURE__*/React.createElement("div", {
     className: "fixed inset-0 bg-[#1E293B]/60 z-[70] flex items-center justify-center p-4"
   }, /*#__PURE__*/React.createElement("div", {
     className: "bg-[#FFFAF0] border-4 border-[#1E293B] rounded-[20px] p-6 shadow-[8px_8px_0px_#1E293B] w-full max-w-md animate-popIn"
@@ -4144,11 +4163,6 @@ function AkariGame() {
   }, "\u95DC\u9589"), /*#__PURE__*/React.createElement("button", {
     onClick: handleLoadCode,
     className: "plat-btn-hard flex-1 py-3 bg-[#4ADE80] text-[#1E293B] border-4 border-[#1E293B] rounded-xl font-black shadow-[4px_4px_0px_#1E293B]"
-  }, "\u8F09\u5165\u4EE3\u78BC")))), /*#__PURE__*/React.createElement("div", {
-    className: "fixed bottom-0 left-0 right-0 z-[100] pb-safe overflow-visible"
-  }, /*#__PURE__*/React.createElement("div", {
-    ref: platBarRef,
-    className: "overflow-visible"
-  })));
+  }, "\u8F09\u5165\u4EE3\u78BC")))));
 }
 ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/React.createElement(window.PlatBoundary, null, React.createElement(AkariGame, null)));

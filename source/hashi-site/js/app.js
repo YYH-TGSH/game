@@ -447,6 +447,7 @@ function platAudio() {
       const [tempHeight, setTempHeight] = useState(30);
 
       const [interactionMode, setInteractionMode] = useState(0);
+      const [isPortraitLayout, setIsPortraitLayout] = useState(() => typeof window !== 'undefined' && (window.innerWidth < 1024 || window.innerHeight > window.innerWidth));
       const [drawSubMode, setDrawSubMode] = useState('pen');
 
       const modeIcons = ['🖋️', '✏️', '🖌️'];
@@ -917,9 +918,10 @@ function platAudio() {
         if (screen !== 'game') return;
         let t = null;
         const onWinResize = () => {
+            setIsPortraitLayout(window.innerWidth < 1024 || window.innerHeight > window.innerWidth);
             if (userZoomedRef.current) return; // 使用者手動調過就不自動重算
             if (t) clearTimeout(t);
-            t = setTimeout(() => { applyFitZoom(); }, 200);
+            t = setTimeout(() => { applyFitZoom(); }, 160);
         };
         window.addEventListener('resize', onWinResize);
         window.addEventListener('orientationchange', onWinResize);
@@ -929,6 +931,10 @@ function platAudio() {
             if (t) clearTimeout(t);
         };
       }, [screen]);
+
+      useEffect(function() {
+        if (screen === 'game' && !userZoomedRef.current) { const tid = setTimeout(() => { applyFitZoom(); }, 100); return () => clearTimeout(tid); }
+      }, [isPortraitLayout]);
 
       useEffect(function() {
         if (ripples.length === 0) return;
@@ -2388,7 +2394,7 @@ function platAudio() {
 
       const hashiRulesHtml = () => '<div class="bg-white border-[3px] border-[#1e293b] rounded-xl p-3 text-[#1e293b] shadow-[4px_4px_0px_#1e293b] flex flex-col md:flex-row gap-3"><div class="flex-1"><h3 class="text-sm md:text-base font-black mb-1 border-b-[3px] border-[#4ade80] inline-block pb-0.5">📜 遊戲四大規則</h3><ol class="list-decimal list-outside ml-4 space-y-1 text-xs md:text-sm leading-relaxed font-bold"><li>每個圓圈是一座「島」，數字代表需要幾座橋樑。</li><li>橋樑必須是垂直或水平方向。</li><li>橋樑之間絕對不能交叉或重疊。</li><li>兩座島之間最多架設 2 座橋，且完成時所有島嶼必須全部連通。</li></ol></div><div class="md:w-1/3 bg-[#4ade80]/20 p-2 md:p-3 rounded-xl border-[3px] border-dashed border-[#1e293b] flex flex-col justify-center"><p class="text-[#1e293b] font-black text-xs md:text-sm mb-1">💡 提示與狀態：</p><p class="text-slate-700 text-xs md:text-sm font-bold leading-relaxed">' + ((cLevel && cLevel.description) || '') + '</p><p class="text-slate-700 text-xs md:text-sm font-bold leading-relaxed mt-1">🔗 按「檢查」看島群是否連通、哪座島橋數超額或不足；數字滿足的島會自動淡化打勾。</p></div></div>';
       const platFrameCfgStable = useRef(null);
-      if (!platFrameCfgStable.current) platFrameCfgStable.current = { paper: '#fffaf0', bodyCls: 'flex-1 w-full flex flex-col min-h-0' };
+      if (!platFrameCfgStable.current) platFrameCfgStable.current = { paper: '#fffaf0', bodyCls: 'flex-1 w-full flex flex-col min-h-0 overflow-visible' };
       const platTopCfgStable = useRef(null);
       if (!platTopCfgStable.current) platTopCfgStable.current = {
         accent: '#4ade80', logo: '🌉', name: '數橋 - HASHI', frame: false, rulesRaw: true, rulesHtml: '',
@@ -4181,7 +4187,7 @@ function platAudio() {
 
       if (screen === 'home') {
         return (
-          <div key="hashi-home" className="min-h-screen w-full flex flex-col items-center justify-center p-3 md:p-6 relative overflow-x-hidden animate-fadeIn">
+          <div key="hashi-home" className="h-full w-full flex flex-col items-center justify-center relative overflow-hidden animate-fadeIn">
             <div ref={platHomeRef} className="contents"></div>
             {!platHomeMounted && (
             <React.Fragment>
@@ -4240,7 +4246,7 @@ function platAudio() {
       const tournStartNote = (tournAllPresent && tournAllReady) ? '全員準備好了，等房主開始！' : (tournWaited ? '已等滿 1 分鐘，房主可強制開始' : (!tournAllPresent ? ('等待選手到齊…（或 ' + Math.max(0, 60 - Math.floor(tournWaitMs / 1000)) + ' 秒後可強制開始）') : ('等待全員準備（或 ' + Math.max(0, 60 - Math.floor(tournWaitMs / 1000)) + ' 秒後可強制開始）')));
 
       return (
-        <div key="hashi-game" className="h-screen w-screen p-1 md:p-4 flex flex-col items-center font-sans relative">
+        <div key="hashi-game" className="plat-game-viewport relative font-sans">
           <div ref={platFrameRef} className="w-full max-w-[1200px] flex-1 min-h-0"></div>
           {ptcSlot && ReactDOM.createPortal((
             <React.Fragment>
@@ -4254,20 +4260,8 @@ function platAudio() {
                   {dailyStreak > 0 && (<span className="bg-red-500 text-white px-2 py-1 rounded-md border-2 border-[#1e293b] font-black text-xs md:text-sm shadow-[2px_2px_0px_rgba(0,0,0,0.3)] whitespace-nowrap"><PlatIc name="flame" fallback="🔥" /> x<PlatNum value={dailyStreak} /></span>)}
                 </div>
               )}
-              {isMultiplayer && (<span className="bg-[#4ade80] text-[#1e293b] px-2 py-1 rounded-md border-2 border-slate-800 font-black text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] flex items-center gap-1 whitespace-nowrap self-start">{isHostRef.current ? <React.Fragment><PlatIc name="crown" fallback="👑" /> 主機</React.Fragment> : <React.Fragment><PlatIc name="user" fallback="👤" /> 玩家</React.Fragment>} | 代碼: {roomId}</span>)}
-              <div className="flex gap-1 md:gap-2 flex-wrap items-center w-full">
-                <div className="flex gap-1 md:gap-1.5 flex-wrap items-center ml-auto">
-                  {!isWon && hasSolution && !showSolution && !inRace && (<button onClick={handleShowSolution} className="plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-2.5 md:py-1.5 bg-[#4ade80] text-[#1e293b] border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center gap-1" title="解答"><PlatIc name="bulb" fallback="💡" /><span className="hidden sm:inline">解答</span></button>)}
-                  <button data-hashi-conn onClick={toggleConnCheck} aria-pressed={connOn} className={"plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-2.5 md:py-1.5 border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center gap-1 text-[#1e293b]" + (connOn ? " bg-amber-300" : " bg-white")} title="檢查連通：島群不同色、超額/不足標示（只算實線橋、只影響自己畫面）"><PlatIc name="link" fallback="🔗" /><span className="hidden sm:inline">檢查連通</span></button>
-                  <div className="grid grid-cols-5 gap-1">
-                    <button data-hashi-undo onClick={handleUndo} disabled={isWon || (isMultiplayer && mpMode === 'coop' ? coopHistLen === 0 : history.length === 0)} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-1 text-[#1e293b]" title="復原"><PlatIc name="back" fallback="↩" /><span className="hidden sm:inline">復原</span></button>
-                    <button data-hashi-redo onClick={handleRedo} disabled={isWon || (isMultiplayer && mpMode === 'coop' ? coopFutureLen === 0 : future.length === 0)} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-1 text-[#1e293b]" title="重做"><PlatIc name="redo" fallback="↪" /><span className="hidden sm:inline">重做</span></button>
-                    <button onClick={handleReset} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-red-500 text-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center justify-center gap-1" title="重置"><PlatIc name="refresh" fallback="🔄" /><span className="hidden sm:inline">重置</span></button>
-                    <button onClick={handleRegenerateRandom} disabled={isDailyMode || inRace} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-[#4ADE80] text-[#1e293b] border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-40 flex items-center justify-center gap-1" title="新題"><PlatIc name="dice" fallback="🎲" /><span className="hidden sm:inline">新題</span></button>
-                    <button onClick={() => setShowSaveModal(true)} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center justify-center gap-1" title="存檔/讀檔"><PlatIc name="save" fallback="💾" /><span className="hidden sm:inline">存檔</span></button>
-                  </div>
-                </div>
-              </div>
+              {isMultiplayer && (<span className="mt-1 bg-[#4ade80] text-[#1e293b] px-2 py-0.5 rounded-md border-2 border-slate-800 font-black text-xs shadow-[2px_2px_0px_rgba(30,41,59,1)] flex items-center gap-1 whitespace-nowrap self-start">{isHostRef.current ? <React.Fragment><PlatIc name="crown" fallback="👑" /> 主機</React.Fragment> : <React.Fragment><PlatIc name="user" fallback="👤" /> 玩家</React.Fragment>} | 代碼: {roomId}</span>)}
+
             </React.Fragment>
           ), ptcSlot)}
           {frameBody && ReactDOM.createPortal((
@@ -4508,7 +4502,8 @@ function platAudio() {
               </div>
             )}
 
-            <div className={"relative z-0 flex-1 flex flex-col min-h-0 bg-[#FFFAF0]" + ((raceState === 'spectating' || (inRace && raceWaiting && finishViewMode === 'god')) ? " hidden" : "")}>
+            <div className="relative z-0 flex-1 flex flex-col min-h-0 bg-[#FFFAF0] overflow-visible">
+            <div className={"flex-1 min-h-0 overflow-hidden flex " + (isPortraitLayout ? "flex-col" : "flex-row") + ((raceState === 'spectating' || (inRace && raceWaiting && finishViewMode === 'god')) ? " hidden" : "")}>
 
               {isGenerating && (
                 <div className="absolute inset-0 z-[40] flex items-center justify-center pointer-events-none">
@@ -4518,22 +4513,9 @@ function platAudio() {
                 </div>
               )}
 
-              {inRace && (raceState === 'racing' || raceState === 'finished') && myItems.length > 0 && (
-                <div data-fly-me="items" className="plat-item-rail absolute bottom-20 left-1/2 -translate-x-1/2 z-[45] flex items-end gap-4">
-                  {BRAWL_BAR_ORDER.filter(k => myItems.indexOf(k) >= 0).map(k => {
-                    const meta = BRAWL_ITEMS.find(x => x.key === k);
-                    const cnt = myItems.filter(x => x === k).length;
-                    return (
-                      <button key={k} onClick={() => useBrawlItem(k)} disabled={raceState !== 'racing'} className="plat-btn-hard plat-btn-hard-3 anim-item relative w-14 h-14 md:w-16 md:h-16 rounded-full bg-[#fffaf0] text-[#1e293b] border-4 border-slate-800 shadow-[3px_3px_0px_rgba(30,41,59,1)] flex flex-col items-center justify-center disabled:opacity-40">
-                        <span className="text-[22px] md:text-2xl leading-none"><PlatIc name={k === 'bomb' ? 'bomb' : (k === 'fog' ? 'fog' : 'gift')} fallback={meta.icon} /></span>
-                        <span className="text-[9px] font-black text-slate-600 leading-tight mt-0.5">{meta.name}</span>
-                        {cnt > 1 && <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-black w-5 h-5 rounded-full border-2 border-white flex items-center justify-center"><PlatNum value={cnt} /></span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
 
+
+              <div className="flex-1 min-h-0 min-w-0 flex flex-col relative overflow-hidden">
               {connOn && (
                 <div data-hashi-conn-banner className="shrink-0 relative z-30 flex items-center gap-2 flex-wrap px-3 py-1.5 bg-amber-100 border-b-[3px] border-slate-800 text-[#1e293b]">
                   <span className="font-black text-xs md:text-sm flex items-center gap-1"><PlatIc name="link" fallback="🔗" /> {boardCheck.groupCount <= 1 ? '全部連成同一島群' : ('分成 ' + boardCheck.groupCount + ' 個島群（不同色）')}</span>
@@ -4543,7 +4525,7 @@ function platAudio() {
                 </div>
               )}
 
-              <div ref={zoomContainerRef} className="p-2 md:p-6 flex-1 overflow-auto custom-scrollbar plat-chat-clear relative z-0">
+              <div ref={zoomContainerRef} className="p-2 md:p-4 flex-1 min-h-0 overflow-auto custom-scrollbar plat-chat-clear relative z-0 flex flex-col">
                 <div key={boardFadeKey} className="flex justify-center items-center min-w-max min-h-max m-auto pb-2 pr-2 animate-boardFade" style={raceState === 'countdown' ? { filter: 'blur(18px)', pointerEvents: 'none' } : { transition: 'filter 0.3s' }}>
                   <svg
                     ref={svgRef}
@@ -4952,10 +4934,66 @@ function platAudio() {
               </div>
 
               {inRace && raceWaiting && finishViewMode === 'my' && (
-                <div className="absolute bottom-20 inset-x-0 flex justify-center z-50 pointer-events-none">
+                <div className="absolute bottom-4 inset-x-0 flex justify-center z-50 pointer-events-none">
                   <button onClick={() => setFinishViewMode('god')} className="plat-btn-hard plat-btn-hard-6 pointer-events-auto bg-[#4ADE80] text-[#1E293B] border-4 border-[#1E293B] px-5 py-2.5 rounded-full shadow-[4px_4px_0_#1E293B] font-black flex items-center gap-2 text-sm">👁️ 上帝視角</button>
                 </div>
               )}
+              </div>
+
+              <aside className={isPortraitLayout
+                ? "w-full shrink-0 border-t-[3px] border-slate-800 bg-[#FFFAF0] px-2.5 py-2 flex flex-col gap-1.5 max-h-[44%] overflow-y-auto custom-scrollbar z-20"
+                : "w-[320px] xl:w-[340px] shrink-0 border-l-[3px] border-slate-800 bg-[#FFFAF0] p-3 flex flex-col gap-2.5 overflow-y-auto custom-scrollbar z-20"}>
+                {inRace && (raceState === 'racing' || raceState === 'finished') && (
+                  <div data-fly-me="items" className="plat-item-rail bg-white border-[3px] border-slate-800 rounded-xl p-2 shadow-[3px_3px_0_#1e293b] shrink-0">
+                    {!isPortraitLayout && (
+                      <div className="flex items-center justify-between px-0.5 mb-1.5">
+                        <span className="text-[11px] font-black text-slate-800">大亂鬥道具</span>
+                        <span className="text-[10px] font-black text-slate-500">上限 3</span>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {['gift', 'fog', 'bomb'].map(k => {
+                        const meta = BRAWL_ITEMS.find(x => x.key === k) || { key: k, name: k === 'gift' ? '禮物' : (k === 'fog' ? '迷霧' : '拆橋'), icon: k === 'gift' ? '🎁' : (k === 'fog' ? '🌫️' : '💣') };
+                        const cnt = myItems.filter(x => x === k).length;
+                        const activeBg = k === 'gift' ? 'bg-[#4ADE80]' : (k === 'fog' ? 'bg-[#E2E8F0]' : 'bg-[#FB923C]');
+                        return (
+                          <button key={k} type="button" onClick={() => useBrawlItem(k)} disabled={raceState !== 'racing' || cnt <= 0}
+                            className={"plat-btn-hard plat-btn-hard-2 relative flex flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-slate-800 px-1 py-1.5 font-black text-[11px] shadow-[2px_2px_0_#1e293b] " + (cnt > 0 && raceState === 'racing' ? (activeBg + " text-[#1e293b] anim-item cursor-pointer") : "bg-slate-100 text-slate-400 opacity-70 cursor-not-allowed shadow-none")}>
+                            <span className="flex items-center gap-0.5 whitespace-nowrap"><PlatIc name={k === 'bomb' ? 'bomb' : (k === 'fog' ? 'fog' : 'gift')} fallback={meta.icon} /><span>{meta.name}</span></span>
+                            <span className="font-mono text-[10px] bg-white border border-slate-800 text-slate-800 rounded px-1.5 leading-tight"><PlatNum value={cnt} />/3</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div className="bg-white border-[3px] border-slate-800 rounded-xl p-2.5 shadow-[3px_3px_0_#1e293b] flex flex-col gap-2 shrink-0">
+                  {!isPortraitLayout && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-black text-slate-800">橋樑操作與狀態</span>
+                      <span className="text-[10px] font-bold text-slate-500">{connOn ? ('完成 ' + boardCheck.done.length + '/' + boardCheck.total) : '連線配對'}</span>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <button type="button" onClick={() => setInteractionMode(0)} className={"plat-btn-hard plat-btn-hard-2 py-1.5 px-1 border-2 border-slate-800 rounded-lg font-black text-xs shadow-[2px_2px_0_#1e293b] " + (interactionMode === 0 ? "bg-[#4ade80] text-[#1e293b]" : "bg-[#f1f5f9] text-slate-600")}>🖋️ 畫筆</button>
+                    <button type="button" onClick={() => setInteractionMode(1)} className={"plat-btn-hard plat-btn-hard-2 py-1.5 px-1 border-2 border-slate-800 rounded-lg font-black text-xs shadow-[2px_2px_0_#1e293b] " + (interactionMode === 1 ? "bg-[#4ade80] text-[#1e293b]" : "bg-[#f1f5f9] text-slate-600")}>✏️ 草稿</button>
+                    <button type="button" onClick={() => setInteractionMode(2)} className={"plat-btn-hard plat-btn-hard-2 py-1.5 px-1 border-2 border-slate-800 rounded-lg font-black text-xs shadow-[2px_2px_0_#1e293b] " + (interactionMode === 2 ? "bg-[#4ade80] text-[#1e293b]" : "bg-[#f1f5f9] text-slate-600")}>🖌️ 塗鴉</button>
+                  </div>
+                  <div className="grid grid-cols-5 gap-1">
+                    <button data-hashi-undo onClick={handleUndo} disabled={isWon || (isMultiplayer && mpMode === 'coop' ? coopHistLen === 0 : history.length === 0)} className="plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-white border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] disabled:opacity-45 disabled:shadow-none flex items-center justify-center gap-0.5 text-[#1e293b] whitespace-nowrap" title="復原"><PlatIc name="back" fallback="↩" /><span>復原</span></button>
+                    <button data-hashi-redo onClick={handleRedo} disabled={isWon || (isMultiplayer && mpMode === 'coop' ? coopFutureLen === 0 : future.length === 0)} className="plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-white border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] disabled:opacity-45 disabled:shadow-none flex items-center justify-center gap-0.5 text-[#1e293b] whitespace-nowrap" title="重做"><PlatIc name="redo" fallback="↪" /><span>重做</span></button>
+                    <button onClick={handleReset} className="plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-red-500 text-white border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] flex items-center justify-center gap-0.5 whitespace-nowrap" title="重置"><PlatIc name="refresh" fallback="🔄" /><span>重置</span></button>
+                    <button onClick={handleRegenerateRandom} disabled={isDailyMode || inRace} className="plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-[#4ADE80] text-[#1e293b] border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] disabled:opacity-45 flex items-center justify-center gap-0.5 whitespace-nowrap" title="新題"><PlatIc name="dice" fallback="🎲" /><span>新題</span></button>
+                    <button onClick={() => setShowSaveModal(true)} className="plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] flex items-center justify-center gap-0.5 whitespace-nowrap" title="存檔/讀檔"><PlatIc name="save" fallback="💾" /><span>存檔</span></button>
+                  </div>
+                  <div className="flex gap-1.5 flex-wrap">
+                    <button data-hashi-conn onClick={toggleConnCheck} aria-pressed={connOn} className={"plat-btn-hard plat-btn-hard-2 flex-1 py-1.5 px-2 border-2 border-[#1e293b] rounded-lg font-black text-xs shadow-[2px_2px_0_#1e293b] flex items-center justify-center gap-1 text-[#1e293b] whitespace-nowrap" + (connOn ? " bg-amber-300" : " bg-[#f1f5f9]")} title="檢查連通"><PlatIc name="link" fallback="🔗" /><span>檢查連通</span></button>
+                    {!isWon && hasSolution && !showSolution && !inRace && (<button onClick={handleShowSolution} className="plat-btn-hard plat-btn-hard-2 flex-1 py-1.5 px-2 bg-[#4ade80] text-[#1e293b] border-2 border-[#1e293b] rounded-lg font-black text-xs shadow-[2px_2px_0_#1e293b] flex items-center justify-center gap-1 whitespace-nowrap" title="解答"><PlatIc name="bulb" fallback="💡" /><span>解答</span></button>)}
+                  </div>
+                </div>
+              </aside>
+            </div>
 
               {(raceState === 'spectating' || (inRace && raceWaiting && finishViewMode === 'god')) && (
                 <div className="relative z-0 flex-1 min-h-0 overflow-y-auto p-4 plat-chat-clear">
@@ -5013,7 +5051,7 @@ function platAudio() {
                 </div>
               )}
 
-              {typeof window.PlatBar !== 'undefined' ? (<div ref={platBarRef} className="shrink-0 relative z-30"></div>) : (<React.Fragment>
+              {typeof window.PlatBar !== 'undefined' ? (<div ref={platBarRef} className="shrink-0 w-full relative z-30 overflow-visible"></div>) : (<React.Fragment>
               {/* 底部工具列（比照數獨排列：左縮放 / 右模式切換，繪圖子工具居中） */}
               <div className="shrink-0 bg-[#FFFFFF] border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-1 px-3 md:px-6 shadow-[0_-4px_0_#1E293B] relative z-30">
                 <div className="flex items-center gap-1.5 md:gap-3 bg-slate-100 p-1 rounded-xl border-2 border-slate-300 relative">

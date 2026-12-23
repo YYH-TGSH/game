@@ -146,7 +146,8 @@ function SudokuGame() {
     const collapseRules = () => { if (typeof window !== 'undefined' && window.PlatTopCard) window.PlatTopCard.setRulesOpen(false); };
     const platHomeRef = useRef(null);
     const [platHomeMounted, setPlatHomeMounted] = useState(false);
-    const [rulesOpenUi, setRulesOpenUi] = useState(true); // 規則開合的 React 鏡像（僅供對局說明列 {!rulesOpenUi 隱藏} 用；真值在殼 PlatTopCard，PTC update effect 每 render 同步）
+    const [rulesOpenUi, setRulesOpenUi] = useState(false); // 規則開合的 React 鏡像（預設收合以最大化棋盤可視區）
+    const [isPortraitLayout, setIsPortraitLayout] = useState(() => typeof window !== 'undefined' && (window.innerWidth < 1024 || window.innerHeight > window.innerWidth));
     const platFrameRef = useRef(null);
     const [frameBody, setFrameBody] = useState(null);
     const [ptcSlot, setPtcSlot] = useState(null);
@@ -1792,6 +1793,31 @@ function SudokuGame() {
         showToast("🧽 已清除該格內容");
     };
 
+    const handleClearBtn = () => {
+        if (isWon || interactionMode >= 2 || winner || matchPhase !== 'playing' || isSpectator) return;
+        if (selectedCellId) {
+            const cur = stateRef.current.isBrawlMode ? stateRef.current.localCells : stateRef.current.cells;
+            const targetIdx = cur.findIndex(c => c.id === selectedCellId);
+            if (targetIdx !== -1) {
+                const target = cur[targetIdx];
+                if (isCellFrozen(selectedCellId)) { frozenToast('清除'); return; }
+                if (target.isGiven || target.isSystemRevealed) { showToast("⚠️ 題目格無法清除"); return; }
+                if (target.value !== null) { clearCell(selectedCellId); return; }
+                if (target.drafts && target.drafts.length > 0) {
+                    recordUndo(cur);
+                    const nextCells = [...cur];
+                    nextCells[targetIdx] = { ...target, drafts: [] };
+                    if (stateRef.current.isBrawlMode) syncState({ localCells: nextCells }, false);
+                    else syncState({ cells: nextCells });
+                    showToast("🧽 已清除該格筆記");
+                    return;
+                }
+            }
+        }
+        if (selectedChar !== null) { setSelectedChar(null); showToast("已取消選取數字"); return; }
+        showToast("請先點選要清除的格子");
+    };
+
     const handlePointerDown = (e) => {
         if (matchPhase !== 'playing' || isSpectator) return;
         if (e.cancelable) e.preventDefault(); // 先宣示這次點按由遊戲處理：擋掉瀏覽器拿它去做手勢仲裁/滑鼠事件合成的起點（觸控筆同點連點時第二下被 claim 的主因之一）
@@ -2114,6 +2140,7 @@ function SudokuGame() {
         const padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
         const cw = container.clientWidth - padL - padR;
         let ch = container.clientHeight - padT - padB;
+        if (cw <= 24 || ch <= 24) return;
         const barEl = platBarRef.current && platBarRef.current.firstElementChild;
         if (barEl) {
             const br = barEl.getBoundingClientRect(); const cr = container.getBoundingClientRect();
@@ -2153,11 +2180,21 @@ function SudokuGame() {
     };
 
     useEffect(() => {
+        const onWinResize = () => {
+            setIsPortraitLayout(window.innerWidth < 1024 || window.innerHeight > window.innerWidth);
+            if (screen === 'game') setTimeout(() => recalculateZoom(zoomModeIdxRef.current), 60);
+        };
+        window.addEventListener('resize', onWinResize);
+        window.addEventListener('orientationchange', onWinResize);
+        return () => { window.removeEventListener('resize', onWinResize); window.removeEventListener('orientationchange', onWinResize); };
+    }, [screen, svgW, svgH]);
+
+    useEffect(() => {
         if (screen === 'game' && levelData && levelData.cells.length > 0) {
             const tid = setTimeout(() => recalculateZoom(zoomModeIdxRef.current), 100);
             return () => clearTimeout(tid);
         }
-    }, [levelData, screen]);
+    }, [levelData, screen, isPortraitLayout, svgW, svgH]);
 
     const handleCellClick = (cellId) => {
         if (isLongPressTriggered.current) return; // 防長按後觸發點擊
@@ -2656,7 +2693,7 @@ function SudokuGame() {
     };
 
     const platFrameCfgStable = useRef(null);
-    if (!platFrameCfgStable.current) platFrameCfgStable.current = { paper: '#fffaf0', bodyCls: 'flex-1 w-full flex flex-col min-h-0' }; // body 無 padding：玩家列/盤面容器自帶間距（遷移前自有框同形）
+    if (!platFrameCfgStable.current) platFrameCfgStable.current = { paper: '#fffaf0', bodyCls: 'flex-1 w-full flex flex-col min-h-0 overflow-visible' }; // body 無 padding：玩家列/盤面容器自帶間距（遷移前自有框同形）
     const platTopCfgStable = useRef(null);
     if (!platTopCfgStable.current) platTopCfgStable.current = {
         accent: '#ffcc00', logo: '🔢', name: '數獨 - SUDOKU', frame: false,
@@ -2715,7 +2752,7 @@ function SudokuGame() {
         setScreen('game');
         setMatchPhase('playing');
         setIsBrawlMode(false);
-        if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(true);
+        if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(false);
         setIsGenerating(true); setWinner(null); isWinnerDeclaredRef.current = false;
         setTimeout(() => {
             generateDailySudoku(dateStr, setGenProgress).then(newData => {
@@ -2760,8 +2797,8 @@ function SudokuGame() {
         switchToOffline();
         setScreen('game');
         setMatchPhase('waiting');
-        setIsBrawlMode(false); setIsBrawlMode(false); // 確保是純單機模式
-        if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(true);
+        setIsBrawlMode(false);
+        if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(false);
     };
 
     const handleSaveCode = () => {
@@ -2883,7 +2920,7 @@ function SudokuGame() {
             let solution = null; if (isGR) solution = getSolutionGrid(newData.cells, newData.sizeDef);
             const initLocalCells = JSON.parse(JSON.stringify(newData.cells));
             syncState({ sizeId: sId, diffId: dId, levelData: newData, cells: initLocalCells, localCells: initLocalCells, strokes: [], startTime: Date.now(), isBrawlMode: isBrawl, winner: null, matchEndTime: null, solutionGrid: solution, isGenerating: false, selectedChar: null, keyMapping: newData.sizeDef.chars, finishViewMode: keepSpec ? 'god' : 'my' }, true);
-            setIsWon(false); resetUndo(); if (sId !== sizeId) { setZoomLevel(1); setZoomModeIdx(0); }
+            setIsWon(false); resetUndo(); if (sId !== sizeId) { setZoomModeIdx(3); zoomModeIdxRef.current = 3; }
             setEndTime(null); setHideVictoryModal(false); setSelectedChar(null); setGenProgress("");
         };
         const abortCurrentGen = () => { // PlatGenerating 返回：作廢待套用（單機回設定 modal；房主不發 INIT 並全員回房間頁、房間不變）
@@ -3570,7 +3607,7 @@ function SudokuGame() {
 
     if (screen === 'home') {
         return (
-            <div key="sudoku-home" className="min-h-screen w-full flex flex-col items-center justify-center p-3 md:p-6 relative overflow-x-hidden animate-fadeIn">
+            <div key="sudoku-home" className="h-full w-full flex flex-col items-center justify-center relative overflow-hidden animate-fadeIn">
                 <div ref={platHomeRef} className="contents"></div>
                 {!platHomeMounted && (
                 <React.Fragment>
@@ -3626,7 +3663,7 @@ function SudokuGame() {
     const tournStartNote = (tournAllPresent && tournAllReady) ? '全員準備好了，等房主開始！' : (tournWaited ? '已等滿 1 分鐘，房主可強制開始' : (!tournAllPresent ? ('等待選手到齊…（或 ' + Math.max(0, 60 - Math.floor(tournWaitMs / 1000)) + ' 秒後可強制開始）') : ('等待全員準備（或 ' + Math.max(0, 60 - Math.floor(tournWaitMs / 1000)) + ' 秒後可強制開始）')));
 
     return (
-        <div key="sudoku-game" className="h-screen w-screen p-1 md:p-2 flex flex-col items-center font-sans relative">
+        <div key="sudoku-game" className="plat-game-viewport relative font-sans">
 
             {matchPhase === 'waiting' && (
                 <div className="absolute inset-0 z-[65] flex items-center justify-center bg-slate-900/80 pointer-events-auto p-4 overflow-y-auto">
@@ -3836,39 +3873,34 @@ function SudokuGame() {
             <div ref={platFrameRef} className="w-full max-w-[1200px] flex-1 min-h-0"></div>
             {ptcSlot && ReactDOM.createPortal((
                 <React.Fragment>
-                    {isMultiplayer && (
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="bg-emerald-400 text-slate-900 px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(30,41,59,1)] flex items-center gap-1 whitespace-nowrap shrink-0">代碼: {roomId}</span>
-                            <button
-                                onClick={() => {
-                                    if (isHostRef.current) {
-                                        const currentMode = stateRef.current.isBrawlMode ? 'brawl' : 'coop';
-                                        const nextMode = currentMode === 'coop' ? 'ghost' : (currentMode === 'ghost' ? 'brawl' : 'coop');
-                                        generateAndSync(sizeId, diffId, nextMode);
-                                    }
-                                }}
-                                disabled={!isHostRef.current}
-                                className={`${isBrawlMode ? 'bg-purple-600' : 'bg-sky-400'} text-white px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(30,41,59,1)] flex items-center gap-1 whitespace-nowrap shrink-0 ${isHostRef.current ? 'cursor-pointer hover:translate-y-[1px] hover:shadow-none active:translate-y-[2px] transition-all' : 'opacity-90 cursor-default'}`}
-                                title={isHostRef.current ? "點擊切換競賽模式（將會重新出題）" : "僅房主可切換模式"}
-                            >
-                                {isBrawlMode ? '⚔️ 大亂鬥' : '🌐 合作模式'}
-                            </button>
+                    {(isMultiplayer || !isMultiplayer || isHostRef.current) && (
+                        <div className="mt-1 flex items-center gap-1.5 flex-nowrap w-full overflow-x-auto hide-scrollbar">
+                            {isMultiplayer && (
+                                <span className="bg-emerald-400 text-slate-900 px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-xs shadow-[1px_1px_0px_rgba(30,41,59,1)] flex items-center gap-1 whitespace-nowrap shrink-0">代碼: {roomId}</span>
+                            )}
+                            {isMultiplayer && (
+                                <button
+                                    onClick={() => {
+                                        if (isHostRef.current) {
+                                            const currentMode = stateRef.current.isBrawlMode ? 'brawl' : 'coop';
+                                            const nextMode = currentMode === 'coop' ? 'ghost' : (currentMode === 'ghost' ? 'brawl' : 'coop');
+                                            generateAndSync(sizeId, diffId, nextMode);
+                                        }
+                                    }}
+                                    disabled={!isHostRef.current}
+                                    className={`${isBrawlMode ? 'bg-purple-600' : 'bg-sky-400'} text-white px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-xs shadow-[1px_1px_0px_rgba(30,41,59,1)] flex items-center gap-1 whitespace-nowrap shrink-0 ${isHostRef.current ? 'cursor-pointer hover:translate-y-[1px] hover:shadow-none active:translate-y-[2px] transition-all' : 'opacity-90 cursor-default'}`}
+                                    title={isHostRef.current ? "點擊切換競賽模式（將會重新出題）" : "僅房主可切換模式"}
+                                >
+                                    {isBrawlMode ? '⚔️ 大亂鬥' : '🌐 合作模式'}
+                                </button>
+                            )}
+                            {(!isMultiplayer || isHostRef.current) && (
+                                <button onClick={() => setShowBrawlSettings(true)} className="bg-slate-700 text-white px-2 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-xs shadow-[1px_1px_0px_rgba(30,41,59,1)] hover:translate-y-[1px] hover:shadow-none active:translate-y-[2px] transition-all whitespace-nowrap shrink-0 ml-auto">
+                                    <PlatIc name="gear" fallback="⚙️" /> 設定
+                                </button>
+                            )}
                         </div>
                     )}
-                    <div className="flex gap-1.5 items-center w-full">
-                        {(!isMultiplayer || isHostRef.current) && (
-                            <button onClick={() => setShowBrawlSettings(true)} className="bg-slate-700 text-white px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(30,41,59,1)] hover:translate-y-[1px] hover:shadow-none active:translate-y-[2px] transition-all shrink-0">
-                                <PlatIc name="gear" fallback="⚙️" /> 設定
-                            </button>
-                        )}
-                        <div className="grid grid-cols-5 gap-1.5 items-center ml-auto shrink-0">
-                            <button data-sudoku-undo onClick={handleUndo} disabled={isWon || isSpectator || (isMultiplayer && !isBrawlMode ? coopHistLen === 0 : history.length === 0)} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-white border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-1 text-[#1e293b] shrink-0" title="復原"><PlatIc name="back" fallback="↩" /><span className="hidden sm:inline">復原</span></button>
-                            <button data-sudoku-redo onClick={handleRedo} disabled={isWon || isSpectator || (isMultiplayer && !isBrawlMode ? coopFutureLen === 0 : future.length === 0)} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-white border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-1 text-[#1e293b] shrink-0" title="重做"><PlatIc name="redo" fallback="↪" /><span className="hidden sm:inline">重做</span></button>
-                            <button onClick={handleReset} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-red-500 text-white border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center justify-center gap-1 shrink-0" title="重置"><PlatIc name="refresh" fallback="🔄" /><span className="hidden sm:inline">重置</span></button>
-                            <button onClick={handlePlayAgain} disabled={isMultiplayer && !isHost} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-[#FFCC00] text-[#1e293b] border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1 shrink-0" title="新題"><PlatIc name="dice" fallback="🎲" /><span className="hidden sm:inline">新題</span></button>
-                            <button onClick={() => setShowSaveModal(true)} className="plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center justify-center gap-1 shrink-0" title="存檔/讀檔"><PlatIc name="save" fallback="💾" /><span className="hidden sm:inline">存檔</span></button>
-                        </div>
-                    </div>
                 </React.Fragment>
             ), ptcSlot)}
             {frameBody && ReactDOM.createPortal((
@@ -3937,7 +3969,7 @@ function SudokuGame() {
                     </div>
                 )}
 
-                <div className="relative z-0 flex-1 flex flex-col md:flex-row-reverse min-h-0 bg-[#fffaf0]">
+                <div className={`relative z-0 flex-1 min-h-0 bg-[#fffaf0] flex ${isPortraitLayout ? 'flex-col' : 'flex-row'} overflow-hidden`}>
 
                     {isGenerating && (
                         <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center pointer-events-none bg-[#fffaf0]/80">
@@ -3958,48 +3990,7 @@ function SudokuGame() {
                         </div>
                     )}
 
-                    {/* 頂部數字鍵盤：套用干擾洗牌邏輯與翻轉特效 + 反擊橫幅與 ⇄ 標記 */}
-                    {!isSpectator && (
-                        <div className="bg-[#FFFAF0] border-b-[3px] md:border-b-0 md:border-l-[3px] border-slate-800 shrink-0 z-20 select-none md:w-[260px] lg:w-[300px] md:flex md:flex-col md:justify-center md:px-4 md:py-4 md:pb-24">
-                            {swappedPair && (
-                                <div className="mx-2 mt-1.5 px-3 py-1.5 bg-[#FFFAF0] border-2 border-slate-800 rounded-xl shadow-[2px_2px_0_#1E293B] flex items-center justify-center gap-2 text-xs md:text-sm font-black text-slate-800 flex-wrap">
-                                    <span>💥 遭到 {swappedBy || '對手'} 反擊：數字 {swappedPair[0]} 與 {swappedPair[1]} 按鍵已對調</span>
-                                    <span className="px-2 py-0.5 bg-[#4ADE80] border-2 border-slate-800 rounded-full text-[11px] font-black text-slate-900 shrink-0">本局持續</span>
-                                </div>
-                            )}
-                            <div className={`plat-keypad flex flex-nowrap gap-0.5 sm:gap-1 md:gap-2.5 justify-center w-full px-1 sm:px-2 py-2 md:py-3 md:grid md:content-center ${keyMapping.length <= 4 ? 'md:grid-cols-2' : (keyMapping.length > 9 ? 'md:grid-cols-4' : 'md:grid-cols-3')}`} style={{ perspective: '1000px' }}>
-                                {keyMapping.map((c, idx) => {
-                                    const isCompleted = completedChars.has(c);
-                                    const isFlipping = flippedKeys.includes(idx);
-                                    const isSwapped = !!(swappedPair && (swappedPair[0] === c || swappedPair[1] === c));
-
-                                    return (
-                                        <button
-                                            key={`keybtn-${idx}`}
-                                            onPointerDown={(e) => { const trk = platTapNew({ slop: 22 }); trk.down(e.clientX, e.clientY, Date.now()); padTapRef.current = { c: c, trk: trk }; }}
-                                            onPointerUp={(e) => { const pt2 = padTapRef.current; padTapRef.current = null; if (pt2) { const r = pt2.trk.up(e.clientX, e.clientY, Date.now()); supTrk().markSuppress(Date.now()); if (pt2.c === c && r.type === 'tap') onNumClick({ preventDefault: () => {} }, c); } }}
-                                            onPointerCancel={() => { const pt2 = padTapRef.current; padTapRef.current = null; if (pt2) pt2.trk.cancel(); }}
-                                            onClick={(e) => { if (supTrk().shouldSuppressClick(Date.now())) return; onNumClick(e, c); }}
-                                            title={isCompleted ? `已經填滿 ${c}` : `點擊選取 ${c}`}
-                                            className={`relative select-none flex-1 min-w-[24px] max-w-[48px] md:min-w-0 md:max-w-none aspect-square rounded-md sm:rounded-lg md:rounded-xl text-sm sm:text-lg md:text-2xl font-black border-2 md:border-[3px] border-slate-800 flex items-center justify-center p-0 key-btn ${keyMapping.length > 9 ? 'plat-key-many' : (keyMapping.length <= 4 ? 'plat-key-few' : '')}
-                           ${isFlipping ? 'anim-key-flip' : ''}
-                           ${isSwapped ? 'bg-[#4ADE80] border-2 border-dashed border-slate-800 text-slate-900 shadow-[2px_2px_0_#1E293B]' : (isCompleted ? 'bg-[#e2e8f0] text-[#475569] opacity-60 cursor-pointer shadow-none' :
-                                                    selectedChar === c ? 'bg-[#ffcc00] text-[#1e293b] scale-110 shadow-[2px_2px_0px_rgba(30,41,59,1)] sm:shadow-[4px_4px_0px_rgba(30,41,59,1)] hover:scale-110' : 'bg-white text-[#1e293b] hover:bg-[#fef3c7] shadow-[1px_1px_0px_rgba(30,41,59,1)] sm:shadow-[2px_2px_0px_rgba(30,41,59,1)]')}
-                           ${!isCompleted && !isFlipping ? 'active:translate-y-1 active:shadow-none' : ''}`}
-                                        >
-                                            {c}
-                                            {isSwapped && (
-                                                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-[#1E293B] text-[#4ADE80] rounded-full text-[10px] font-black flex items-center justify-center leading-none border border-slate-800">⇄</span>
-                                            )}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
-
-
-                    <div ref={zoomContainerRef} className="px-2 pt-2 pb-28 md:px-6 md:pt-6 md:pb-24 flex-1 overflow-auto custom-scrollbar plat-chat-clear relative z-0 flex flex-col">
+                    <div ref={zoomContainerRef} className="flex-1 min-h-0 min-w-0 px-2 py-2 md:px-4 md:py-3 overflow-auto custom-scrollbar plat-chat-clear relative z-0 flex flex-col">
                         {isSpectator || (isBrawlMode && winner && finishViewMode === 'god') ? (
                             isBrawlMode ? renderHostGodView() : (
                                 <div className="flex-1 flex flex-col items-center justify-center min-h-[400px]">
@@ -4033,7 +4024,7 @@ function SudokuGame() {
                                 </div>
                             )
                         ) : (
-                            <div className="flex justify-center items-center min-w-max min-h-max m-auto pb-32 pr-20" style={countdownValue !== null ? { filter: 'blur(18px)', pointerEvents: 'none' } : { transition: 'filter 0.3s' }}>
+                            <div className="flex justify-center items-center min-w-max min-h-max m-auto p-1" style={countdownValue !== null ? { filter: 'blur(18px)', pointerEvents: 'none' } : { transition: 'filter 0.3s' }}>
                                 {!isGenerating && <svg
                                     ref={svgRef}
                                     onPointerMove={handlePointerMove}
@@ -4402,9 +4393,119 @@ function SudokuGame() {
                     )}
 
 
-                    {/* === 道具/禮物按鈕區塊已整合至漂浮選單 === */}
+
+                    {!isSpectator && (() => {
+                        const giftCount = (unopenedGifts[myId] && unopenedGifts[myId].length) ? unopenedGifts[myId].length : 0;
+                        const balloonCount = myWeapons.filter(w => w === 'balloon').length;
+                        const eraserCount = myWeapons.filter(w => w === 'eraser').length;
+                        const showItemRail = matchPhase === 'playing' && (isBrawlMode || giftCount > 0);
+                        const activeBoardCells = isBrawlMode ? localCells : cells;
+                        const remCells = activeBoardCells.filter(c => c.value === null).length;
+                        const kpColsCls = keyMapping.length <= 4
+                            ? (isPortraitLayout ? 'grid-cols-4' : 'grid-cols-2')
+                            : (keyMapping.length > 9 ? 'grid-cols-4' : (isPortraitLayout ? 'grid-cols-5' : 'grid-cols-3'));
+                        const showRemTile = isPortraitLayout && keyMapping.length === 9;
+                        return (
+                            <div className={isPortraitLayout
+                                ? 'w-full shrink-0 border-t-[3px] border-slate-800 bg-[#FFFAF0] px-2 py-2 flex flex-col gap-1.5 max-h-[50%] overflow-y-auto custom-scrollbar z-20 select-none'
+                                : 'w-[330px] xl:w-[360px] shrink-0 border-l-[3px] border-slate-800 bg-[#FFFAF0] p-3 flex flex-col gap-2.5 overflow-y-auto custom-scrollbar z-20 select-none'}>
+                                {showItemRail && (
+                                    <div data-fly-me="items" className="plat-item-rail bg-white border-[3px] border-slate-800 rounded-xl p-1.5 md:p-2 shadow-[3px_3px_0_#1e293b] shrink-0">
+                                        {!isPortraitLayout && (
+                                            <div className="flex items-center justify-between px-0.5 mb-1.5">
+                                                <span className="text-[11px] font-black text-slate-800 tracking-wide">對局道具與禮物</span>
+                                                <span className="text-[10px] font-black text-slate-500">上限 3</span>
+                                            </div>
+                                        )}
+                                        <div className="grid grid-cols-3 gap-1.5">
+                                            <button id="btn-open-gift" type="button" onClick={() => { if (giftCount > 0) handleOpenGift(); }} disabled={giftCount === 0}
+                                                className={`plat-btn-hard plat-btn-hard-2 relative flex items-center justify-center gap-1 rounded-lg border-2 border-slate-800 px-1.5 py-1.5 font-black text-[11px] shadow-[2px_2px_0_#1e293b] ${giftCount > 0 ? 'bg-[#ffcc00] text-[#1e293b] animate-pulse cursor-pointer' : 'bg-slate-100 text-slate-400 opacity-75 cursor-not-allowed shadow-none'}`}>
+                                                <PlatIc name="gift" fallback="🎁" />
+                                                <span>禮物</span>
+                                                <span className="font-mono text-[10px]">{giftCount}/3</span>
+                                            </button>
+                                            <button type="button" onClick={() => { if (balloonCount > 0) handleUseWeapon('balloon'); }} disabled={balloonCount === 0}
+                                                className={`plat-btn-hard plat-btn-hard-2 relative flex items-center justify-center gap-1 rounded-lg border-2 border-slate-800 px-1.5 py-1.5 font-black text-[11px] shadow-[2px_2px_0_#1e293b] ${balloonCount > 0 ? 'bg-[#60a5fa] text-[#1e293b] anim-weapon cursor-pointer' : 'bg-slate-100 text-slate-400 opacity-75 cursor-not-allowed shadow-none'}`}>
+                                                <PlatIc name="drop" fallback="💧" />
+                                                <span>水球</span>
+                                                <span className="font-mono text-[10px]">{balloonCount}/3</span>
+                                            </button>
+                                            <button type="button" onClick={() => { if (eraserCount > 0) handleUseWeapon('eraser'); }} disabled={eraserCount === 0}
+                                                className={`plat-btn-hard plat-btn-hard-2 relative flex items-center justify-center gap-1 rounded-lg border-2 border-slate-800 px-1.5 py-1.5 font-black text-[11px] shadow-[2px_2px_0_#1e293b] ${eraserCount > 0 ? 'bg-[#fb923c] text-[#1e293b] anim-weapon cursor-pointer' : 'bg-slate-100 text-slate-400 opacity-75 cursor-not-allowed shadow-none'}`}>
+                                                <PlatIc name="broom" fallback="🧹" />
+                                                <span>橡皮</span>
+                                                <span className="font-mono text-[10px]">{eraserCount}/3</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="grid grid-cols-2 gap-1.5 shrink-0">
+                                    <button type="button" onClick={() => setInteractionMode(interactionMode === 1 ? 0 : 1)}
+                                        className={`plat-btn-hard plat-btn-hard-2 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg border-2 border-slate-800 font-black text-xs shadow-[2px_2px_0_#1e293b] ${interactionMode === 1 ? 'bg-[#ffcc00] text-[#1e293b]' : 'bg-white text-slate-700'}`}>
+                                        <PlatIc name="pen" fallback="✏️" />
+                                        <span>{interactionMode === 1 ? '筆記中' : '筆記'}</span>
+                                    </button>
+                                    <button type="button" onClick={handleClearBtn}
+                                        className="plat-btn-hard plat-btn-hard-2 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg border-2 border-slate-800 bg-white text-slate-700 font-black text-xs shadow-[2px_2px_0_#1e293b]">
+                                        <PlatIc name="eraser" fallback="🧽" />
+                                        <span>清除</span>
+                                    </button>
+                                </div>
+
+                                <div className="grid grid-cols-5 gap-1 shrink-0">
+                                    <button data-sudoku-undo onClick={handleUndo} disabled={isWon || isSpectator || (isMultiplayer && !isBrawlMode ? coopHistLen === 0 : history.length === 0)} className="plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-white border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] disabled:opacity-45 disabled:shadow-none flex items-center justify-center gap-0.5 text-[#1e293b] whitespace-nowrap" title="復原"><PlatIc name="back" fallback="↩" /><span>復原</span></button>
+                                    <button data-sudoku-redo onClick={handleRedo} disabled={isWon || isSpectator || (isMultiplayer && !isBrawlMode ? coopFutureLen === 0 : future.length === 0)} className="plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-white border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] disabled:opacity-45 disabled:shadow-none flex items-center justify-center gap-0.5 text-[#1e293b] whitespace-nowrap" title="重做"><PlatIc name="redo" fallback="↪" /><span>重做</span></button>
+                                    <button onClick={handleReset} className="plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-red-500 text-white border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] flex items-center justify-center gap-0.5 whitespace-nowrap" title="重置"><PlatIc name="refresh" fallback="🔄" /><span>重置</span></button>
+                                    <button onClick={handlePlayAgain} disabled={isMultiplayer && !isHost} className="plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-[#FFCC00] text-[#1e293b] border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] disabled:opacity-55 disabled:cursor-not-allowed flex items-center justify-center gap-0.5 whitespace-nowrap" title="新題"><PlatIc name="dice" fallback="🎲" /><span>新題</span></button>
+                                    <button onClick={() => setShowSaveModal(true)} className="plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] flex items-center justify-center gap-0.5 whitespace-nowrap" title="存檔/讀檔"><PlatIc name="save" fallback="💾" /><span>存檔</span></button>
+                                </div>
+
+                                {swappedPair && (
+                                    <div className="px-2.5 py-1.5 bg-[#FFFAF0] border-2 border-slate-800 rounded-xl shadow-[2px_2px_0_#1E293B] flex items-center justify-center gap-1.5 text-[11px] font-black text-slate-800 flex-wrap shrink-0">
+                                        <span>💥 遭到 {swappedBy || '對手'} 反擊：數字 {swappedPair[0]} 與 {swappedPair[1]} 按鍵已對調</span>
+                                        <span className="px-1.5 py-0.5 bg-[#4ADE80] border-2 border-slate-800 rounded-full text-[10px] font-black text-slate-900 shrink-0">本局持續</span>
+                                    </div>
+                                )}
+
+                                <div className={`plat-keypad grid gap-1.5 ${kpColsCls} w-full shrink-0`} style={{ perspective: '1000px' }}>
+                                    {keyMapping.map((c, idx) => {
+                                        const isCompleted = completedChars.has(c);
+                                        const isFlipping = flippedKeys.includes(idx);
+                                        const isSwapped = !!(swappedPair && (swappedPair[0] === c || swappedPair[1] === c));
+                                        const hCls = keyMapping.length > 9
+                                            ? (isPortraitLayout ? 'h-8 text-sm' : 'h-11 text-base')
+                                            : (keyMapping.length <= 4 ? (isPortraitLayout ? 'h-14 text-2xl' : 'h-16 text-3xl') : (isPortraitLayout ? 'h-12 text-xl' : 'h-14 text-2xl'));
+                                        return (
+                                            <button
+                                                key={`keybtn-${idx}`}
+                                                onPointerDown={(e) => { const trk = platTapNew({ slop: 22 }); trk.down(e.clientX, e.clientY, Date.now()); padTapRef.current = { c: c, trk: trk }; }}
+                                                onPointerUp={(e) => { const pt2 = padTapRef.current; padTapRef.current = null; if (pt2) { const r = pt2.trk.up(e.clientX, e.clientY, Date.now()); supTrk().markSuppress(Date.now()); if (pt2.c === c && r.type === 'tap') onNumClick({ preventDefault: () => {} }, c); } }}
+                                                onPointerCancel={() => { const pt2 = padTapRef.current; padTapRef.current = null; if (pt2) pt2.trk.cancel(); }}
+                                                onClick={(e) => { if (supTrk().shouldSuppressClick(Date.now())) return; onNumClick(e, c); }}
+                                                title={isCompleted ? `已經填滿 ${c}` : `點擊選取 ${c}`}
+                                                className={`relative select-none w-full ${hCls} rounded-xl font-black border-[2.5px] border-slate-800 flex items-center justify-center p-0 key-btn ${keyMapping.length > 9 ? 'plat-key-many' : (keyMapping.length <= 4 ? 'plat-key-few' : '')} ${isFlipping ? 'anim-key-flip' : ''} ${isSwapped ? 'bg-[#4ADE80] border-2 border-dashed border-slate-800 text-slate-900 shadow-[2px_2px_0_#1E293B]' : (isCompleted ? 'bg-[#e2e8f0] text-[#475569] opacity-60 cursor-pointer shadow-none' : (selectedChar === c ? 'bg-[#ffcc00] text-[#1e293b] shadow-[3px_3px_0_#1e293b] -translate-y-0.5' : 'bg-white text-[#1e293b] hover:bg-[#fef3c7] shadow-[2px_2px_0_#1e293b]'))} ${!isCompleted && !isFlipping ? 'active:translate-y-0.5 active:shadow-none' : ''}`}
+                                            >
+                                                {c}
+                                                {isSwapped && (
+                                                    <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-[#1E293B] text-[#4ADE80] rounded-full text-[10px] font-black flex items-center justify-center leading-none border border-slate-800">⇄</span>
+                                                )}
+                                            </button>
+                                        );
+                                    })}
+                                    {showRemTile && (
+                                        <div className="h-12 rounded-xl border-2 border-dashed border-slate-400 bg-slate-100 flex flex-col items-center justify-center text-slate-600 leading-tight px-1">
+                                            <span className="text-[10px] font-bold">剩餘</span>
+                                            <span className="text-xs font-black font-mono text-slate-800">{remCells} 格</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        );
+                    })()}
                 </div>
-            </React.Fragment>
+                {!isSpectator && screen === 'game' && (<div ref={platBarRef} className="shrink-0 w-full relative z-30 overflow-visible"></div>)}
+                </React.Fragment>
             ), frameBody)}
 
             {/* SVG 發射閃光彈動畫層 */}
@@ -4497,91 +4598,6 @@ function SudokuGame() {
                 </div>
             )}
 
-            {/* === 固定式底端功能列 (v3.8.0) === */}
-            {!isSpectator && screen === 'game' && (
-                <div className="fixed bottom-0 left-0 right-0 z-[100] pb-safe">
-                    {/* 戰鬥道具區 (浮動在工具列上方) */}
-                    {matchPhase === 'playing' && (
-                        <div className="plat-item-rail absolute bottom-20 left-1/2 -translate-x-1/2 flex flex-row gap-4 items-center pointer-events-none">
-                            {unopenedGifts[myId] && unopenedGifts[myId].length > 0 && (
-                                <button id="btn-open-gift" onClick={handleOpenGift} className="plat-btn-hard pointer-events-auto relative w-14 h-14 bg-[#ffcc00] text-[#1e293b] rounded-full border-[3px] border-slate-800 shadow-[4px_4px_0px_#1e293b] text-3xl animate-bounce flex items-center justify-center p-0">
-                                    <PlatIc name="gift" fallback="🎁" /> <div className="absolute -top-1.5 -right-1.5 bg-red-500 text-white font-black text-xs w-6 h-6 flex items-center justify-center rounded-full border-2 border-slate-800"><PlatNum value={unopenedGifts[myId].length} /></div>
-                                </button>
-                            )}
-                            {isBrawlMode && myWeapons.filter(w => w === 'balloon').length > 0 && (
-                                <button onClick={() => handleUseWeapon('balloon')} className="plat-btn-hard pointer-events-auto relative w-14 h-14 bg-[#60a5fa] text-[#1e293b] rounded-full border-[3px] border-slate-800 shadow-[4px_4px_0px_#1e293b] text-3xl anim-weapon flex items-center justify-center">
-                                    <PlatIc name="drop" fallback="💧" /> {myWeapons.filter(w => w === 'balloon').length > 1 && <div className="absolute -top-1.5 -right-1.5 bg-yellow-400 text-slate-900 font-black text-xs w-5 h-5 flex items-center justify-center rounded-full border-2 border-slate-800"><PlatNum value={myWeapons.filter(w => w === 'balloon').length} /></div>}
-                                </button>
-                            )}
-                            {isBrawlMode && myWeapons.filter(w => w === 'eraser').length > 0 && (
-                                <button onClick={() => handleUseWeapon('eraser')} className="plat-btn-hard pointer-events-auto relative w-14 h-14 bg-[#fb923c] text-[#1e293b] rounded-full border-[3px] border-slate-800 shadow-[4px_4px_0px_#1e293b] text-3xl anim-weapon flex items-center justify-center">
-                                    <PlatIc name="broom" fallback="🧹" /> {myWeapons.filter(w => w === 'eraser').length > 1 && <div className="absolute -top-1.5 -right-1.5 bg-yellow-400 text-slate-900 font-black text-xs w-5 h-5 flex items-center justify-center rounded-full border-2 border-slate-800"><PlatNum value={myWeapons.filter(w => w === 'eraser').length} /></div>}
-                                </button>
-                            )}
-                        </div>
-                    )}
-
-                    {typeof window.PlatBar !== 'undefined' ? (<div ref={platBarRef}></div>) : (<React.Fragment>)}
-                    {/* 主工具列內層 */}
-                    <div className="bg-[#FFFFFF] border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-wrap items-center justify-between gap-y-1 py-1 px-3 md:px-6 shadow-[0_-4px_0_#1E293B]">
-                        {/* 左側：縮放（單顆展開式：點開才出現 －/＋/適應） */}
-                        <div className="flex items-center gap-1.5 md:gap-3 bg-slate-100 p-1 rounded-xl border-2 border-slate-300 relative">
-                            <button onClick={() => setZoomOpen(!zoomOpen)} className="plat-btn-hard plat-btn-hard-2 w-11 h-11 md:w-14 md:h-14 bg-white border-[3px] border-slate-800 rounded-lg shadow-[2px_2px_0px_#1e293b] flex items-center justify-center text-base md:text-lg font-black hover:bg-[#ffcc00]" title="縮放（點開/收合）">
-                                {zoomIndicator.visible ? (<span className="text-blue-600 scale-110 text-xs md:text-sm">{zoomIndicator.value.toFixed(1)}X</span>) : '🔍'}
-                            </button>
-                            {zoomOpen && (
-                                <div className="absolute bottom-full mb-3 left-0 flex flex-col gap-2 bg-white border-[3px] border-slate-800 p-2 rounded-2xl shadow-[6px_6px_0px_rgba(30,41,59,0.25)] animate-popUpCenter z-50">
-                                    <button onClick={handleZoomIn} className="plat-btn-hard plat-btn-hard-2 w-12 h-12 bg-white border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-xl font-black shadow-[2px_2px_0px_#1e293b]" title="放大">＋</button>
-                                    <button onClick={handleZoomOut} className="plat-btn-hard plat-btn-hard-2 w-12 h-12 bg-white border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-xl font-black shadow-[2px_2px_0px_#1e293b]" title="縮小">－</button>
-                                    <button onClick={handleCycleZoom} className="plat-btn-hard plat-btn-hard-2 w-12 h-12 bg-slate-800 border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-sm font-black text-white shadow-[2px_2px_0px_#1e293b]" title="循環切換縮放模式（自動適應）">
-                                        {zoomModeIdx === 0 ? '1X' : zoomModeIdx === 1 ? '↔️' : zoomModeIdx === 2 ? '↕️' : '🔲'}
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* 輸入方式切換：數字先行 / 格子先行 */}
-                        <div className="flex items-center gap-1 md:gap-2 bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner" title="輸入方式">
-                            <button
-                                onClick={() => setInputMode('num')}
-                                className={`px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all ${inputMode === 'num' ? 'bg-[#ffcc00] text-slate-900 shadow-md scale-105' : 'text-slate-400 hover:text-white'}`}
-                            >
-                                <span>🔢</span>
-                                <span className="hidden sm:inline">數字先行</span>
-                            </button>
-                            <button
-                                onClick={() => setInputMode('cell')}
-                                className={`px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all ${inputMode === 'cell' ? 'bg-sky-400 text-slate-900 shadow-md scale-105' : 'text-slate-400 hover:text-white'}`}
-                            >
-                                <span>👆</span>
-                                <span className="hidden sm:inline">格子先行</span>
-                            </button>
-                        </div>
-
-                        {/* 右側：模式切換（單顆循環鈕：填答→筆記→塗鴉） */}
-                        <div className="flex items-center gap-1 md:gap-2 bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner relative">
-                            <button
-                                onClick={cycleInteractionMode}
-                                className={`px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all shadow-md ${interactionMode === 2 ? 'bg-emerald-400 text-slate-900' : 'bg-[#ffcc00] text-slate-900'}`}
-                                title="切換模式（填答/筆記/塗鴉）"
-                            >
-                                <span>{interactionMode === 0 ? '🖋️' : interactionMode === 1 ? '✏️' : '🖌️'}</span>
-                                <span className="hidden sm:inline">{interactionMode === 0 ? '填答' : interactionMode === 1 ? '筆記' : '塗鴉'}</span>
-                                <span className="text-[10px] opacity-60">▾</span>
-                            </button>
-                                {interactionMode === 2 && modeSubOpen && (
-                                    <div className="absolute bottom-full mb-6 right-0 flex flex-col gap-3 bg-white border-[3px] border-slate-800 p-2.5 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,0.2)] animate-popUpCenter pointer-events-auto">
-                                        <button onClick={(e) => { e.stopPropagation(); setDrawSubMode('pen'); }} className={`w-12 h-12 border-[3px] border-slate-800 rounded-xl flex items-center justify-center transition-all shadow-[2px_2px_0px_#1e293b] active:shadow-none active:translate-y-[2px] ${drawSubMode === 'pen' ? 'bg-emerald-100 scale-110 border-emerald-600' : 'bg-white hover:bg-slate-50'}`} title="畫筆模式">🖌️</button>
-                                        <button onClick={(e) => { e.stopPropagation(); setDrawSubMode('eraser'); }} onDoubleClick={(e) => { e.stopPropagation(); clearOwnStrokes(); }} className={`w-12 h-12 border-[3px] border-slate-800 rounded-xl flex items-center justify-center transition-all shadow-[2px_2px_0px_#1e293b] active:shadow-none active:translate-y-[2px] ${drawSubMode === 'eraser' ? 'bg-orange-100 scale-110 border-orange-600' : 'bg-white hover:bg-slate-50'}`} title="橡皮擦 (雙擊清除自己所有塗鴉)">🧽</button>
-                                        {isHostRef.current && !isBrawlMode && <button onClick={(e) => { e.stopPropagation(); clearAllStrokes(); }} className="plat-btn-hard plat-btn-hard-2 w-12 h-12 bg-rose-50 border-[3px] border-rose-800 text-rose-800 rounded-xl flex items-center justify-center hover:bg-rose-100 shadow-[2px_2px_0px_#1e293b]" title="房主：清除全場塗鴉">🚮</button>}
-                                    </div>
-                                )}
-                        </div>
-                        {renderDockCapsule(false)}
-                    </div>
-                    </React.Fragment>)}
-                </div>
-            )}
         </div>
     );
 }

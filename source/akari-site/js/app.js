@@ -196,7 +196,8 @@ function AkariGame() {
     if (typeof window === 'undefined') return;
     var onR = function () { if (zoomModeIdxRef.current !== 0 && recalcRef.current) recalcRef.current(zoomModeIdxRef.current); };
     window.addEventListener('resize', onR);
-    return () => window.removeEventListener('resize', onR);
+    window.addEventListener('orientationchange', onR);
+    return () => { window.removeEventListener('resize', onR); window.removeEventListener('orientationchange', onR); };
   }, []);
   const [winInfo, setWinInfo] = useState(null); // {secs, isDaily, dateStr}
   const [muted, setMuted] = useState(() => { try { return platAudio().isMuted(); } catch (e) { return false; } });
@@ -1518,7 +1519,7 @@ function AkariGame() {
   if (screen === 'home') {
     // 主畫面由殼 PlatHome 單一實作渲染（Stitch _29/_30，嚴守 7×7 / 10×10 / 12×12）
     return (
-      <div key="akari-home" className="min-h-screen w-full flex flex-col items-center justify-center p-3 md:p-6">
+      <div key="akari-home" className="h-full w-full flex flex-col items-center justify-center overflow-hidden">
         <div ref={platHomeRef} className="contents"></div>
         {typeof window !== 'undefined' && !window.PlatHome && (
           <div className="fixed inset-0 flex flex-col items-center justify-center p-4">
@@ -1539,7 +1540,7 @@ function AkariGame() {
     const szName = (SIZES[M.sizeId] || SIZES[10]).name;
     if (!M.tourn) {
       return (
-        <div key="akari-mp" className="min-h-screen w-full flex flex-col items-center p-4 relative">
+        <div key="akari-mp" className="h-full w-full flex flex-col items-center p-3 overflow-y-auto relative">
           <div className="flex-1 flex items-center justify-center w-full">
             <div className="bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-8 text-center max-w-sm w-full animate-fadeIn">
               <div className="text-5xl mb-3"><PlatIc name="clock" fallback="⏳" /></div>
@@ -1560,7 +1561,7 @@ function AkariGame() {
     const myEntryW = players.find(p => p.id === myId);
     const tInfo = M.tournInfo || {};
     return (
-      <div key="akari-mp" className="min-h-screen w-full flex flex-col items-center p-4 relative">
+      <div key="akari-mp" className="h-full w-full flex flex-col items-center p-3 overflow-y-auto relative">
         <div className="flex-1 flex items-center justify-center w-full">
         <div className="w-full max-w-md bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-6 z-10 animate-fadeIn">
           <div className="text-center text-4xl mb-1"><PlatIc name="trophyGold" fallback="🏆" /></div>
@@ -1594,7 +1595,12 @@ function AkariGame() {
   }
 
   // game 畫面
-  const cellPxBase = puzzle ? Math.max(22, Math.min(48, Math.floor((Math.min(window.innerWidth || 400, 560) - 48 - (puzzle.w - 1) * 3) / puzzle.w))) : 36;
+  const akW = (typeof window !== 'undefined' && window.innerWidth) || 400;
+  const akH = (typeof window !== 'undefined' && window.innerHeight) || 700;
+  const isPortraitLayout = akW < 1024 || akH > akW;
+  const akAvailW = !isPortraitLayout ? Math.max(280, Math.min(620, akW - 440)) : Math.max(260, akW - 48);
+  const akAvailH = !isPortraitLayout ? Math.max(240, akH - 205) : Math.max(210, Math.floor((akH - 190) * 0.56));
+  const cellPxBase = puzzle ? Math.max(22, Math.min(48, Math.floor(Math.min((akAvailW - 20 - (puzzle.w - 1) * 3) / puzzle.w, (akAvailH - 20 - (puzzle.h - 1) * 3) / puzzle.h)))) : 36;
   const cellPx = Math.round(cellPxBase * zoom);
   const openGodLeaveMenu = () => {
     if (typeof window !== 'undefined' && window.PlatLeaveMenu) {
@@ -1622,10 +1628,11 @@ function AkariGame() {
   const myFinTms = myGodEntry.timeMs || 0;
   const finsBeforeMe = players.filter(p => p.id !== myId && godBoards[p.id] && godBoards[p.id].state === 'finished' && (godBoards[p.id].timeMs || 0) < myFinTms);
   const isFirstAkari = myOutcome === 'finished' && finsBeforeMe.length === 0;
+  const showGodView = !!(mpOn && mpRef.current.mode !== 'coop' && (myOutcome || iAmSpecRef.current) && puzzle);
   return (
-    <div key="akari-game" className="min-h-screen flex flex-col items-center p-2 md:p-4 pb-28 overflow-visible">
+    <div key="akari-game" className="plat-game-viewport relative font-sans">
       {/* 對局外框：殼 PlatFrame 單一實作（v1.70.0）——頂欄 PlatTopCard 掛外框頂區（band 併入外框）、盤面 portal 進外框內容區；頂欄與盤面同框同寬 */}
-      <div ref={platFrameRef} className="w-full overflow-visible"></div>
+      <div ref={platFrameRef} className="w-full max-w-[1200px] flex-1 min-h-0 overflow-visible"></div>
       {ptcSlot && ReactDOM.createPortal((
           <div>
             <div className="flex items-center gap-2">
@@ -1639,12 +1646,13 @@ function AkariGame() {
           </div>
         ), ptcSlot)}
       {frameBody && ReactDOM.createPortal((
-        <div className="w-full flex flex-col items-center overflow-visible">
-        {/* 2-col desktop / compact mobile frame */}
-        <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="flex-1 min-h-0 w-full flex flex-col overflow-visible">
+        <div className="flex-1 min-h-0 w-full overflow-y-auto p-2 md:p-3 flex flex-col">
+        {/* 2-col desktop / compact portrait frame */}
+        <div className={"flex-1 min-h-0 w-full flex gap-2 md:gap-4 items-stretch " + (isPortraitLayout ? "flex-col" : "flex-row") + (showGodView && !viewMyBoard ? " hidden" : "")}>
           {/* 盤面 */}
-          <div className={"lg:col-span-7 flex justify-center w-full" + (mpOn && iAmSpecRef.current ? " hidden" : "")}>
-            <div ref={boardScrollRef} className="akari-board-scroll overflow-auto flex justify-center w-full" onPointerMove={onBoardMove} onPointerCancel={onBoardCancel}>
+          <div className={"flex-1 min-h-0 min-w-0 flex flex-col overflow-auto custom-scrollbar" + (mpOn && iAmSpecRef.current ? " hidden" : "")}>
+            <div ref={boardScrollRef} className="akari-board-scroll overflow-auto m-auto max-w-full max-h-full" onPointerMove={onBoardMove} onPointerCancel={onBoardCancel}>
               <div className="inline-grid gap-[3px] p-[6px] bg-white border-4 border-[#1E293B] rounded-2xl shadow-[4px_4px_0px_#1E293B]" style={{ gridTemplateColumns: 'repeat(' + (puzzle ? puzzle.w : 10) + ', ' + cellPx + 'px)' }}>
                 {puzzle && cells.map((cv, i) => {
                   const isWall = P.walls.has(i);
@@ -1683,26 +1691,30 @@ function AkariGame() {
 
           {/* 側邊控制欄 */}
           {!(mpOn && iAmSpecRef.current) && (
-            <aside className="lg:col-span-5 flex flex-col gap-3 w-full">
+            <aside className={isPortraitLayout ? "w-full shrink-0 max-h-[44%] overflow-y-auto custom-scrollbar flex flex-col gap-2" : "w-[330px] xl:w-[360px] shrink-0 overflow-y-auto custom-scrollbar flex flex-col gap-2.5"}>
               {mpOn && itemsLive() && !iAmSpecRef.current && !myOutcome && mpPhase === 'playing' && (
-                <div className="plat-item-rail bg-white border-4 border-[#1E293B] rounded-xl p-3 shadow-[4px_4px_0px_#1E293B] flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-black text-sm text-[#1E293B]">大亂鬥道具</span>
-                    <span className="font-bold text-xs text-[#475569]">滿 3 個自動發動</span>
-                  </div>
-                  <div className="p-2.5 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg flex flex-col gap-1.5" title="數字牆滿足自動累積，滿 1 自動送較弱對手並鎖定一盞燈">
-                    <div className="flex items-center justify-between text-xs font-black text-[#1E293B]">
-                      <span><PlatIc name="gift" fallback="🎁" /> 禮物額度 {giftCreditRef.current.toFixed(1)} / 1.0</span>
-                      <span className="text-[#475569]">自動累積</span>
+                <div className="plat-item-rail bg-white border-[3px] border-[#1E293B] rounded-xl p-2 md:p-3 shadow-[3px_3px_0px_#1E293B] flex flex-col gap-1.5 md:gap-2 shrink-0">
+                  {!isPortraitLayout && (
+                    <div className="flex items-center justify-between">
+                      <span className="font-black text-xs text-[#1E293B]">大亂鬥道具</span>
+                      <span className="font-bold text-[10px] text-[#475569]">滿 3 個自動發動</span>
                     </div>
-                    <div className="w-full h-2.5 bg-[#E2E8F0] border border-[#1E293B] rounded-full overflow-hidden">
-                      <div className="h-full bg-[#4ADE80] transition-all duration-300" style={{ width: giftPct + '%' }}></div>
+                  )}
+                  <div className={isPortraitLayout ? "grid grid-cols-2 gap-1.5 items-stretch" : "flex flex-col gap-2"}>
+                    <div className="p-1.5 md:p-2.5 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg flex flex-col justify-center gap-1" title="數字牆滿足自動累積，滿 1 自動送較弱對手並鎖定一盞燈">
+                      <div className="flex items-center justify-between text-[11px] font-black text-[#1E293B] gap-1">
+                        <span className="whitespace-nowrap"><PlatIc name="gift" fallback="🎁" /> 禮物額度 {giftCreditRef.current.toFixed(1)}/1.0</span>
+                        {!isPortraitLayout && <span className="text-[#475569] text-[10px]">自動累積</span>}
+                      </div>
+                      <div className="w-full h-2 bg-[#E2E8F0] border border-[#1E293B] rounded-full overflow-hidden">
+                        <div className="h-full bg-[#4ADE80] transition-all duration-300" style={{ width: giftPct + '%' }}></div>
+                      </div>
                     </div>
+                    <button onClick={fireTrap} disabled={(myItems.trap || 0) <= 0} className="plat-btn-hard w-full py-1.5 md:py-2 px-2 md:px-3 bg-[#FB923C] text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-xs md:text-sm shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none flex items-center justify-between gap-1" title="斷電陷阱：讓一位對手的燈光暈消失 5 秒">
+                      <span className="whitespace-nowrap"><PlatIc name="bolt" fallback="⚡" /> 斷電陷阱</span>
+                      <span className="font-mono text-[10px] md:text-xs px-1.5 py-0.5 bg-white border border-[#1E293B] rounded">{myItems.trap || 0}/3</span>
+                    </button>
                   </div>
-                  <button onClick={fireTrap} disabled={(myItems.trap || 0) <= 0} className="plat-btn-hard w-full py-2 px-3 bg-[#FB923C] text-[#1E293B] border-2 border-[#1E293B] rounded-lg font-black text-sm shadow-[2px_2px_0px_#1E293B] disabled:opacity-40 disabled:shadow-none flex items-center justify-between" title="斷電陷阱：讓一位對手的燈光暈消失 5 秒">
-                    <span><PlatIc name="bolt" fallback="⚡" /> 斷電陷阱</span>
-                    <span className="font-mono text-xs px-2 py-0.5 bg-white border border-[#1E293B] rounded">{myItems.trap || 0}/3</span>
-                  </button>
                 </div>
               )}
 
@@ -1814,6 +1826,8 @@ function AkariGame() {
           </div>
         )}
         </div>
+        <div ref={platBarRef} className="shrink-0 w-full relative z-30 overflow-visible"></div>
+        </div>
       ), frameBody)}
       {showSaveModal && !mpOn && (
         <div className="fixed inset-0 bg-[#1E293B]/60 z-[70] flex items-center justify-center p-4">
@@ -1834,8 +1848,6 @@ function AkariGame() {
           </div>
         </div>
       )}
-      {/* PlatBar 掛載點（只在對局畫面）：數獨同款——專屬 fixed 全寬容器包掛載點，不把定位押在掛載點自身（v1.70.0 幾何修正：舊法在 flex 置中根容器裡一旦 utility 未生效就縮成置中窄盒） */}
-      <div className="fixed bottom-0 left-0 right-0 z-[100] pb-safe overflow-visible"><div ref={platBarRef} className="overflow-visible"></div></div>
     </div>
   );
 }

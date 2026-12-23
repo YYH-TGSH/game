@@ -361,23 +361,29 @@ function SudokuGame() {
     _useState82 = _slicedToArray(_useState81, 2),
     platHomeMounted = _useState82[0],
     setPlatHomeMounted = _useState82[1];
-  var _useState83 = useState(true),
+  var _useState83 = useState(false),
     _useState84 = _slicedToArray(_useState83, 2),
     rulesOpenUi = _useState84[0],
-    setRulesOpenUi = _useState84[1]; // 規則開合的 React 鏡像（僅供對局說明列 {!rulesOpenUi 隱藏} 用；真值在殼 PlatTopCard，PTC update effect 每 render 同步）
-  var platFrameRef = useRef(null);
-  var _useState85 = useState(null),
+    setRulesOpenUi = _useState84[1]; // 規則開合的 React 鏡像（預設收合以最大化棋盤可視區）
+  var _useState85 = useState(function () {
+      return typeof window !== 'undefined' && (window.innerWidth < 1024 || window.innerHeight > window.innerWidth);
+    }),
     _useState86 = _slicedToArray(_useState85, 2),
-    frameBody = _useState86[0],
-    setFrameBody = _useState86[1];
+    isPortraitLayout = _useState86[0],
+    setIsPortraitLayout = _useState86[1];
+  var platFrameRef = useRef(null);
   var _useState87 = useState(null),
     _useState88 = _slicedToArray(_useState87, 2),
-    ptcSlot = _useState88[0],
-    setPtcSlot = _useState88[1];
-  var _useState89 = useState(0),
+    frameBody = _useState88[0],
+    setFrameBody = _useState88[1];
+  var _useState89 = useState(null),
     _useState90 = _slicedToArray(_useState89, 2),
-    ptcTick = _useState90[0],
-    setPtcTick = _useState90[1]; // 頂欄計時字 1 秒跳字（取代 GameTimer 元件自帶 interval）
+    ptcSlot = _useState90[0],
+    setPtcSlot = _useState90[1];
+  var _useState91 = useState(0),
+    _useState92 = _slicedToArray(_useState91, 2),
+    ptcTick = _useState92[0],
+    setPtcTick = _useState92[1]; // 頂欄計時字 1 秒跳字（取代 GameTimer 元件自帶 interval）
   useEffect(function () {
     if (screen !== 'game') return;
     var t = setInterval(function () {
@@ -390,18 +396,18 @@ function SudokuGame() {
     };
   }, [screen]);
   // 靜音偏好（與全域音效引擎同步，同數橋）
-  var _useState91 = useState(function () {
+  var _useState93 = useState(function () {
       return platAudio().isMuted();
     }),
-    _useState92 = _slicedToArray(_useState91, 2),
-    muted = _useState92[0],
-    setMuted = _useState92[1]; // 靜音統一殼級 plat_muted（PlatAudio，v1.64.0）
+    _useState94 = _slicedToArray(_useState93, 2),
+    muted = _useState94[0],
+    setMuted = _useState94[1]; // 靜音統一殼級 plat_muted（PlatAudio，v1.64.0）
 
   // 平台 dock 按鈕（💬/🎥/🎤/🔈）：平台模式＋連線中時畫進自己的底部列，與遊戲按鈕同排同款
-  var _useState93 = useState(0),
-    _useState94 = _slicedToArray(_useState93, 2),
-    dockTick = _useState94[0],
-    setDockTick = _useState94[1];
+  var _useState95 = useState(0),
+    _useState96 = _slicedToArray(_useState95, 2),
+    dockTick = _useState96[0],
+    setDockTick = _useState96[1];
   useEffect(function () {
     if (window.PlatDock) return window.PlatDock.subscribe(function () {
       return setDockTick(function (t) {
@@ -454,52 +460,52 @@ function SudokuGame() {
   };
 
   // 禮物與反擊機制 (盤面直接覆蓋)
-  var _useState95 = useState({}),
-    _useState96 = _slicedToArray(_useState95, 2),
-    unopenedGifts = _useState96[0],
-    setUnopenedGifts = _useState96[1];
-  var _useState97 = useState(initialDataRef.current.sizeDef.chars),
+  var _useState97 = useState({}),
     _useState98 = _slicedToArray(_useState97, 2),
-    keyMapping = _useState98[0],
-    setKeyMapping = _useState98[1];
-  var _useState99 = useState([]),
+    unopenedGifts = _useState98[0],
+    setUnopenedGifts = _useState98[1];
+  var _useState99 = useState(initialDataRef.current.sizeDef.chars),
     _useState100 = _slicedToArray(_useState99, 2),
-    flippedKeys = _useState100[0],
-    setFlippedKeys = _useState100[1];
+    keyMapping = _useState100[0],
+    setKeyMapping = _useState100[1];
   var _useState101 = useState([]),
     _useState102 = _slicedToArray(_useState101, 2),
-    flares = _useState102[0],
-    setFlares = _useState102[1];
-
-  // === 道具系統：水球霧化 + 格子清除 ===
+    flippedKeys = _useState102[0],
+    setFlippedKeys = _useState102[1];
   var _useState103 = useState([]),
     _useState104 = _slicedToArray(_useState103, 2),
-    myWeapons = _useState104[0],
-    setMyWeapons = _useState104[1]; // ['balloon','eraser',...]
-  var _useState105 = useState({}),
+    flares = _useState104[0],
+    setFlares = _useState104[1];
+
+  // === 道具系統：水球霧化 + 格子清除 ===
+  var _useState105 = useState([]),
     _useState106 = _slicedToArray(_useState105, 2),
-    foggedBoxes = _useState106[0],
-    setFoggedBoxes = _useState106[1]; // { boxId: expiryTimestamp }
+    myWeapons = _useState106[0],
+    setMyWeapons = _useState106[1]; // ['balloon','eraser',...]
   var _useState107 = useState({}),
     _useState108 = _slicedToArray(_useState107, 2),
-    erasingCells = _useState108[0],
-    setErasingCells = _useState108[1]; // { cellId: { value, timestamp } }
-  var _useState109 = useState('my'),
+    foggedBoxes = _useState108[0],
+    setFoggedBoxes = _useState108[1]; // { boxId: expiryTimestamp }
+  var _useState109 = useState({}),
     _useState110 = _slicedToArray(_useState109, 2),
-    finishViewMode = _useState110[0],
-    setFinishViewMode = _useState110[1]; // 'my' | 'god'
-  var _useState111 = useState(null),
+    erasingCells = _useState110[0],
+    setErasingCells = _useState110[1]; // { cellId: { value, timestamp } }
+  var _useState111 = useState('my'),
     _useState112 = _slicedToArray(_useState111, 2),
-    godUid = _useState112[0],
-    setGodUid = _useState112[1]; // 上帝視角正在看的選手（v1.44 Q5：觀戰改單盤＋選手切換，比照數橋/地雷）
+    finishViewMode = _useState112[0],
+    setFinishViewMode = _useState112[1]; // 'my' | 'god'
   var _useState113 = useState(null),
     _useState114 = _slicedToArray(_useState113, 2),
-    swappedPair = _useState114[0],
-    setSwappedPair = _useState114[1]; // 反擊被對調的兩個數字 [a, b]
+    godUid = _useState114[0],
+    setGodUid = _useState114[1]; // 上帝視角正在看的選手（v1.44 Q5：觀戰改單盤＋選手切換，比照數橋/地雷）
   var _useState115 = useState(null),
     _useState116 = _slicedToArray(_useState115, 2),
-    swappedBy = _useState116[0],
-    setSwappedBy = _useState116[1]; // 反擊發動者暱稱
+    swappedPair = _useState116[0],
+    setSwappedPair = _useState116[1]; // 反擊被對調的兩個數字 [a, b]
+  var _useState117 = useState(null),
+    _useState118 = _slicedToArray(_useState117, 2),
+    swappedBy = _useState118[0],
+    setSwappedBy = _useState118[1]; // 反擊發動者暱稱
   var errorCountRef = useRef(0);
   var itemHitsRef = useRef(0);
   var statsReportedRef = useRef(false);
@@ -513,49 +519,49 @@ function SudokuGame() {
   var scrambledCharsRef = useRef(new Set());
   var modeIcons = ['🖋️', '✏️', '🖌️'];
   var modeTitles = ['填答模式', '草稿模式', '畫筆作記號'];
-  var _useState117 = useState(3),
-    _useState118 = _slicedToArray(_useState117, 2),
-    zoomModeIdx = _useState118[0],
-    setZoomModeIdx = _useState118[1];
-  var _useState119 = useState({
+  var _useState119 = useState(3),
+    _useState120 = _slicedToArray(_useState119, 2),
+    zoomModeIdx = _useState120[0],
+    setZoomModeIdx = _useState120[1];
+  var _useState121 = useState({
       value: 1.0,
       visible: false
     }),
-    _useState120 = _slicedToArray(_useState119, 2),
-    zoomIndicator = _useState120[0],
-    setZoomIndicator = _useState120[1];
-  var zoomIndicatorTimer = useRef(null);
-  var _useState121 = useState(false),
     _useState122 = _slicedToArray(_useState121, 2),
-    isClosingModal = _useState122[0],
-    setIsClosingModal = _useState122[1];
-
-  // --- 漂浮選單分身術 (Zoom 與 Mode 獨立系統) ---
+    zoomIndicator = _useState122[0],
+    setZoomIndicator = _useState122[1];
+  var zoomIndicatorTimer = useRef(null);
   var _useState123 = useState(false),
     _useState124 = _slicedToArray(_useState123, 2),
-    zoomMenuOpen = _useState124[0],
-    setZoomMenuOpen = _useState124[1];
-  var _useState125 = useState({
+    isClosingModal = _useState124[0],
+    setIsClosingModal = _useState124[1];
+
+  // --- 漂浮選單分身術 (Zoom 與 Mode 獨立系統) ---
+  var _useState125 = useState(false),
+    _useState126 = _slicedToArray(_useState125, 2),
+    zoomMenuOpen = _useState126[0],
+    setZoomMenuOpen = _useState126[1];
+  var _useState127 = useState({
       x: -1,
       y: -1
     }),
-    _useState126 = _slicedToArray(_useState125, 2),
-    zoomMenuPos = _useState126[0],
-    setZoomMenuPos = _useState126[1];
-  var _useState127 = useState(false),
     _useState128 = _slicedToArray(_useState127, 2),
-    isDraggingZoom = _useState128[0],
-    setIsDraggingZoom = _useState128[1];
-  var wasZoomDragged = useRef(false);
-  var zoomDragTimer = useRef(null);
+    zoomMenuPos = _useState128[0],
+    setZoomMenuPos = _useState128[1];
   var _useState129 = useState(false),
     _useState130 = _slicedToArray(_useState129, 2),
-    modeSubOpen = _useState130[0],
-    setModeSubOpen = _useState130[1];
+    isDraggingZoom = _useState130[0],
+    setIsDraggingZoom = _useState130[1];
+  var wasZoomDragged = useRef(false);
+  var zoomDragTimer = useRef(null);
   var _useState131 = useState(false),
     _useState132 = _slicedToArray(_useState131, 2),
-    zoomOpen = _useState132[0],
-    setZoomOpen = _useState132[1];
+    modeSubOpen = _useState132[0],
+    setModeSubOpen = _useState132[1];
+  var _useState133 = useState(false),
+    _useState134 = _slicedToArray(_useState133, 2),
+    zoomOpen = _useState134[0],
+    setZoomOpen = _useState134[1];
   var advanceInteractionMode = function advanceInteractionMode() {
     var next = (interactionMode + 1) % 3;
     setInteractionMode(next);
@@ -569,61 +575,61 @@ function SudokuGame() {
     }
     advanceInteractionMode();
   };
-  var _useState133 = useState({
+  var _useState135 = useState({
       x: -1,
       y: -1
     }),
-    _useState134 = _slicedToArray(_useState133, 2),
-    modeMenuPos = _useState134[0],
-    setModeMenuPos = _useState134[1];
-  var _useState135 = useState(false),
     _useState136 = _slicedToArray(_useState135, 2),
-    isDraggingMode = _useState136[0],
-    setIsDraggingMode = _useState136[1];
+    modeMenuPos = _useState136[0],
+    setModeMenuPos = _useState136[1];
+  var _useState137 = useState(false),
+    _useState138 = _slicedToArray(_useState137, 2),
+    isDraggingMode = _useState138[0],
+    setIsDraggingMode = _useState138[1];
   var wasModeDragged = useRef(false);
   var modeDragTimer = useRef(null);
-  var _useState137 = useState(true),
-    _useState138 = _slicedToArray(_useState137, 2),
-    menuVertical = _useState138[0],
-    setMenuVertical = _useState138[1]; // 共用排列方向偏好
-  var _useState139 = useState(false),
+  var _useState139 = useState(true),
     _useState140 = _slicedToArray(_useState139, 2),
-    isGenerating = _useState140[0],
-    setIsGenerating = _useState140[1];
-  var _useState141 = useState(""),
+    menuVertical = _useState140[0],
+    setMenuVertical = _useState140[1]; // 共用排列方向偏好
+  var _useState141 = useState(false),
     _useState142 = _slicedToArray(_useState141, 2),
-    genProgress = _useState142[0],
-    setGenProgress = _useState142[1];
-  var isAutoFillingRef = useRef(false);
-  var _useState143 = useState(null),
+    isGenerating = _useState142[0],
+    setIsGenerating = _useState142[1];
+  var _useState143 = useState(""),
     _useState144 = _slicedToArray(_useState143, 2),
-    colorPickerTarget = _useState144[0],
-    setColorPickerTarget = _useState144[1];
-  var _useState145 = useState([]),
+    genProgress = _useState144[0],
+    setGenProgress = _useState144[1];
+  var isAutoFillingRef = useRef(false);
+  var _useState145 = useState(null),
     _useState146 = _slicedToArray(_useState145, 2),
-    colorSeq = _useState146[0],
-    setColorSeq = _useState146[1];
-  var _useState147 = useState(""),
+    colorPickerTarget = _useState146[0],
+    setColorPickerTarget = _useState146[1];
+  var _useState147 = useState([]),
     _useState148 = _slicedToArray(_useState147, 2),
-    editName = _useState148[0],
-    setEditName = _useState148[1];
+    colorSeq = _useState148[0],
+    setColorSeq = _useState148[1];
   var _useState149 = useState(""),
     _useState150 = _slicedToArray(_useState149, 2),
-    roomId = _useState150[0],
-    setRoomId = _useState150[1];
-  var _useState151 = useState(false),
+    editName = _useState150[0],
+    setEditName = _useState150[1];
+  var _useState151 = useState(""),
     _useState152 = _slicedToArray(_useState151, 2),
-    isHost = _useState152[0],
-    setIsHost = _useState152[1];
-  var isHostRef = useRef(false);
-  var _useState153 = useState(""),
+    roomId = _useState152[0],
+    setRoomId = _useState152[1];
+  var _useState153 = useState(false),
     _useState154 = _slicedToArray(_useState153, 2),
-    tempRoomId = _useState154[0],
-    setTempRoomId = _useState154[1];
+    isHost = _useState154[0],
+    setIsHost = _useState154[1];
+  var isHostRef = useRef(false);
   var _useState155 = useState(""),
     _useState156 = _slicedToArray(_useState155, 2),
-    tempPlayerName = _useState156[0],
-    setTempPlayerName = _useState156[1];
+    tempRoomId = _useState156[0],
+    setTempRoomId = _useState156[1];
+  var _useState157 = useState(""),
+    _useState158 = _slicedToArray(_useState157, 2),
+    tempPlayerName = _useState158[0],
+    setTempPlayerName = _useState158[1];
   // ===== 每日一題（比照數橋） =====
   var dailyTodayStr = function dailyTodayStr() {
     var d = new Date();
@@ -634,27 +640,27 @@ function SudokuGame() {
     d.setDate(d.getDate() + delta);
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   };
-  var _useState157 = useState(function () {
+  var _useState159 = useState(function () {
       return dailyTodayStr();
     }),
-    _useState158 = _slicedToArray(_useState157, 2),
-    dailyPickDate = _useState158[0],
-    setDailyPickDate = _useState158[1];
-  var _useState159 = useState(null),
     _useState160 = _slicedToArray(_useState159, 2),
-    dailyDate = _useState160[0],
-    setDailyDate = _useState160[1]; // 進行中的每日題日期（null=非每日模式）
+    dailyPickDate = _useState160[0],
+    setDailyPickDate = _useState160[1];
+  var _useState161 = useState(null),
+    _useState162 = _slicedToArray(_useState161, 2),
+    dailyDate = _useState162[0],
+    setDailyDate = _useState162[1]; // 進行中的每日題日期（null=非每日模式）
   var dailyRef = useRef(null);
   var dailyRecordedRef = useRef(false);
-  var _useState161 = useState(function () {
+  var _useState163 = useState(function () {
       return platSave().read('sudoku_daily_records', {
         fallback: {}
       });
     }),
-    _useState162 = _slicedToArray(_useState161, 2),
-    dailyRecords = _useState162[0],
-    setDailyRecords = _useState162[1];
-  var _useState163 = useState(function () {
+    _useState164 = _slicedToArray(_useState163, 2),
+    dailyRecords = _useState164[0],
+    setDailyRecords = _useState164[1];
+  var _useState165 = useState(function () {
       return platSave().read('sudoku_daily_streak', {
         fallback: {
           count: 0,
@@ -662,10 +668,10 @@ function SudokuGame() {
         }
       });
     }),
-    _useState164 = _slicedToArray(_useState163, 2),
-    dailyStreak = _useState164[0],
-    setDailyStreak = _useState164[1];
-  var _useState165 = useState([{
+    _useState166 = _slicedToArray(_useState165, 2),
+    dailyStreak = _useState166[0],
+    setDailyStreak = _useState166[1];
+  var _useState167 = useState([{
       id: myId,
       name: "單機玩家",
       isHost: true,
@@ -673,41 +679,41 @@ function SudokuGame() {
       isReady: false,
       isSpectator: false
     }]),
-    _useState166 = _slicedToArray(_useState165, 2),
-    playersList = _useState166[0],
-    setPlayersList = _useState166[1];
-  var _useState167 = useState(false),
     _useState168 = _slicedToArray(_useState167, 2),
-    isConnecting = _useState168[0],
-    setIsConnecting = _useState168[1];
-  var _useState169 = useState(""),
+    playersList = _useState168[0],
+    setPlayersList = _useState168[1];
+  var _useState169 = useState(false),
     _useState170 = _slicedToArray(_useState169, 2),
-    connectionStatus = _useState170[0],
-    setConnectionStatus = _useState170[1];
-  var _useState171 = useState(false),
+    isConnecting = _useState170[0],
+    setIsConnecting = _useState170[1];
+  var _useState171 = useState(""),
     _useState172 = _slicedToArray(_useState171, 2),
-    showCancelButton = _useState172[0],
-    setShowCancelButton = _useState172[1];
-  var _useState173 = useState(true),
+    connectionStatus = _useState172[0],
+    setConnectionStatus = _useState172[1];
+  var _useState173 = useState(false),
     _useState174 = _slicedToArray(_useState173, 2),
-    showOtherCursors = _useState174[0],
-    setShowOtherCursors = _useState174[1];
+    showCancelButton = _useState174[0],
+    setShowCancelButton = _useState174[1];
   var _useState175 = useState(true),
     _useState176 = _slicedToArray(_useState175, 2),
-    showGhostProgress = _useState176[0],
-    setShowGhostProgress = _useState176[1];
-  var _useState177 = useState({}),
+    showOtherCursors = _useState176[0],
+    setShowOtherCursors = _useState176[1];
+  var _useState177 = useState(true),
     _useState178 = _slicedToArray(_useState177, 2),
-    cursors = _useState178[0],
-    setCursors = _useState178[1];
-  var _useState179 = useState([]),
+    showGhostProgress = _useState178[0],
+    setShowGhostProgress = _useState178[1];
+  var _useState179 = useState({}),
     _useState180 = _slicedToArray(_useState179, 2),
-    ripples = _useState180[0],
-    setRipples = _useState180[1];
-  var _useState181 = useState(null),
+    cursors = _useState180[0],
+    setCursors = _useState180[1];
+  var _useState181 = useState([]),
     _useState182 = _slicedToArray(_useState181, 2),
-    pressedCellId = _useState182[0],
-    setPressedCellId = _useState182[1]; // C 類按壓回饋（v1.54.0）：純顯示層覆蓋，不碰選格/輸入/長按邏輯
+    ripples = _useState182[0],
+    setRipples = _useState182[1];
+  var _useState183 = useState(null),
+    _useState184 = _slicedToArray(_useState183, 2),
+    pressedCellId = _useState184[0],
+    setPressedCellId = _useState184[1]; // C 類按壓回饋（v1.54.0）：純顯示層覆蓋，不碰選格/輸入/長按邏輯
 
   var isMultiplayer = engine === 'peerjs';
   var svgRef = useRef(null);
@@ -2934,6 +2940,50 @@ function SudokuGame() {
     }
     showToast("🧽 已清除該格內容");
   };
+  var handleClearBtn = function handleClearBtn() {
+    if (isWon || interactionMode >= 2 || winner || matchPhase !== 'playing' || isSpectator) return;
+    if (selectedCellId) {
+      var cur = stateRef.current.isBrawlMode ? stateRef.current.localCells : stateRef.current.cells;
+      var targetIdx = cur.findIndex(function (c) {
+        return c.id === selectedCellId;
+      });
+      if (targetIdx !== -1) {
+        var target = cur[targetIdx];
+        if (isCellFrozen(selectedCellId)) {
+          frozenToast('清除');
+          return;
+        }
+        if (target.isGiven || target.isSystemRevealed) {
+          showToast("⚠️ 題目格無法清除");
+          return;
+        }
+        if (target.value !== null) {
+          clearCell(selectedCellId);
+          return;
+        }
+        if (target.drafts && target.drafts.length > 0) {
+          recordUndo(cur);
+          var nextCells = _toConsumableArray(cur);
+          nextCells[targetIdx] = _objectSpread(_objectSpread({}, target), {}, {
+            drafts: []
+          });
+          if (stateRef.current.isBrawlMode) syncState({
+            localCells: nextCells
+          }, false);else syncState({
+            cells: nextCells
+          });
+          showToast("🧽 已清除該格筆記");
+          return;
+        }
+      }
+    }
+    if (selectedChar !== null) {
+      setSelectedChar(null);
+      showToast("已取消選取數字");
+      return;
+    }
+    showToast("請先點選要清除的格子");
+  };
   var handlePointerDown = function handlePointerDown(e) {
     if (matchPhase !== 'playing' || isSpectator) return;
     if (e.cancelable) e.preventDefault(); // 先宣示這次點按由遊戲處理：擋掉瀏覽器拿它去做手勢仲裁/滑鼠事件合成的起點（觸控筆同點連點時第二下被 claim 的主因之一）
@@ -4088,6 +4138,7 @@ function SudokuGame() {
       padB = parseFloat(cs.paddingBottom) || 0;
     var cw = container.clientWidth - padL - padR;
     var ch = container.clientHeight - padT - padB;
+    if (cw <= 24 || ch <= 24) return;
     var barEl = platBarRef.current && platBarRef.current.firstElementChild;
     if (barEl) {
       var br = barEl.getBoundingClientRect();
@@ -4124,6 +4175,20 @@ function SudokuGame() {
     if (isHostRef.current) generateAndSync(sizeId, newDiff);
   };
   useEffect(function () {
+    var onWinResize = function onWinResize() {
+      setIsPortraitLayout(window.innerWidth < 1024 || window.innerHeight > window.innerWidth);
+      if (screen === 'game') setTimeout(function () {
+        return recalculateZoom(zoomModeIdxRef.current);
+      }, 60);
+    };
+    window.addEventListener('resize', onWinResize);
+    window.addEventListener('orientationchange', onWinResize);
+    return function () {
+      window.removeEventListener('resize', onWinResize);
+      window.removeEventListener('orientationchange', onWinResize);
+    };
+  }, [screen, svgW, svgH]);
+  useEffect(function () {
     if (screen === 'game' && levelData && levelData.cells.length > 0) {
       var tid = setTimeout(function () {
         return recalculateZoom(zoomModeIdxRef.current);
@@ -4132,7 +4197,7 @@ function SudokuGame() {
         return clearTimeout(tid);
       };
     }
-  }, [levelData, screen]);
+  }, [levelData, screen, isPortraitLayout, svgW, svgH]);
   var handleCellClick = function handleCellClick(cellId) {
     if (isLongPressTriggered.current) return; // 防長按後觸發點擊
     if (isWon || interactionMode >= 2 || winner || matchPhase !== 'playing' || isSpectator) return;
@@ -5081,7 +5146,7 @@ function SudokuGame() {
   var platFrameCfgStable = useRef(null);
   if (!platFrameCfgStable.current) platFrameCfgStable.current = {
     paper: '#fffaf0',
-    bodyCls: 'flex-1 w-full flex flex-col min-h-0'
+    bodyCls: 'flex-1 w-full flex flex-col min-h-0 overflow-visible'
   }; // body 無 padding：玩家列/盤面容器自帶間距（遷移前自有框同形）
   var platTopCfgStable = useRef(null);
   if (!platTopCfgStable.current) platTopCfgStable.current = {
@@ -5159,7 +5224,7 @@ function SudokuGame() {
     setScreen('game');
     setMatchPhase('playing');
     setIsBrawlMode(false);
-    if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(true);
+    if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(false);
     setIsGenerating(true);
     setWinner(null);
     isWinnerDeclaredRef.current = false;
@@ -5241,8 +5306,7 @@ function SudokuGame() {
     setScreen('game');
     setMatchPhase('waiting');
     setIsBrawlMode(false);
-    setIsBrawlMode(false); // 確保是純單機模式
-    if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(true);
+    if (window.PlatTopCard) window.PlatTopCard.setRulesOpen(false);
   };
   var handleSaveCode = function handleSaveCode() {
     var targetCells = isBrawlMode ? localCells : cells;
@@ -5518,8 +5582,8 @@ function SudokuGame() {
       setIsWon(false);
       resetUndo();
       if (sId !== sizeId) {
-        setZoomLevel(1);
-        setZoomModeIdx(0);
+        setZoomModeIdx(3);
+        zoomModeIdxRef.current = 3;
       }
       setEndTime(null);
       setHideVictoryModal(false);
@@ -5575,14 +5639,14 @@ function SudokuGame() {
   handleRegenerateRandomRef.current = function () {
     return generateAndSync(sizeId, diffId);
   };
-  var _useState183 = useState(false),
-    _useState184 = _slicedToArray(_useState183, 2),
-    platTournLock = _useState184[0],
-    setPlatTournLock = _useState184[1];
   var _useState185 = useState(false),
     _useState186 = _slicedToArray(_useState185, 2),
-    platHub = _useState186[0],
-    setPlatHub = _useState186[1]; // v1.11.0：本局由殼房間框架啟動（等待室改在殼端，本遊戲不顯示自己的等待室）
+    platTournLock = _useState186[0],
+    setPlatTournLock = _useState186[1];
+  var _useState187 = useState(false),
+    _useState188 = _slicedToArray(_useState187, 2),
+    platHub = _useState188[0],
+    setPlatHub = _useState188[1]; // v1.11.0：本局由殼房間框架啟動（等待室改在殼端，本遊戲不顯示自己的等待室）
   var platHubRef = useRef(false);
   var platSessRef = useRef(null); // 殼 launch 的原始 sess（hub 判斷與代表色 sess.color 的來源；exit 時清空）
   var isShellColor = function isShellColor(c) {
@@ -5590,14 +5654,14 @@ function SudokuGame() {
   }; // 殼代表色合法值：20 色之一或彩虹
   var hubStartTimerRef = useRef(null);
   var joinRetryRef = useRef(null); // 來賓 JOIN 重送計時器：JOIN 只送一次時，訊息一掉就永遠進不了局（2026-10-31 卡死案）
-  var _useState187 = useState(null),
-    _useState188 = _slicedToArray(_useState187, 2),
-    tournRoundInfo = _useState188[0],
-    setTournRoundInfo = _useState188[1]; // 錦標賽本局資訊（第幾局/共幾局/加賽/應到人數），每局等待卡顯示與門檻用
-  var tournWaitSinceRef = useRef(null); // 本局等待起點（等滿 1 分鐘房主可強制開始）
-  var _useState189 = useState(0),
+  var _useState189 = useState(null),
     _useState190 = _slicedToArray(_useState189, 2),
-    setTournTick = _useState190[1];
+    tournRoundInfo = _useState190[0],
+    setTournRoundInfo = _useState190[1]; // 錦標賽本局資訊（第幾局/共幾局/加賽/應到人數），每局等待卡顯示與門檻用
+  var tournWaitSinceRef = useRef(null); // 本局等待起點（等滿 1 分鐘房主可強制開始）
+  var _useState191 = useState(0),
+    _useState192 = _slicedToArray(_useState191, 2),
+    setTournTick = _useState192[1];
   useEffect(function () {
     if (!(platHub && platTournLock)) return;
     var t = setInterval(function () {
@@ -6796,7 +6860,7 @@ function SudokuGame() {
   if (screen === 'home') {
     return /*#__PURE__*/React.createElement("div", {
       key: "sudoku-home",
-      className: "min-h-screen w-full flex flex-col items-center justify-center p-3 md:p-6 relative overflow-x-hidden animate-fadeIn"
+      className: "h-full w-full flex flex-col items-center justify-center relative overflow-hidden animate-fadeIn"
     }, /*#__PURE__*/React.createElement("div", {
       ref: platHomeRef,
       className: "contents"
@@ -6882,7 +6946,7 @@ function SudokuGame() {
   var tournStartNote = tournAllPresent && tournAllReady ? '全員準備好了，等房主開始！' : tournWaited ? '已等滿 1 分鐘，房主可強制開始' : !tournAllPresent ? '等待選手到齊…（或 ' + Math.max(0, 60 - Math.floor(tournWaitMs / 1000)) + ' 秒後可強制開始）' : '等待全員準備（或 ' + Math.max(0, 60 - Math.floor(tournWaitMs / 1000)) + ' 秒後可強制開始）';
   return /*#__PURE__*/React.createElement("div", {
     key: "sudoku-game",
-    className: "h-screen w-screen p-1 md:p-2 flex flex-col items-center font-sans relative"
+    className: "plat-game-viewport relative font-sans"
   }, matchPhase === 'waiting' && /*#__PURE__*/React.createElement("div", {
     className: "absolute inset-0 z-[65] flex items-center justify-center bg-slate-900/80 pointer-events-auto p-4 overflow-y-auto"
   }, engine === 'local' ? /*#__PURE__*/React.createElement("div", {
@@ -7178,11 +7242,11 @@ function SudokuGame() {
   }, "\u95DC\u9589\u8A2D\u5B9A"))), /*#__PURE__*/React.createElement("div", {
     ref: platFrameRef,
     className: "w-full max-w-[1200px] flex-1 min-h-0"
-  }), ptcSlot && ReactDOM.createPortal( /*#__PURE__*/React.createElement(React.Fragment, null, isMultiplayer && /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1.5 flex-wrap"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "bg-emerald-400 text-slate-900 px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(30,41,59,1)] flex items-center gap-1 whitespace-nowrap shrink-0"
-  }, "\u4EE3\u78BC: ", roomId), /*#__PURE__*/React.createElement("button", {
+  }), ptcSlot && ReactDOM.createPortal( /*#__PURE__*/React.createElement(React.Fragment, null, (isMultiplayer || !isMultiplayer || isHostRef.current) && /*#__PURE__*/React.createElement("div", {
+    className: "mt-1 flex items-center gap-1.5 flex-nowrap w-full overflow-x-auto hide-scrollbar"
+  }, isMultiplayer && /*#__PURE__*/React.createElement("span", {
+    className: "bg-emerald-400 text-slate-900 px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-xs shadow-[1px_1px_0px_rgba(30,41,59,1)] flex items-center gap-1 whitespace-nowrap shrink-0"
+  }, "\u4EE3\u78BC: ", roomId), isMultiplayer && /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       if (isHostRef.current) {
         var currentMode = stateRef.current.isBrawlMode ? 'brawl' : 'coop';
@@ -7191,73 +7255,17 @@ function SudokuGame() {
       }
     },
     disabled: !isHostRef.current,
-    className: "".concat(isBrawlMode ? 'bg-purple-600' : 'bg-sky-400', " text-white px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(30,41,59,1)] flex items-center gap-1 whitespace-nowrap shrink-0 ").concat(isHostRef.current ? 'cursor-pointer hover:translate-y-[1px] hover:shadow-none active:translate-y-[2px] transition-all' : 'opacity-90 cursor-default'),
+    className: "".concat(isBrawlMode ? 'bg-purple-600' : 'bg-sky-400', " text-white px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-xs shadow-[1px_1px_0px_rgba(30,41,59,1)] flex items-center gap-1 whitespace-nowrap shrink-0 ").concat(isHostRef.current ? 'cursor-pointer hover:translate-y-[1px] hover:shadow-none active:translate-y-[2px] transition-all' : 'opacity-90 cursor-default'),
     title: isHostRef.current ? "點擊切換競賽模式（將會重新出題）" : "僅房主可切換模式"
-  }, isBrawlMode ? '⚔️ 大亂鬥' : '🌐 合作模式')), /*#__PURE__*/React.createElement("div", {
-    className: "flex gap-1.5 items-center w-full"
-  }, (!isMultiplayer || isHostRef.current) && /*#__PURE__*/React.createElement("button", {
+  }, isBrawlMode ? '⚔️ 大亂鬥' : '🌐 合作模式'), (!isMultiplayer || isHostRef.current) && /*#__PURE__*/React.createElement("button", {
     onClick: function onClick() {
       return setShowBrawlSettings(true);
     },
-    className: "bg-slate-700 text-white px-1.5 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-sm shadow-[1px_1px_0px_rgba(30,41,59,1)] hover:translate-y-[1px] hover:shadow-none active:translate-y-[2px] transition-all shrink-0"
+    className: "bg-slate-700 text-white px-2 py-0.5 rounded border-2 border-slate-800 font-black text-[10px] md:text-xs shadow-[1px_1px_0px_rgba(30,41,59,1)] hover:translate-y-[1px] hover:shadow-none active:translate-y-[2px] transition-all whitespace-nowrap shrink-0 ml-auto"
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "gear",
     fallback: "\u2699\uFE0F"
-  }), " \u8A2D\u5B9A"), /*#__PURE__*/React.createElement("div", {
-    className: "grid grid-cols-5 gap-1.5 items-center ml-auto shrink-0"
-  }, /*#__PURE__*/React.createElement("button", {
-    "data-sudoku-undo": true,
-    onClick: handleUndo,
-    disabled: isWon || isSpectator || (isMultiplayer && !isBrawlMode ? coopHistLen === 0 : history.length === 0),
-    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-white border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-1 text-[#1e293b] shrink-0",
-    title: "\u5FA9\u539F"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "back",
-    fallback: "\u21A9"
-  }), /*#__PURE__*/React.createElement("span", {
-    className: "hidden sm:inline"
-  }, "\u5FA9\u539F")), /*#__PURE__*/React.createElement("button", {
-    "data-sudoku-redo": true,
-    onClick: handleRedo,
-    disabled: isWon || isSpectator || (isMultiplayer && !isBrawlMode ? coopFutureLen === 0 : future.length === 0),
-    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-white border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-50 disabled:shadow-none flex items-center justify-center gap-1 text-[#1e293b] shrink-0",
-    title: "\u91CD\u505A"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "redo",
-    fallback: "\u21AA"
-  }), /*#__PURE__*/React.createElement("span", {
-    className: "hidden sm:inline"
-  }, "\u91CD\u505A")), /*#__PURE__*/React.createElement("button", {
-    onClick: handleReset,
-    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-red-500 text-white border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center justify-center gap-1 shrink-0",
-    title: "\u91CD\u7F6E"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "refresh",
-    fallback: "\uD83D\uDD04"
-  }), /*#__PURE__*/React.createElement("span", {
-    className: "hidden sm:inline"
-  }, "\u91CD\u7F6E")), /*#__PURE__*/React.createElement("button", {
-    onClick: handlePlayAgain,
-    disabled: isMultiplayer && !isHost,
-    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-[#FFCC00] text-[#1e293b] border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-1 shrink-0",
-    title: "\u65B0\u984C"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "dice",
-    fallback: "\uD83C\uDFB2"
-  }), /*#__PURE__*/React.createElement("span", {
-    className: "hidden sm:inline"
-  }, "\u65B0\u984C")), /*#__PURE__*/React.createElement("button", {
-    onClick: function onClick() {
-      return setShowSaveModal(true);
-    },
-    className: "plat-btn-hard plat-btn-hard-2 px-1.5 py-1 md:px-2.5 md:py-1.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded-lg font-bold text-[10px] md:text-sm shadow-[2px_2px_0px_#1e293b] flex items-center justify-center gap-1 shrink-0",
-    title: "\u5B58\u6A94/\u8B80\u6A94"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "save",
-    fallback: "\uD83D\uDCBE"
-  }), /*#__PURE__*/React.createElement("span", {
-    className: "hidden sm:inline"
-  }, "\u5B58\u6A94"))))), ptcSlot), frameBody && ReactDOM.createPortal( /*#__PURE__*/React.createElement(React.Fragment, null, isMultiplayer && /*#__PURE__*/React.createElement("div", {
+  }), " \u8A2D\u5B9A"))), ptcSlot), frameBody && ReactDOM.createPortal( /*#__PURE__*/React.createElement(React.Fragment, null, isMultiplayer && /*#__PURE__*/React.createElement("div", {
     className: "px-2 md:px-4 py-1.5 bg-[#fffaf0] border-b-[3px] border-slate-800 flex flex-nowrap gap-2 items-center relative z-40 shadow-inner shrink-0 overflow-x-auto hide-scrollbar w-full"
   }, /*#__PURE__*/React.createElement("span", {
     className: "font-black text-slate-800 text-xs shrink-0 whitespace-nowrap"
@@ -7359,7 +7367,7 @@ function SudokuGame() {
   }, "\u652F\u63F4\u6ED1\u9F20\u62D6\u66F3\u3001\u6EFE\u8F2A\u7E2E\u653E\uFF1B\u4E0B\u65B9\u5DE5\u5177\u5217\u53EF\u5207\u63DB\u6A21\u5F0F\u8207\u7E2E\u653E\u3002", ' (v' + (window.PLAT_VERSION || '3.13.4') + ')'), /*#__PURE__*/React.createElement("span", {
     className: "text-[10px] md:text-sm md:hidden"
   }, "\u9EDE\u9078\u4E0A\u65B9\u6578\u5B57\u518D\u9EDE\u64CA\u65B9\u683C\u3002\u652F\u63F4\u96D9\u6307\u7E2E\u653E\u8207\u5E73\u79FB\u3002")), /*#__PURE__*/React.createElement("div", {
-    className: "relative z-0 flex-1 flex flex-col md:flex-row-reverse min-h-0 bg-[#fffaf0]"
+    className: "relative z-0 flex-1 min-h-0 bg-[#fffaf0] flex ".concat(isPortraitLayout ? 'flex-col' : 'flex-row', " overflow-hidden")
   }, isGenerating && /*#__PURE__*/React.createElement("div", {
     className: "absolute inset-0 z-[40] flex flex-col items-center justify-center pointer-events-none bg-[#fffaf0]/80"
   }, /*#__PURE__*/React.createElement("div", {
@@ -7372,61 +7380,9 @@ function SudokuGame() {
     className: "text-slate-600 font-bold text-sm md:text-base animate-fadeIn whitespace-pre-line text-center"
   }, genProgress), /*#__PURE__*/React.createElement("div", {
     className: "text-emerald-600 font-bold text-xs mt-2 opacity-80"
-  }, "*\u56B4\u683C\u552F\u4E00\u89E3\u904B\u7B97\u8F03\u8017\u6642\uFF0C\u8ACB\u7A0D\u5019*")), !isSpectator && /*#__PURE__*/React.createElement("div", {
-    className: "bg-[#FFFAF0] border-b-[3px] md:border-b-0 md:border-l-[3px] border-slate-800 shrink-0 z-20 select-none md:w-[260px] lg:w-[300px] md:flex md:flex-col md:justify-center md:px-4 md:py-4 md:pb-24"
-  }, swappedPair && /*#__PURE__*/React.createElement("div", {
-    className: "mx-2 mt-1.5 px-3 py-1.5 bg-[#FFFAF0] border-2 border-slate-800 rounded-xl shadow-[2px_2px_0_#1E293B] flex items-center justify-center gap-2 text-xs md:text-sm font-black text-slate-800 flex-wrap"
-  }, /*#__PURE__*/React.createElement("span", null, "\uD83D\uDCA5 \u906D\u5230 ", swappedBy || '對手', " \u53CD\u64CA\uFF1A\u6578\u5B57 ", swappedPair[0], " \u8207 ", swappedPair[1], " \u6309\u9375\u5DF2\u5C0D\u8ABF"), /*#__PURE__*/React.createElement("span", {
-    className: "px-2 py-0.5 bg-[#4ADE80] border-2 border-slate-800 rounded-full text-[11px] font-black text-slate-900 shrink-0"
-  }, "\u672C\u5C40\u6301\u7E8C")), /*#__PURE__*/React.createElement("div", {
-    className: "plat-keypad flex flex-nowrap gap-0.5 sm:gap-1 md:gap-2.5 justify-center w-full px-1 sm:px-2 py-2 md:py-3 md:grid md:content-center ".concat(keyMapping.length <= 4 ? 'md:grid-cols-2' : keyMapping.length > 9 ? 'md:grid-cols-4' : 'md:grid-cols-3'),
-    style: {
-      perspective: '1000px'
-    }
-  }, keyMapping.map(function (c, idx) {
-    var isCompleted = completedChars.has(c);
-    var isFlipping = flippedKeys.includes(idx);
-    var isSwapped = !!(swappedPair && (swappedPair[0] === c || swappedPair[1] === c));
-    return /*#__PURE__*/React.createElement("button", {
-      key: "keybtn-".concat(idx),
-      onPointerDown: function onPointerDown(e) {
-        var trk = platTapNew({
-          slop: 22
-        });
-        trk.down(e.clientX, e.clientY, Date.now());
-        padTapRef.current = {
-          c: c,
-          trk: trk
-        };
-      },
-      onPointerUp: function onPointerUp(e) {
-        var pt2 = padTapRef.current;
-        padTapRef.current = null;
-        if (pt2) {
-          var r = pt2.trk.up(e.clientX, e.clientY, Date.now());
-          supTrk().markSuppress(Date.now());
-          if (pt2.c === c && r.type === 'tap') onNumClick({
-            preventDefault: function preventDefault() {}
-          }, c);
-        }
-      },
-      onPointerCancel: function onPointerCancel() {
-        var pt2 = padTapRef.current;
-        padTapRef.current = null;
-        if (pt2) pt2.trk.cancel();
-      },
-      onClick: function onClick(e) {
-        if (supTrk().shouldSuppressClick(Date.now())) return;
-        onNumClick(e, c);
-      },
-      title: isCompleted ? "\u5DF2\u7D93\u586B\u6EFF ".concat(c) : "\u9EDE\u64CA\u9078\u53D6 ".concat(c),
-      className: "relative select-none flex-1 min-w-[24px] max-w-[48px] md:min-w-0 md:max-w-none aspect-square rounded-md sm:rounded-lg md:rounded-xl text-sm sm:text-lg md:text-2xl font-black border-2 md:border-[3px] border-slate-800 flex items-center justify-center p-0 key-btn ".concat(keyMapping.length > 9 ? 'plat-key-many' : keyMapping.length <= 4 ? 'plat-key-few' : '', "\n                           ").concat(isFlipping ? 'anim-key-flip' : '', "\n                           ").concat(isSwapped ? 'bg-[#4ADE80] border-2 border-dashed border-slate-800 text-slate-900 shadow-[2px_2px_0_#1E293B]' : isCompleted ? 'bg-[#e2e8f0] text-[#475569] opacity-60 cursor-pointer shadow-none' : selectedChar === c ? 'bg-[#ffcc00] text-[#1e293b] scale-110 shadow-[2px_2px_0px_rgba(30,41,59,1)] sm:shadow-[4px_4px_0px_rgba(30,41,59,1)] hover:scale-110' : 'bg-white text-[#1e293b] hover:bg-[#fef3c7] shadow-[1px_1px_0px_rgba(30,41,59,1)] sm:shadow-[2px_2px_0px_rgba(30,41,59,1)]', "\n                           ").concat(!isCompleted && !isFlipping ? 'active:translate-y-1 active:shadow-none' : '')
-    }, c, isSwapped && /*#__PURE__*/React.createElement("span", {
-      className: "absolute -top-1.5 -right-1.5 w-4 h-4 bg-[#1E293B] text-[#4ADE80] rounded-full text-[10px] font-black flex items-center justify-center leading-none border border-slate-800"
-    }, "\u21C4"));
-  }))), /*#__PURE__*/React.createElement("div", {
+  }, "*\u56B4\u683C\u552F\u4E00\u89E3\u904B\u7B97\u8F03\u8017\u6642\uFF0C\u8ACB\u7A0D\u5019*")), /*#__PURE__*/React.createElement("div", {
     ref: zoomContainerRef,
-    className: "px-2 pt-2 pb-28 md:px-6 md:pt-6 md:pb-24 flex-1 overflow-auto custom-scrollbar plat-chat-clear relative z-0 flex flex-col"
+    className: "flex-1 min-h-0 min-w-0 px-2 py-2 md:px-4 md:py-3 overflow-auto custom-scrollbar plat-chat-clear relative z-0 flex flex-col"
   }, isSpectator || isBrawlMode && winner && finishViewMode === 'god' ? isBrawlMode ? renderHostGodView() : /*#__PURE__*/React.createElement("div", {
     className: "flex-1 flex flex-col items-center justify-center min-h-[400px]"
   }, /*#__PURE__*/React.createElement("div", {
@@ -7471,7 +7427,7 @@ function SudokuGame() {
   }).length === 0 && /*#__PURE__*/React.createElement("div", {
     className: "text-center text-slate-400 font-bold py-4"
   }, "\u76EE\u524D\u5834\u4E0A\u6C92\u6709\u6BD4\u8CFD\u73A9\u5BB6")))) : /*#__PURE__*/React.createElement("div", {
-    className: "flex justify-center items-center min-w-max min-h-max m-auto pb-32 pr-20",
+    className: "flex justify-center items-center min-w-max min-h-max m-auto p-1",
     style: countdownValue !== null ? {
       filter: 'blur(18px)',
       pointerEvents: 'none'
@@ -8088,7 +8044,195 @@ function SudokuGame() {
   }, /*#__PURE__*/React.createElement(PlatIc, {
     name: "trophyGold",
     fallback: "\uD83C\uDFC6"
-  }), " \u986F\u793A\u6210\u7E3E")))), frameBody), flares.length > 0 && /*#__PURE__*/React.createElement("svg", {
+  }), " \u986F\u793A\u6210\u7E3E")), !isSpectator && function () {
+    var giftCount = unopenedGifts[myId] && unopenedGifts[myId].length ? unopenedGifts[myId].length : 0;
+    var balloonCount = myWeapons.filter(function (w) {
+      return w === 'balloon';
+    }).length;
+    var eraserCount = myWeapons.filter(function (w) {
+      return w === 'eraser';
+    }).length;
+    var showItemRail = matchPhase === 'playing' && (isBrawlMode || giftCount > 0);
+    var activeBoardCells = isBrawlMode ? localCells : cells;
+    var remCells = activeBoardCells.filter(function (c) {
+      return c.value === null;
+    }).length;
+    var kpColsCls = keyMapping.length <= 4 ? isPortraitLayout ? 'grid-cols-4' : 'grid-cols-2' : keyMapping.length > 9 ? 'grid-cols-4' : isPortraitLayout ? 'grid-cols-5' : 'grid-cols-3';
+    var showRemTile = isPortraitLayout && keyMapping.length === 9;
+    return /*#__PURE__*/React.createElement("div", {
+      className: isPortraitLayout ? 'w-full shrink-0 border-t-[3px] border-slate-800 bg-[#FFFAF0] px-2 py-2 flex flex-col gap-1.5 max-h-[50%] overflow-y-auto custom-scrollbar z-20 select-none' : 'w-[330px] xl:w-[360px] shrink-0 border-l-[3px] border-slate-800 bg-[#FFFAF0] p-3 flex flex-col gap-2.5 overflow-y-auto custom-scrollbar z-20 select-none'
+    }, showItemRail && /*#__PURE__*/React.createElement("div", {
+      "data-fly-me": "items",
+      className: "plat-item-rail bg-white border-[3px] border-slate-800 rounded-xl p-1.5 md:p-2 shadow-[3px_3px_0_#1e293b] shrink-0"
+    }, !isPortraitLayout && /*#__PURE__*/React.createElement("div", {
+      className: "flex items-center justify-between px-0.5 mb-1.5"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "text-[11px] font-black text-slate-800 tracking-wide"
+    }, "\u5C0D\u5C40\u9053\u5177\u8207\u79AE\u7269"), /*#__PURE__*/React.createElement("span", {
+      className: "text-[10px] font-black text-slate-500"
+    }, "\u4E0A\u9650 3")), /*#__PURE__*/React.createElement("div", {
+      className: "grid grid-cols-3 gap-1.5"
+    }, /*#__PURE__*/React.createElement("button", {
+      id: "btn-open-gift",
+      type: "button",
+      onClick: function onClick() {
+        if (giftCount > 0) handleOpenGift();
+      },
+      disabled: giftCount === 0,
+      className: "plat-btn-hard plat-btn-hard-2 relative flex items-center justify-center gap-1 rounded-lg border-2 border-slate-800 px-1.5 py-1.5 font-black text-[11px] shadow-[2px_2px_0_#1e293b] ".concat(giftCount > 0 ? 'bg-[#ffcc00] text-[#1e293b] animate-pulse cursor-pointer' : 'bg-slate-100 text-slate-400 opacity-75 cursor-not-allowed shadow-none')
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "gift",
+      fallback: "\uD83C\uDF81"
+    }), /*#__PURE__*/React.createElement("span", null, "\u79AE\u7269"), /*#__PURE__*/React.createElement("span", {
+      className: "font-mono text-[10px]"
+    }, giftCount, "/3")), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: function onClick() {
+        if (balloonCount > 0) handleUseWeapon('balloon');
+      },
+      disabled: balloonCount === 0,
+      className: "plat-btn-hard plat-btn-hard-2 relative flex items-center justify-center gap-1 rounded-lg border-2 border-slate-800 px-1.5 py-1.5 font-black text-[11px] shadow-[2px_2px_0_#1e293b] ".concat(balloonCount > 0 ? 'bg-[#60a5fa] text-[#1e293b] anim-weapon cursor-pointer' : 'bg-slate-100 text-slate-400 opacity-75 cursor-not-allowed shadow-none')
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "drop",
+      fallback: "\uD83D\uDCA7"
+    }), /*#__PURE__*/React.createElement("span", null, "\u6C34\u7403"), /*#__PURE__*/React.createElement("span", {
+      className: "font-mono text-[10px]"
+    }, balloonCount, "/3")), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: function onClick() {
+        if (eraserCount > 0) handleUseWeapon('eraser');
+      },
+      disabled: eraserCount === 0,
+      className: "plat-btn-hard plat-btn-hard-2 relative flex items-center justify-center gap-1 rounded-lg border-2 border-slate-800 px-1.5 py-1.5 font-black text-[11px] shadow-[2px_2px_0_#1e293b] ".concat(eraserCount > 0 ? 'bg-[#fb923c] text-[#1e293b] anim-weapon cursor-pointer' : 'bg-slate-100 text-slate-400 opacity-75 cursor-not-allowed shadow-none')
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "broom",
+      fallback: "\uD83E\uDDF9"
+    }), /*#__PURE__*/React.createElement("span", null, "\u6A61\u76AE"), /*#__PURE__*/React.createElement("span", {
+      className: "font-mono text-[10px]"
+    }, eraserCount, "/3")))), /*#__PURE__*/React.createElement("div", {
+      className: "grid grid-cols-2 gap-1.5 shrink-0"
+    }, /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: function onClick() {
+        return setInteractionMode(interactionMode === 1 ? 0 : 1);
+      },
+      className: "plat-btn-hard plat-btn-hard-2 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg border-2 border-slate-800 font-black text-xs shadow-[2px_2px_0_#1e293b] ".concat(interactionMode === 1 ? 'bg-[#ffcc00] text-[#1e293b]' : 'bg-white text-slate-700')
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "pen",
+      fallback: "\u270F\uFE0F"
+    }), /*#__PURE__*/React.createElement("span", null, interactionMode === 1 ? '筆記中' : '筆記')), /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      onClick: handleClearBtn,
+      className: "plat-btn-hard plat-btn-hard-2 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg border-2 border-slate-800 bg-white text-slate-700 font-black text-xs shadow-[2px_2px_0_#1e293b]"
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "eraser",
+      fallback: "\uD83E\uDDFD"
+    }), /*#__PURE__*/React.createElement("span", null, "\u6E05\u9664"))), /*#__PURE__*/React.createElement("div", {
+      className: "grid grid-cols-5 gap-1 shrink-0"
+    }, /*#__PURE__*/React.createElement("button", {
+      "data-sudoku-undo": true,
+      onClick: handleUndo,
+      disabled: isWon || isSpectator || (isMultiplayer && !isBrawlMode ? coopHistLen === 0 : history.length === 0),
+      className: "plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-white border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] disabled:opacity-45 disabled:shadow-none flex items-center justify-center gap-0.5 text-[#1e293b] whitespace-nowrap",
+      title: "\u5FA9\u539F"
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "back",
+      fallback: "\u21A9"
+    }), /*#__PURE__*/React.createElement("span", null, "\u5FA9\u539F")), /*#__PURE__*/React.createElement("button", {
+      "data-sudoku-redo": true,
+      onClick: handleRedo,
+      disabled: isWon || isSpectator || (isMultiplayer && !isBrawlMode ? coopFutureLen === 0 : future.length === 0),
+      className: "plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-white border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] disabled:opacity-45 disabled:shadow-none flex items-center justify-center gap-0.5 text-[#1e293b] whitespace-nowrap",
+      title: "\u91CD\u505A"
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "redo",
+      fallback: "\u21AA"
+    }), /*#__PURE__*/React.createElement("span", null, "\u91CD\u505A")), /*#__PURE__*/React.createElement("button", {
+      onClick: handleReset,
+      className: "plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-red-500 text-white border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] flex items-center justify-center gap-0.5 whitespace-nowrap",
+      title: "\u91CD\u7F6E"
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "refresh",
+      fallback: "\uD83D\uDD04"
+    }), /*#__PURE__*/React.createElement("span", null, "\u91CD\u7F6E")), /*#__PURE__*/React.createElement("button", {
+      onClick: handlePlayAgain,
+      disabled: isMultiplayer && !isHost,
+      className: "plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-[#FFCC00] text-[#1e293b] border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] disabled:opacity-55 disabled:cursor-not-allowed flex items-center justify-center gap-0.5 whitespace-nowrap",
+      title: "\u65B0\u984C"
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "dice",
+      fallback: "\uD83C\uDFB2"
+    }), /*#__PURE__*/React.createElement("span", null, "\u65B0\u984C")), /*#__PURE__*/React.createElement("button", {
+      onClick: function onClick() {
+        return setShowSaveModal(true);
+      },
+      className: "plat-btn-hard plat-btn-hard-2 py-1.5 px-0.5 bg-blue-500 text-white border-2 border-[#1e293b] rounded-lg font-black text-[10px] md:text-xs shadow-[2px_2px_0_#1e293b] flex items-center justify-center gap-0.5 whitespace-nowrap",
+      title: "\u5B58\u6A94/\u8B80\u6A94"
+    }, /*#__PURE__*/React.createElement(PlatIc, {
+      name: "save",
+      fallback: "\uD83D\uDCBE"
+    }), /*#__PURE__*/React.createElement("span", null, "\u5B58\u6A94"))), swappedPair && /*#__PURE__*/React.createElement("div", {
+      className: "px-2.5 py-1.5 bg-[#FFFAF0] border-2 border-slate-800 rounded-xl shadow-[2px_2px_0_#1E293B] flex items-center justify-center gap-1.5 text-[11px] font-black text-slate-800 flex-wrap shrink-0"
+    }, /*#__PURE__*/React.createElement("span", null, "\uD83D\uDCA5 \u906D\u5230 ", swappedBy || '對手', " \u53CD\u64CA\uFF1A\u6578\u5B57 ", swappedPair[0], " \u8207 ", swappedPair[1], " \u6309\u9375\u5DF2\u5C0D\u8ABF"), /*#__PURE__*/React.createElement("span", {
+      className: "px-1.5 py-0.5 bg-[#4ADE80] border-2 border-slate-800 rounded-full text-[10px] font-black text-slate-900 shrink-0"
+    }, "\u672C\u5C40\u6301\u7E8C")), /*#__PURE__*/React.createElement("div", {
+      className: "plat-keypad grid gap-1.5 ".concat(kpColsCls, " w-full shrink-0"),
+      style: {
+        perspective: '1000px'
+      }
+    }, keyMapping.map(function (c, idx) {
+      var isCompleted = completedChars.has(c);
+      var isFlipping = flippedKeys.includes(idx);
+      var isSwapped = !!(swappedPair && (swappedPair[0] === c || swappedPair[1] === c));
+      var hCls = keyMapping.length > 9 ? isPortraitLayout ? 'h-8 text-sm' : 'h-11 text-base' : keyMapping.length <= 4 ? isPortraitLayout ? 'h-14 text-2xl' : 'h-16 text-3xl' : isPortraitLayout ? 'h-12 text-xl' : 'h-14 text-2xl';
+      return /*#__PURE__*/React.createElement("button", {
+        key: "keybtn-".concat(idx),
+        onPointerDown: function onPointerDown(e) {
+          var trk = platTapNew({
+            slop: 22
+          });
+          trk.down(e.clientX, e.clientY, Date.now());
+          padTapRef.current = {
+            c: c,
+            trk: trk
+          };
+        },
+        onPointerUp: function onPointerUp(e) {
+          var pt2 = padTapRef.current;
+          padTapRef.current = null;
+          if (pt2) {
+            var r = pt2.trk.up(e.clientX, e.clientY, Date.now());
+            supTrk().markSuppress(Date.now());
+            if (pt2.c === c && r.type === 'tap') onNumClick({
+              preventDefault: function preventDefault() {}
+            }, c);
+          }
+        },
+        onPointerCancel: function onPointerCancel() {
+          var pt2 = padTapRef.current;
+          padTapRef.current = null;
+          if (pt2) pt2.trk.cancel();
+        },
+        onClick: function onClick(e) {
+          if (supTrk().shouldSuppressClick(Date.now())) return;
+          onNumClick(e, c);
+        },
+        title: isCompleted ? "\u5DF2\u7D93\u586B\u6EFF ".concat(c) : "\u9EDE\u64CA\u9078\u53D6 ".concat(c),
+        className: "relative select-none w-full ".concat(hCls, " rounded-xl font-black border-[2.5px] border-slate-800 flex items-center justify-center p-0 key-btn ").concat(keyMapping.length > 9 ? 'plat-key-many' : keyMapping.length <= 4 ? 'plat-key-few' : '', " ").concat(isFlipping ? 'anim-key-flip' : '', " ").concat(isSwapped ? 'bg-[#4ADE80] border-2 border-dashed border-slate-800 text-slate-900 shadow-[2px_2px_0_#1E293B]' : isCompleted ? 'bg-[#e2e8f0] text-[#475569] opacity-60 cursor-pointer shadow-none' : selectedChar === c ? 'bg-[#ffcc00] text-[#1e293b] shadow-[3px_3px_0_#1e293b] -translate-y-0.5' : 'bg-white text-[#1e293b] hover:bg-[#fef3c7] shadow-[2px_2px_0_#1e293b]', " ").concat(!isCompleted && !isFlipping ? 'active:translate-y-0.5 active:shadow-none' : '')
+      }, c, isSwapped && /*#__PURE__*/React.createElement("span", {
+        className: "absolute -top-1.5 -right-1.5 w-4 h-4 bg-[#1E293B] text-[#4ADE80] rounded-full text-[10px] font-black flex items-center justify-center leading-none border border-slate-800"
+      }, "\u21C4"));
+    }), showRemTile && /*#__PURE__*/React.createElement("div", {
+      className: "h-12 rounded-xl border-2 border-dashed border-slate-400 bg-slate-100 flex flex-col items-center justify-center text-slate-600 leading-tight px-1"
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "text-[10px] font-bold"
+    }, "\u5269\u9918"), /*#__PURE__*/React.createElement("span", {
+      className: "text-xs font-black font-mono text-slate-800"
+    }, remCells, " \u683C"))));
+  }()), !isSpectator && screen === 'game' && /*#__PURE__*/React.createElement("div", {
+    ref: platBarRef,
+    className: "shrink-0 w-full relative z-30 overflow-visible"
+  })), frameBody), flares.length > 0 && /*#__PURE__*/React.createElement("svg", {
     className: "fixed inset-0 pointer-events-none z-[120]",
     style: {
       width: '100vw',
@@ -8267,140 +8411,7 @@ function SudokuGame() {
     className: "plat-btn-hard flex-1 py-3 bg-[#4ADE80] text-slate-900 border-2 border-slate-800 rounded-xl font-black shadow-[4px_4px_0px_#1E293B]"
   }, "\uD83D\uDCE5 \u8CBC\u4E0A\u4E26\u8F09\u5165\u9032\u5EA6")))), toastMsg && /*#__PURE__*/React.createElement("div", {
     className: "fixed top-10 left-1/2 transform -translate-x-1/2 bg-white text-slate-800 px-6 py-3 rounded-xl border-[3px] border-slate-800 font-black shadow-[4px_4px_0px_rgba(30,41,59,1)] z-[100] animate-slideUpFade flex items-center justify-center gap-2 whitespace-pre-line text-center"
-  }, toastMsg), !isSpectator && screen === 'game' && /*#__PURE__*/React.createElement("div", {
-    className: "fixed bottom-0 left-0 right-0 z-[100] pb-safe"
-  }, matchPhase === 'playing' && /*#__PURE__*/React.createElement("div", {
-    className: "plat-item-rail absolute bottom-20 left-1/2 -translate-x-1/2 flex flex-row gap-4 items-center pointer-events-none"
-  }, unopenedGifts[myId] && unopenedGifts[myId].length > 0 && /*#__PURE__*/React.createElement("button", {
-    id: "btn-open-gift",
-    onClick: handleOpenGift,
-    className: "plat-btn-hard pointer-events-auto relative w-14 h-14 bg-[#ffcc00] text-[#1e293b] rounded-full border-[3px] border-slate-800 shadow-[4px_4px_0px_#1e293b] text-3xl animate-bounce flex items-center justify-center p-0"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "gift",
-    fallback: "\uD83C\uDF81"
-  }), " ", /*#__PURE__*/React.createElement("div", {
-    className: "absolute -top-1.5 -right-1.5 bg-red-500 text-white font-black text-xs w-6 h-6 flex items-center justify-center rounded-full border-2 border-slate-800"
-  }, /*#__PURE__*/React.createElement(PlatNum, {
-    value: unopenedGifts[myId].length
-  }))), isBrawlMode && myWeapons.filter(function (w) {
-    return w === 'balloon';
-  }).length > 0 && /*#__PURE__*/React.createElement("button", {
-    onClick: function onClick() {
-      return handleUseWeapon('balloon');
-    },
-    className: "plat-btn-hard pointer-events-auto relative w-14 h-14 bg-[#60a5fa] text-[#1e293b] rounded-full border-[3px] border-slate-800 shadow-[4px_4px_0px_#1e293b] text-3xl anim-weapon flex items-center justify-center"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "drop",
-    fallback: "\uD83D\uDCA7"
-  }), " ", myWeapons.filter(function (w) {
-    return w === 'balloon';
-  }).length > 1 && /*#__PURE__*/React.createElement("div", {
-    className: "absolute -top-1.5 -right-1.5 bg-yellow-400 text-slate-900 font-black text-xs w-5 h-5 flex items-center justify-center rounded-full border-2 border-slate-800"
-  }, /*#__PURE__*/React.createElement(PlatNum, {
-    value: myWeapons.filter(function (w) {
-      return w === 'balloon';
-    }).length
-  }))), isBrawlMode && myWeapons.filter(function (w) {
-    return w === 'eraser';
-  }).length > 0 && /*#__PURE__*/React.createElement("button", {
-    onClick: function onClick() {
-      return handleUseWeapon('eraser');
-    },
-    className: "plat-btn-hard pointer-events-auto relative w-14 h-14 bg-[#fb923c] text-[#1e293b] rounded-full border-[3px] border-slate-800 shadow-[4px_4px_0px_#1e293b] text-3xl anim-weapon flex items-center justify-center"
-  }, /*#__PURE__*/React.createElement(PlatIc, {
-    name: "broom",
-    fallback: "\uD83E\uDDF9"
-  }), " ", myWeapons.filter(function (w) {
-    return w === 'eraser';
-  }).length > 1 && /*#__PURE__*/React.createElement("div", {
-    className: "absolute -top-1.5 -right-1.5 bg-yellow-400 text-slate-900 font-black text-xs w-5 h-5 flex items-center justify-center rounded-full border-2 border-slate-800"
-  }, /*#__PURE__*/React.createElement(PlatNum, {
-    value: myWeapons.filter(function (w) {
-      return w === 'eraser';
-    }).length
-  })))), typeof window.PlatBar !== 'undefined' ? /*#__PURE__*/React.createElement("div", {
-    ref: platBarRef
-  }) : /*#__PURE__*/React.createElement(React.Fragment, null, ")}", /*#__PURE__*/React.createElement("div", {
-    className: "bg-[#FFFFFF] border-t-[4px] border-slate-800 min-h-[4rem] md:min-h-[5rem] flex flex-wrap items-center justify-between gap-y-1 py-1 px-3 md:px-6 shadow-[0_-4px_0_#1E293B]"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1.5 md:gap-3 bg-slate-100 p-1 rounded-xl border-2 border-slate-300 relative"
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: function onClick() {
-      return setZoomOpen(!zoomOpen);
-    },
-    className: "plat-btn-hard plat-btn-hard-2 w-11 h-11 md:w-14 md:h-14 bg-white border-[3px] border-slate-800 rounded-lg shadow-[2px_2px_0px_#1e293b] flex items-center justify-center text-base md:text-lg font-black hover:bg-[#ffcc00]",
-    title: "\u7E2E\u653E\uFF08\u9EDE\u958B/\u6536\u5408\uFF09"
-  }, zoomIndicator.visible ? /*#__PURE__*/React.createElement("span", {
-    className: "text-blue-600 scale-110 text-xs md:text-sm"
-  }, zoomIndicator.value.toFixed(1), "X") : '🔍'), zoomOpen && /*#__PURE__*/React.createElement("div", {
-    className: "absolute bottom-full mb-3 left-0 flex flex-col gap-2 bg-white border-[3px] border-slate-800 p-2 rounded-2xl shadow-[6px_6px_0px_rgba(30,41,59,0.25)] animate-popUpCenter z-50"
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: handleZoomIn,
-    className: "plat-btn-hard plat-btn-hard-2 w-12 h-12 bg-white border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-xl font-black shadow-[2px_2px_0px_#1e293b]",
-    title: "\u653E\u5927"
-  }, "\uFF0B"), /*#__PURE__*/React.createElement("button", {
-    onClick: handleZoomOut,
-    className: "plat-btn-hard plat-btn-hard-2 w-12 h-12 bg-white border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-xl font-black shadow-[2px_2px_0px_#1e293b]",
-    title: "\u7E2E\u5C0F"
-  }, "\uFF0D"), /*#__PURE__*/React.createElement("button", {
-    onClick: handleCycleZoom,
-    className: "plat-btn-hard plat-btn-hard-2 w-12 h-12 bg-slate-800 border-[3px] border-slate-800 rounded-xl flex items-center justify-center text-sm font-black text-white shadow-[2px_2px_0px_#1e293b]",
-    title: "\u5FAA\u74B0\u5207\u63DB\u7E2E\u653E\u6A21\u5F0F\uFF08\u81EA\u52D5\u9069\u61C9\uFF09"
-  }, zoomModeIdx === 0 ? '1X' : zoomModeIdx === 1 ? '↔️' : zoomModeIdx === 2 ? '↕️' : '🔲'))), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1 md:gap-2 bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner",
-    title: "\u8F38\u5165\u65B9\u5F0F"
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: function onClick() {
-      return setInputMode('num');
-    },
-    className: "px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all ".concat(inputMode === 'num' ? 'bg-[#ffcc00] text-slate-900 shadow-md scale-105' : 'text-slate-400 hover:text-white')
-  }, /*#__PURE__*/React.createElement("span", null, "\uD83D\uDD22"), /*#__PURE__*/React.createElement("span", {
-    className: "hidden sm:inline"
-  }, "\u6578\u5B57\u5148\u884C")), /*#__PURE__*/React.createElement("button", {
-    onClick: function onClick() {
-      return setInputMode('cell');
-    },
-    className: "px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all ".concat(inputMode === 'cell' ? 'bg-sky-400 text-slate-900 shadow-md scale-105' : 'text-slate-400 hover:text-white')
-  }, /*#__PURE__*/React.createElement("span", null, "\uD83D\uDC46"), /*#__PURE__*/React.createElement("span", {
-    className: "hidden sm:inline"
-  }, "\u683C\u5B50\u5148\u884C"))), /*#__PURE__*/React.createElement("div", {
-    className: "flex items-center gap-1 md:gap-2 bg-slate-800 p-1 rounded-2xl border-2 border-slate-800 shadow-inner relative"
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: cycleInteractionMode,
-    className: "px-3 md:px-5 py-1.5 md:py-2 rounded-xl font-black text-sm md:text-base flex items-center gap-1.5 md:gap-2 transition-all shadow-md ".concat(interactionMode === 2 ? 'bg-emerald-400 text-slate-900' : 'bg-[#ffcc00] text-slate-900'),
-    title: "\u5207\u63DB\u6A21\u5F0F\uFF08\u586B\u7B54/\u7B46\u8A18/\u5857\u9D09\uFF09"
-  }, /*#__PURE__*/React.createElement("span", null, interactionMode === 0 ? '🖋️' : interactionMode === 1 ? '✏️' : '🖌️'), /*#__PURE__*/React.createElement("span", {
-    className: "hidden sm:inline"
-  }, interactionMode === 0 ? '填答' : interactionMode === 1 ? '筆記' : '塗鴉'), /*#__PURE__*/React.createElement("span", {
-    className: "text-[10px] opacity-60"
-  }, "\u25BE")), interactionMode === 2 && modeSubOpen && /*#__PURE__*/React.createElement("div", {
-    className: "absolute bottom-full mb-6 right-0 flex flex-col gap-3 bg-white border-[3px] border-slate-800 p-2.5 rounded-2xl shadow-[10px_10px_0px_rgba(30,41,59,0.2)] animate-popUpCenter pointer-events-auto"
-  }, /*#__PURE__*/React.createElement("button", {
-    onClick: function onClick(e) {
-      e.stopPropagation();
-      setDrawSubMode('pen');
-    },
-    className: "w-12 h-12 border-[3px] border-slate-800 rounded-xl flex items-center justify-center transition-all shadow-[2px_2px_0px_#1e293b] active:shadow-none active:translate-y-[2px] ".concat(drawSubMode === 'pen' ? 'bg-emerald-100 scale-110 border-emerald-600' : 'bg-white hover:bg-slate-50'),
-    title: "\u756B\u7B46\u6A21\u5F0F"
-  }, "\uD83D\uDD8C\uFE0F"), /*#__PURE__*/React.createElement("button", {
-    onClick: function onClick(e) {
-      e.stopPropagation();
-      setDrawSubMode('eraser');
-    },
-    onDoubleClick: function onDoubleClick(e) {
-      e.stopPropagation();
-      clearOwnStrokes();
-    },
-    className: "w-12 h-12 border-[3px] border-slate-800 rounded-xl flex items-center justify-center transition-all shadow-[2px_2px_0px_#1e293b] active:shadow-none active:translate-y-[2px] ".concat(drawSubMode === 'eraser' ? 'bg-orange-100 scale-110 border-orange-600' : 'bg-white hover:bg-slate-50'),
-    title: "\u6A61\u76AE\u64E6 (\u96D9\u64CA\u6E05\u9664\u81EA\u5DF1\u6240\u6709\u5857\u9D09)"
-  }, "\uD83E\uDDFD"), isHostRef.current && !isBrawlMode && /*#__PURE__*/React.createElement("button", {
-    onClick: function onClick(e) {
-      e.stopPropagation();
-      clearAllStrokes();
-    },
-    className: "plat-btn-hard plat-btn-hard-2 w-12 h-12 bg-rose-50 border-[3px] border-rose-800 text-rose-800 rounded-xl flex items-center justify-center hover:bg-rose-100 shadow-[2px_2px_0px_#1e293b]",
-    title: "\u623F\u4E3B\uFF1A\u6E05\u9664\u5168\u5834\u5857\u9D09"
-  }, "\uD83D\uDEAE"))), renderDockCapsule(false)))));
+  }, toastMsg));
 }
 var renderApp = function renderApp() {
   var root = ReactDOM.createRoot(document.getElementById('sudoku-root'));

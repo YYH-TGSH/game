@@ -392,6 +392,7 @@ function MinesGame() {
   const [cells, setCells] = useState(null);         // 'h'|'o'|'f'
   const [ownArr, setOwnArr] = useState(null);       // 合作專用：每格由哪位玩家開啟（players 索引，-1=未開）→ 染玩家色算貢獻
   const [vpW, setVpW] = useState(() => (typeof window !== 'undefined' && window.innerWidth) || 390); // 視窗寬（盤面響應式放大用）
+  const [vpH, setVpH] = useState(() => (typeof window !== 'undefined' && window.innerHeight) || 700);
   const [curSeed, setCurSeed] = useState(0);
   const [status, setStatus] = useState('ready');    // ready | playing | won | lost
   const [hitIdx, setHitIdx] = useState(-1);
@@ -533,7 +534,7 @@ function MinesGame() {
   const dbgRef = useRef(null); // 唯讀狀態快照（測試/除錯用，掛在 hooks.debug）
   dbgRef.current = { layout: layout, cells: cells, nums: nums, owners: ownArr, status: status, sizeId: sizeId, progress: progress, openedSafe: openedSafe, seed: curSeed, screen: screen, items: { question: myItems.question, backfill: myItems.backfill, gift: myItems.gift }, strokes: strokes.length, inputMode: inputMode, effProgress: effProg, bv: bvDisp ? bvDisp.bv : 0, progMode: progMode, giftCredit: giftCreditRef.current, qfx: questionFx, milestones: milestoneRef.current, mistakes: mistakesRef.current, mistLeft: mistLeft, zoom: zoom, itemHits: itemHitsRef.current };
 
-  useEffect(() => { if (typeof window === 'undefined') return; const f = () => setVpW(window.innerWidth || 390); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  useEffect(() => { if (typeof window === 'undefined') return; const f = () => { setVpW(window.innerWidth || 390); setVpH(window.innerHeight || 700); }; window.addEventListener('resize', f); window.addEventListener('orientationchange', f); return () => { window.removeEventListener('resize', f); window.removeEventListener('orientationchange', f); }; }, []);
   // ---------- 計時 ----------
   useEffect(() => {
     if (!startedAt) return;
@@ -545,7 +546,7 @@ function MinesGame() {
 
   // ---------- 開局 ----------
   function newGame(szId, seed, daily) {
-    if (typeof window !== 'undefined' && window.PlatTopCard) window.PlatTopCard.setRulesOpen(true); // 單機/每日開始：標頭規則面板展開（比照數獨）
+    if (typeof window !== 'undefined' && window.PlatTopCard) window.PlatTopCard.setRulesOpen(false); // 單機/每日開始：預設收合以最大化棋盤可視區
     var sp = SIZES[szId] || SIZES[9];
     var sd = (seed != null) ? seed : (Math.random() * 4294967296) >>> 0;
     var L = makeLayout(sp.w, sp.h, sp.mines, sd);
@@ -2012,8 +2013,12 @@ function MinesGame() {
   // ---------- 渲染 ----------
   const gapPx = spec.w >= 14 ? 2 : 3; // 舊版以 sizeId===16 二分；改依盤寬通式（自訂尺寸同規：寬盤間隔 2、窄盤 3）
   // 盤面隨視窗放大（iPad/大螢幕不再縮成手機尺寸）：可用寬 = min(視窗, 720) − 根層 padding 24 − 卡片 padding/邊框 26
-  const availW = vpW >= 1024 ? 580 : Math.max(260, vpW - 44);
-  const cellPx = Math.max(spec.w <= 10 ? 26 : 22, Math.min(spec.w <= 10 ? 54 : 36, Math.floor((availW - 26 - (spec.w - 1) * gapPx) / spec.w)));
+  const isPortraitLayout = vpW < 1024 || vpH > vpW;
+  const availW = !isPortraitLayout ? Math.max(300, Math.min(680, vpW - 440)) : Math.max(260, vpW - 48);
+  const availH = !isPortraitLayout ? Math.max(240, vpH - 215) : Math.max(200, Math.floor((vpH - 185) * 0.54));
+  const cellPxW = Math.floor((availW - 26 - (spec.w - 1) * gapPx) / spec.w);
+  const cellPxH = Math.floor((availH - 26 - (spec.h - 1) * gapPx) / spec.h);
+  const cellPx = Math.max(spec.w <= 10 ? 24 : 20, Math.min(spec.w <= 10 ? 48 : 34, Math.min(cellPxW, cellPxH)));
   const zCellPx = Math.max(14, Math.round(cellPx * zoom)); // 使用者縮放後的實際格長（zoom=1 即適應螢幕原尺寸）
   const colW = spec.w * cellPx + (spec.w - 1) * gapPx + 26; // 對局畫面所有欄位（標頭列/狀態列/進度/貢獻/PlatBar）與盤同寬，不再各寬各的
   function renderCell(i) {
@@ -2170,7 +2175,7 @@ function MinesGame() {
   if (screen === 'home') {
     // 主畫面由殼 PlatHome 單一實作渲染（Stitch _27/_28，嚴守 9×9/10雷、16×16/40雷、自訂 寬8–30 高8–24 雷5~(W×H−9)）
     return (
-      <div key="home" className="min-h-screen w-full flex flex-col items-center justify-center p-3 md:p-6">
+      <div key="home" className="h-full w-full flex flex-col items-center justify-center overflow-hidden">
         <div ref={platHomeRef} className="contents"></div>
         {typeof window !== 'undefined' && !window.PlatHome && (
           <div className="fixed inset-0 flex flex-col items-center justify-center p-4">
@@ -2191,7 +2196,7 @@ function MinesGame() {
     const szName = (SIZES[M.sizeId] || SIZES[9]).name;
     if (!M.tourn) {
       return (
-        <div key="mp" className="min-h-screen w-full flex flex-col items-center p-4 relative">
+        <div key="mp" className="h-full w-full flex flex-col items-center p-3 overflow-y-auto relative">
           <div className="flex-1 flex items-center justify-center w-full">
             <div className="bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-8 text-center max-w-sm w-full animate-fadeIn">
               <div className="text-5xl mb-3"><PlatIc name="clock" fallback="⏳" /></div>
@@ -2211,7 +2216,7 @@ function MinesGame() {
     const myEntryW = players.find(p => p.id === myId);
     const tInfo = M.tournInfo || {};
     return (
-      <div key="mp" className="min-h-screen w-full flex flex-col items-center p-4 relative">
+      <div key="mp" className="h-full w-full flex flex-col items-center p-3 overflow-y-auto relative">
         <div className="flex-1 flex items-center justify-center w-full">
         <div className="w-full max-w-md bg-[#fffaf0] border-4 border-slate-800 rounded-[20px] shadow-[8px_8px_0px_#1e293b] p-6 z-10 animate-fadeIn">
           <div className="text-center text-4xl mb-1"><PlatIc name="trophyGold" fallback="🏆" /></div>
@@ -2246,11 +2251,12 @@ function MinesGame() {
 
   // ---------- 對局畫面（外框＋標頭帶比照數獨/數橋：點點外層＋1200px 邊框卡＋主題色標頭帶（列1 logo/計時/模式＋展開規則、列2 尺寸/功能鈕）＋狀態條＋盤面區＋PlatBar） ----------
   const over = status === 'won' || status === 'lost';
+  const showGodMode = !!(mpOn && mpRef.current.mode === 'race' && (mpPhase === 'playing' || mpPhase === 'done') && (myOutcome || iAmSpec()));
   const hbtn = "plat-btn-hard plat-btn-hard-2 px-2 py-1 md:px-3 md:py-1.5 bg-white border-2 border-slate-800 rounded-md font-bold text-xs md:text-sm shadow-[2px_2px_0px_rgba(30,41,59,1)] flex items-center gap-1 text-slate-800 shrink-0";
   return (
-    <div key="game" className="min-h-screen w-full p-2 md:p-4 flex flex-col items-center font-sans relative overflow-visible">
+    <div key="game" className="plat-game-viewport relative font-sans">
       {/* 對局外框：殼 PlatFrame 單一實作（v1.71.0）——頂欄 PlatTopCard 掛外框頂區、盤面/底部列 portal 進外框內容區；舊自有外框 div 已刪 */}
-      <div ref={platFrameRef} className="w-full h-full overflow-visible"></div>
+      <div ref={platFrameRef} className="w-full max-w-[1200px] flex-1 min-h-0 overflow-visible"></div>
       {ptcSlot && ReactDOM.createPortal((
           <React.Fragment>
             <div className="flex items-center justify-end gap-1 md:gap-2 flex-wrap">
@@ -2297,11 +2303,11 @@ function MinesGame() {
         )}
       {frameBody && ReactDOM.createPortal((
         <React.Fragment>
-          <div className="flex-1 overflow-y-auto min-h-0 w-full p-2.5 md:p-5">
-            <div className="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-              <div className="lg:col-span-7 flex flex-col items-center w-full">
-                <div className="relative shrink-0" style={{ maxWidth: '100%' }}>
-                  <div ref={boardScrollRef} onScroll={updScrollUi} className="mines-board-scroll bg-white border-4 border-[#1e293b] rounded-xl p-2.5 shadow-[4px_4px_0px_#1e293b] animate-fadeIn" style={{ maxWidth: '100%', overflowX: 'auto', overflowY: zoom > 1 ? 'auto' : 'visible', maxHeight: zoom > 1 ? '68vh' : 'none' }}>
+          <div className="flex-1 min-h-0 w-full flex flex-col overflow-hidden p-2 md:p-3">
+            <div className={"flex-1 min-h-0 w-full flex gap-2 md:gap-4 overflow-hidden " + (isPortraitLayout ? "flex-col" : "flex-row") + (showGodMode && !viewMyBoard ? " hidden" : "")}>
+              <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-auto custom-scrollbar">
+                <div className="relative shrink-0 m-auto" style={{ maxWidth: '100%' }}>
+                  <div ref={boardScrollRef} onScroll={updScrollUi} className="mines-board-scroll bg-white border-4 border-[#1e293b] rounded-xl p-2 shadow-[4px_4px_0px_#1e293b] animate-fadeIn" style={{ maxWidth: '100%', maxHeight: '100%', overflow: 'auto' }}>
                     <div ref={boardZoomRef} style={{ width: 'max-content', margin: '0 auto', position: 'relative' }}>{renderBoard()}
                       <svg ref={doodleSvgRef} viewBox={'0 0 1000 ' + (1000 * spec.h / spec.w)} preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: inputMode === 'draw' ? 'auto' : 'none', touchAction: 'none', zIndex: 5 }} onPointerDown={onDoodleDown} onPointerMove={onDoodleMove} onPointerUp={onDoodleUp} onPointerCancel={onDoodleUp}>
                         {strokes.map(sv => (<path key={sv.id} d={'M ' + sv.pts.map(pt => pt[0] + ' ' + pt[1]).join(' L ')} fill="none" stroke={sv.color} strokeOpacity={mpOn && sv.uid !== myId ? 0.55 : 0.9} strokeWidth="18" strokeLinecap="round" strokeLinejoin="round" />))}
@@ -2348,9 +2354,9 @@ function MinesGame() {
                 )}
               </div>
 
-              <aside className="lg:col-span-5 flex flex-col gap-3 w-full">
+              <aside className={isPortraitLayout ? "w-full shrink-0 max-h-[44%] overflow-y-auto custom-scrollbar flex flex-col gap-2" : "w-[330px] xl:w-[360px] shrink-0 overflow-y-auto custom-scrollbar flex flex-col gap-2.5"}>
                 {mpOn && mpRef.current.mode === 'race' && mpRef.current.itemsAllow && mpPhase === 'playing' && !myOutcome && !iAmSpec() && (
-                  <div className="plat-item-rail bg-white border-4 border-[#1e293b] rounded-xl p-3 shadow-[4px_4px_0_#1e293b] flex flex-col gap-2">
+                  <div className="plat-item-rail bg-white border-[3px] md:border-4 border-[#1e293b] rounded-xl p-2 md:p-3 shadow-[3px_3px_0_#1e293b] md:shadow-[4px_4px_0_#1e293b] flex flex-col gap-1.5 md:gap-2">
                     <div className="flex items-center justify-between">
                       <span className="font-black text-sm text-[#1e293b]">大亂鬥道具</span>
                       <span className="font-bold text-xs text-slate-500">滿 3 個自動發動</span>
@@ -2372,7 +2378,7 @@ function MinesGame() {
                   </div>
                 )}
 
-                <div className="bg-white border-4 border-[#1e293b] rounded-xl p-3 shadow-[4px_4px_0_#1e293b] flex flex-col gap-2.5">
+                <div className="bg-white border-[3px] md:border-4 border-[#1e293b] rounded-xl p-2 md:p-3 shadow-[3px_3px_0_#1e293b] md:shadow-[4px_4px_0_#1e293b] flex flex-col gap-2 md:gap-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-black text-sm text-[#1e293b]">操作模式</span>
                     <span className="font-mono font-black text-xs text-slate-600">已插旗 {flagsUsed} / {spec.mines}</span>
@@ -2395,9 +2401,9 @@ function MinesGame() {
               </aside>
             </div>
             {itemToast && (<div className="fixed left-1/2 bottom-24 z-[96] -translate-x-1/2 bg-[#1E293B] text-white font-black text-sm px-4 py-2 rounded-full border-2 border-[#1E293B] shadow-[3px_3px_0px_#1E293B] animate-popIn text-center" style={{ maxWidth: '92vw' }}>{itemToast}</div>)}
-            <div className="w-full max-w-5xl mx-auto flex justify-center">{renderGodPanel()}</div>
+            {showGodMode && (<div className={viewMyBoard ? "shrink-0 w-full max-w-5xl mx-auto flex justify-center" : "flex-1 min-h-0 w-full overflow-y-auto flex justify-center items-start"}>{renderGodPanel()}</div>)}
           </div>
-          <div ref={platBarRef} className="h-16 shrink-0 w-full overflow-visible"></div>
+          <div ref={platBarRef} className="shrink-0 w-full relative z-30 overflow-visible"></div>
         </React.Fragment>
       ), frameBody)}
         {over && !mpOn && (
