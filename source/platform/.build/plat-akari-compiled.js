@@ -912,14 +912,17 @@ function AkariGame() {
 
   // ---------- 計時 ----------
   useEffect(function () {
-    if (status !== 'playing') return;
-    var iv = setInterval(function () {
-      if (startedAtRef.current) setElapsed(Math.floor((Date.now() - startedAtRef.current) / 1000));
-    }, 500);
+    if (status === 'won' || mpRef.current.on && mpPhase === 'done') return;
+    if (status !== 'playing' && !(mpRef.current.on && mpPhase === 'playing')) return;
+    var tick = function tick() {
+      if (startedAtRef.current) setElapsed(Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)));
+    };
+    tick();
+    var iv = setInterval(tick, 500);
     return function () {
       return clearInterval(iv);
     };
-  }, [status]);
+  }, [status, mpPhase, mpOn]);
 
   // ---------- 產生（job 分片＋PlatGenerating） ----------
   function runJob(job, key, onDone, onAbort) {
@@ -1595,6 +1598,7 @@ function AkariGame() {
     var bulbs = placedBulbs(cs),
       out = [];
     pz.numbers.forEach(function (num, wi) {
+      if (num === 0) return;
       var x = wi % pz.w,
         y = Math.floor(wi / pz.w);
       var nb = [];
@@ -2128,6 +2132,8 @@ function AkariGame() {
       setPuzzle(arrS);
       setCells([]);
       cellsRef.current = [];
+      startedAtRef.current = startAt;
+      setElapsed(0);
       setScreen('game');
     } // 觀戰者留題目給觀戰盤面渲染（自己不下場）
     setMpPhase('countdown');
@@ -2255,8 +2261,9 @@ function AkariGame() {
       setGodBoards(m.god);
     }
     if (m.phase === 'countdown' || m.phase === 'playing') {
+      var localStartAt = m.startAt ? m.startAt - platTimeOffset() : Date.now();
       mpRef.current.seed = m.seed;
-      mpRef.current.startAt = m.startAt;
+      mpRef.current.startAt = localStartAt;
       if (m.youSpec) {
         if (m.puzzle) {
           puzzleRef.current = arraysToSets(m.puzzle);
@@ -2264,6 +2271,8 @@ function AkariGame() {
         }
         setCells([]);
         cellsRef.current = [];
+        startedAtRef.current = localStartAt;
+        setElapsed(m.phase === 'playing' ? Math.max(0, Math.floor((Date.now() - localStartAt) / 1000)) : 0);
         if (isCoop() && m.coopSnap && typeof m.coopSnap.cells === 'string') {
           var arrSp = m.coopSnap.cells.split('').map(Number);
           if (!arrSp.some(function (v) {
@@ -2281,7 +2290,7 @@ function AkariGame() {
         setMpPhase(m.phase);
         setScreen('game');
         if (m.phase === 'countdown' && m.startAt) {
-          var specDelay = Math.max(0, m.startAt - Date.now()) + 60;
+          var specDelay = Math.max(0, localStartAt - Date.now()) + 60;
           setTimeout(function () {
             if (mpRef.current.phase === 'countdown' && iAmSpecRef.current) {
               mpRef.current.phase = 'playing';
@@ -3112,7 +3121,10 @@ function AkariGame() {
       specLabel: '⚙️ ' + (isDaily ? '每日一題 ' + (puzzle ? SIZES[puzzle.w]["short"] : '') : puzzle ? SIZES[puzzle.w].name : ''),
       specClickable: false,
       statText: '💡 ' + placed + '/' + total,
-      timerText: String(Math.floor(elapsed / 60)).padStart(2, '0') + ':' + String(elapsed % 60).padStart(2, '0'),
+      timerText: function () {
+        var safeEl = Math.max(0, Math.floor(elapsed || 0));
+        return String(Math.floor(safeEl / 60)).padStart(2, '0') + ':' + String(safeEl % 60).padStart(2, '0');
+      }(),
       muted: muted,
       players: mpOn ? players.filter(function (p) {
         return !p.pending;
@@ -3635,7 +3647,7 @@ function AkariGame() {
       requestLobby();
     }
   };
-  var giftPct = Math.min(100, Math.round((giftCreditRef.current % 1 || (giftCreditRef.current >= 1 ? 1 : 0)) * 100));
+  var giftPct = Math.min(100, Math.round(Math.min(1, Math.max(0, giftCreditRef.current)) * 100));
   var oppsList = players.filter(function (p) {
     return !p.spectator && !p.pending && p.id !== myId;
   });
@@ -3807,7 +3819,7 @@ function AkariGame() {
     className: isPortraitLayout ? "grid grid-cols-2 gap-1.5 items-stretch" : "flex flex-col gap-2"
   }, /*#__PURE__*/React.createElement("div", {
     className: "p-1.5 md:p-2.5 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg flex flex-col justify-center gap-1",
-    title: "\u6578\u5B57\u7246\u6EFF\u8DB3\u81EA\u52D5\u7D2F\u7A4D\uFF0C\u6EFF 1 \u81EA\u52D5\u9001\u8F03\u5F31\u5C0D\u624B\u4E26\u9396\u5B9A\u4E00\u76DE\u71C8"
+    title: "\u5B8C\u6210\u6578\u5B57\u7246\uFF081~4\uFF09\u5404 +0.5\uFF0C\u6EFF 1.0 \u81EA\u52D5\u9001\u4E00\u76DE\u9396\u5B9A\u71C8\u7D66\u843D\u5F8C\u5C0D\u624B\uFF08\u82E5\u7121\u843D\u5F8C\u5C0D\u624B\u6216\u5EF6\u9072\u5167\u5247\u66AB\u5B58\uFF09"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-between text-[11px] font-black text-[#1E293B] gap-1"
   }, /*#__PURE__*/React.createElement("span", {

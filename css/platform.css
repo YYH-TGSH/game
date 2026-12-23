@@ -605,6 +605,8 @@ body.plat-room-on[data-view="akari"] {
 .stitch-seg-btn { padding: 5px 14px; border-radius: 9999px; font-weight: 900; font-size: 13px; border: 2px solid transparent; background: transparent; color: #475569; cursor: pointer; white-space: nowrap; transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
 .stitch-seg-btn.is-on { background: var(--plat-sudoku, #ffcc00); color: var(--plat-ink, #1e293b); border-color: var(--plat-ink, #1e293b); box-shadow: 1px 1px 0 var(--plat-ink, #1e293b); }
 .stitch-seg-btn.is-on-dark { background: var(--plat-ink, #1e293b); color: #fff; border-color: var(--plat-ink, #1e293b); }
+.stitch-seg-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.stitch-seg-btn.is-on:disabled { cursor: default; opacity: 1; }
 .stitch-legend-dot { width: 10px; height: 10px; border-radius: 9999px; border: 2px solid var(--plat-ink, #1e293b); display: inline-block; flex-shrink: 0; }
 .stitch-opt-btn { border: 2.5px solid var(--plat-ink, #1e293b); border-radius: 12px; box-shadow: 2px 2px 0 var(--plat-ink, #1e293b); font-weight: 900; color: var(--plat-ink, #1e293b); background: #ffffff; cursor: pointer; transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 150ms ease, color 150ms ease !important; }
 .stitch-opt-btn.is-on { background: var(--plat-ink, #1e293b) !important; color: #ffffff !important; }

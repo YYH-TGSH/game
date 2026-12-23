@@ -297,6 +297,7 @@ function SudokuGame() {
     const handleMultiplayerWinRef = useRef(null);
     handleMultiplayerWinRef.current = (winInfo) => {
         if (!stateRef.current.isBrawlMode) return;
+        if (stateRef.current.matchPhase !== 'playing') return;
         if (stateRef.current.brawlWinners.some(w => w.id === winInfo.id)) return;
 
         const curWinners = stateRef.current.brawlWinners;
@@ -607,11 +608,12 @@ function SudokuGame() {
     const matchTokenRef = useRef(null); // 對局世代代幣：房主每開新局鑄一個、隨每則 SYNC 廣播；收到代幣不符的 SYNC＝上一局遲到訊息，丟棄（原本 sessionId 從未賦值、世代守衛是死碼，稽核修）
     useEffect(() => {
         if (!isBrawlMode || finishViewMode !== 'my' || autoGodRef.current) return;
+        if (matchPhase !== 'playing' && matchPhase !== 'finished') return;
         if (!brawlWinners.some(w => w.id === myId)) return;
         autoGodRef.current = true;
         setFinishViewMode('god');
         toggleSpectator(myId, true, true);
-    }, [brawlWinners, isBrawlMode, finishViewMode]);
+    }, [brawlWinners, isBrawlMode, finishViewMode, matchPhase]);
 
     // 連線超時處理 (v3.8.14)
     useEffect(() => {
@@ -1577,7 +1579,7 @@ function SudokuGame() {
         if (partial.levelData !== undefined) setLevelData(partial.levelData);
         if (partial.startTime !== undefined) { const stVal = fromRemote ? partial.startTime - platTimeOffset() : partial.startTime; setStartTime(stVal); setMatchStartTime(stVal); } // 遠端來的 startTime 是房主時鐘，須換算回本地時鐘（D-05）；否則兩台手機時鐘差會直接吃掉完賽時間（2026-11-04 實機：玩 10 分鐘顯示 00:51）
         if (partial.matchPhase !== undefined) setMatchPhase(partial.matchPhase);
-        if (partial.matchEndTime !== undefined) stateRef.current.matchEndTime = partial.matchEndTime;
+        if (partial.matchEndTime !== undefined) stateRef.current.matchEndTime = (fromRemote && partial.matchEndTime) ? (partial.matchEndTime - platTimeOffset()) : partial.matchEndTime;
         if (partial.countdownTarget !== undefined) setCountdownTarget(partial.countdownTarget);
 
         if (partial.isGenerating !== undefined) {
@@ -2320,7 +2322,7 @@ function SudokuGame() {
             if (!isHostRef.current && connRef.current) { connRef.current.send({ type: 'LEAVE', uid: myId }); const pToKill = peerRef.current; setTimeout(() => { if (pToKill) { try { pToKill.destroy(); } catch (e) {} } if (peerRef.current === pToKill) peerRef.current = null; }, 100); }
             else if (peerRef.current) { peerRef.current.destroy(); peerRef.current = null; }
         }
-        switchToOffline(); setScreen('home'); setIsWon(false); setEndTime(null); resetUndo();
+        switchToOffline(); setScreen('home'); setIsWon(false); setEndTime(null); isWinnerDeclaredRef.current = false; lastWinInfoRef.current = null; winResentRef.current = 0; resetUndo();
     };
 
     const handlePlayerColorChange = (playerId, newColor) => {
@@ -2709,6 +2711,7 @@ function SudokuGame() {
     };
     useEffect(() => { // PlatFrame 自我修復掛載（無 deps、每 render 自檢；先於 PlatTopCard）
         if (typeof window === 'undefined' || typeof window.PlatFrame === 'undefined') return;
+        if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'sudoku') return;
         const el = platFrameRef.current;
         if (el) {
             if (window.PlatFrame._el() !== el || !window.PlatFrame._elConnected()) { window.PlatFrame.attach(el, platFrameCfgStable.current); setFrameBody(window.PlatFrame.getBody()); }
@@ -2717,6 +2720,7 @@ function SudokuGame() {
     });
     useEffect(() => { // PlatTopCard 自我修復掛載（掛進外框框頂）
         if (typeof window === 'undefined' || typeof window.PlatTopCard === 'undefined') return;
+        if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'sudoku') return;
         if (typeof window.PlatFrame === 'undefined' || !window.PlatFrame.isAttached()) return;
         const el = window.PlatFrame.getTop();
         if (el) {
@@ -2727,9 +2731,10 @@ function SudokuGame() {
     });
     useEffect(() => {
         if (typeof window === 'undefined' || typeof window.PlatTopCard === 'undefined' || !window.PlatTopCard.isAttached()) return;
+        if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'sudoku') return;
         if (screen !== 'game') return;
         const ro = window.PlatTopCard._debug().rulesOpen; if (ro !== rulesOpenUi) setRulesOpenUi(ro);
-        const endMs = isBrawlMode ? (matchPhase === 'finished' ? (stateRef.current.matchEndTime || endTime) : null) : (endTime || (winner ? matchStartTime : null));
+        const endMs = isBrawlMode ? (matchPhase === 'finished' ? (stateRef.current.matchEndTime || endTime) : null) : (endTime || stateRef.current.matchEndTime || null);
         let secs = 0;
         if ((matchPhase === 'playing' || matchPhase === 'finished') && startTime) secs = Math.max(0, Math.floor(((endMs || Date.now()) - startTime) / 1000));
         window.PlatTopCard.update({
@@ -2993,7 +2998,8 @@ function SudokuGame() {
                 setBrawlWinners([]); setHideVictoryModal(false);
                 resultsDismissRef.current = null; setResultsDismissedUi(false); setLeaveArm(false);
                 resetUndo(); // v1.75.0：進新房間先清 undo/redo 堆疊（開新局/回座/離房重置，比照美術燈）
-                setMatchPhase('waiting'); stateRef.current = { ...stateRef.current, matchPhase: 'waiting', finishViewMode: isSpec ? 'god' : 'my' };
+                autoGodRef.current = false;
+                setMatchPhase('waiting'); stateRef.current = { ...stateRef.current, matchPhase: 'waiting', brawlWinners: [], winner: null, matchEndTime: null, countdownTarget: null, finishViewMode: isSpec ? 'god' : 'my' };
                 setPlatTournLock(!!sess.tourn); platTournLockRef.current = !!sess.tourn;
                 // v1.85.0 提示政策（房主設定同步全房、附加欄位）：缺欄位（舊房主）依模式預設——合作開、對戰/錦標賽關
                 const hintPol = (sess.settings && typeof sess.settings.hintOn === 'boolean') ? sess.settings.hintOn : (sess.settings && sess.settings.brawl && typeof sess.settings.brawl.hintOn === 'boolean') ? sess.settings.brawl.hintOn : (sess.tourn && typeof sess.tourn.hintOn === 'boolean') ? sess.tourn.hintOn : (sess.mode !== 'brawl' && sess.mode !== 'race');
@@ -3027,7 +3033,7 @@ function SudokuGame() {
                 setEngine('peerjs'); engineRef.current = 'peerjs';
                 setIsConnecting(true);
                 if (sess.isHost) {
-                    syncState({ levelData: emptyLevelData, cells: [], localCells: [], matchPhase: 'waiting', matchEndTime: null, isBrawlMode: sess.mode === 'brawl' }, false);
+                    syncState({ levelData: emptyLevelData, cells: [], localCells: [], matchPhase: 'waiting', matchEndTime: null, countdownTarget: null, brawlWinners: [], winner: null, isBrawlMode: sess.mode === 'brawl' }, false);
                     setupPeerJS(sess.code, sess.name, true);
                 } else {
                     setupPeerJS(sess.code, sess.name, false);
@@ -3159,7 +3165,7 @@ function SudokuGame() {
                 syncState({ matchPhase: targetPhase }, false);
 
                 setPlayersList(prev => {
-                    const others = prev.filter(pl => pl.id !== myId && !pl.isHost);
+                    const others = isMigrating ? prev.filter(pl => pl.id !== myId && !pl.isHost) : [];
                     const me = prev.find(pl => pl.id === myId) || { id: myId, color: getAvailableColor([]) };
                     const myEntry = { ...me, name: pName, isHost: true, isReady: false, isSpectator: hostIsSpec, isLobbySpectator: hostIsSpec };
                     // 平台 hub：房主自己的代表色以殼 sess.color 為準（非 hub 照舊：沿用既有條目色，沒有條目才隨機分配）
@@ -3172,6 +3178,7 @@ function SudokuGame() {
                             if (!newList.some(pl => pl.name === e.name)) newList.push({ id: 'pending:' + e.name, name: e.name, isHost: false, color: e.color || getAvailableColor(newList), isReady: false, isSpectator: false, pending: true });
                         });
                     }
+                    playersListRef.current = newList;
                     return newList;
                 });
 
@@ -3196,7 +3203,7 @@ function SudokuGame() {
                             });
                             c.uid = m.uid;
                             const existingPlayer = playersListRef.current.find(pl => pl.id === m.uid);
-                            const isSpec = !!(m.spectator) || (existingPlayer ? existingPlayer.isSpectator : ((stateRef.current.isBrawlMode) && stateRef.current.matchPhase === 'playing'));
+                            const isSpec = !!(m.spectator) || (stateRef.current.matchPhase !== 'waiting' && (existingPlayer ? existingPlayer.isSpectator : (stateRef.current.isBrawlMode && stateRef.current.matchPhase === 'playing')));
                             setPlayersList(prev => {
                                 let nList;
                                 if (prev.find(pl => pl.id === m.uid)) nList = prev.map(pl => pl.id === m.uid ? { ...pl, name: m.pName, isSpectator: isSpec, isLobbySpectator: !!(m.spectator) } : pl);
@@ -3240,6 +3247,7 @@ function SudokuGame() {
                         else if (m.type === 'REQ_COLOR_CHANGE') handlePlayerColorChange(m.targetId, m.color);
                         else if (m.type === 'REQ_NAME_CHANGE') handlePlayerNameChange(m.targetId, m.name);
                         else if (m.type === 'REQ_SPEC_TOGGLE') {
+                            if (m.isTemp && stateRef.current.matchPhase === 'waiting') return;
                             setPlayersList(prev => {
                                 const nList = prev.map(p => {
                                     if (p.id === m.targetId) {

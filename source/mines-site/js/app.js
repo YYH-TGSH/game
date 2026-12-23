@@ -535,13 +535,6 @@ function MinesGame() {
   dbgRef.current = { layout: layout, cells: cells, nums: nums, owners: ownArr, status: status, sizeId: sizeId, progress: progress, openedSafe: openedSafe, seed: curSeed, screen: screen, items: { question: myItems.question, backfill: myItems.backfill, gift: myItems.gift }, strokes: strokes.length, inputMode: inputMode, effProgress: effProg, bv: bvDisp ? bvDisp.bv : 0, progMode: progMode, giftCredit: giftCreditRef.current, qfx: questionFx, milestones: milestoneRef.current, mistakes: mistakesRef.current, mistLeft: mistLeft, zoom: zoom, itemHits: itemHitsRef.current };
 
   useEffect(() => { if (typeof window === 'undefined') return; const f = () => { setVpW(window.innerWidth || 390); setVpH(window.innerHeight || 700); }; window.addEventListener('resize', f); window.addEventListener('orientationchange', f); return () => { window.removeEventListener('resize', f); window.removeEventListener('orientationchange', f); }; }, []);
-  // ---------- 計時 ----------
-  useEffect(() => {
-    if (!startedAt) return;
-    if (status !== 'playing' && !(mpRef.current.on && mpPhase === 'playing')) return; // 多人：首點前 status 還停在 ready，計時靠 mpPhase 驅動
-    var iv = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 250);
-    return () => clearInterval(iv);
-  }, [status, startedAt, mpPhase]);
   useEffect(() => { if (screen !== 'mp') return; var iv = setInterval(() => setWaitTick(t => t + 1), 1000); return () => clearInterval(iv); }, [screen]);
 
   // ---------- 開局 ----------
@@ -888,6 +881,16 @@ function MinesGame() {
   const stateArgsRef = useRef(null), stateTrailRef = useRef(null); // MINE_STATE 節流的尾隨補送（純插旗不改 progress，沒補送對手永遠看不到最後一支旗）
   const startedAtRef = useRef(null), myReadyRef = useRef(false), leaveArmTimerRef = useRef(null);
   const iAmSpecRef = useRef(false);
+  // ---------- 計時（置於 mpPhase/mpRef 宣告之後，避免 Babel 6 var 提升導致 mpPhase 在依賴陣列中恆為 undefined） ----------
+  useEffect(() => {
+    if (!startedAt) return;
+    if (status === 'won' || status === 'lost' || (mpRef.current.on && mpPhase === 'done')) return;
+    if (status !== 'playing' && !(mpRef.current.on && mpPhase === 'playing')) return; // 多人：首點前與觀戰者 status 停在 ready，計時靠 mpPhase 驅動
+    var tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+    tick();
+    var iv = setInterval(tick, 250);
+    return () => clearInterval(iv);
+  }, [status, startedAt, mpPhase, mpOn]);
   function setPlayersBoth(p) { playersRef.current = p; setPlayers(p); }
   function myPlayer() { return playersRef.current.find(p => p.id === myId) || null; }
   function iAmSpec() { var p = myPlayer(); return !!(p && p.spectator); }
@@ -1286,7 +1289,7 @@ function MinesGame() {
     var spec2 = iAmSpec();
     iAmSpecRef.current = spec2;
     if (!spec2) setupBoardFromSeed(seed, szId, startAt);
-    else { setCells(null); setLayout(null); setNums(null); }
+    else { setCells(null); setLayout(null); setNums(null); setStartedAt(startAt); startedAtRef.current = startAt; setElapsed(0); }
     setMpPhase('countdown'); setScreen('game');
     if (cdIvRef.current) clearInterval(cdIvRef.current);
     cdIvRef.current = setInterval(() => {
@@ -1373,12 +1376,15 @@ function MinesGame() {
     iAmSpecRef.current = !!m.youSpec;
     if (m.god) { godRef.current = m.god; setGodBoards(m.god); }
     if (m.phase === 'countdown' || m.phase === 'playing') {
-      mpRef.current.seed = m.seed; mpRef.current.startAt = m.startAt;
+      var localStartAt = m.startAt ? (m.startAt - platTimeOffset()) : Date.now();
+      mpRef.current.seed = m.seed; mpRef.current.startAt = localStartAt;
       if (m.youSpec) {
         setCells(null); setLayout(null); setNums(null);
+        setStartedAt(localStartAt); startedAtRef.current = localStartAt;
+        setElapsed(m.phase === 'playing' ? Math.max(0, Math.floor((Date.now() - localStartAt) / 1000)) : 0);
         mpRef.current.phase = m.phase; setMpPhase(m.phase); setScreen('game');
         if (m.phase === 'countdown' && m.startAt) { // 倒數中進場的觀戰者：MINE_START 已廣播完不會重送，自己排程在 startAt 切成 playing，否則整場卡在空白畫面（稽核修）
-          var specDelay = Math.max(0, m.startAt - Date.now()) + 60;
+          var specDelay = Math.max(0, localStartAt - Date.now()) + 60;
           setTimeout(() => { if (mpRef.current.phase === 'countdown' && iAmSpecRef.current) { mpRef.current.phase = 'playing'; setMpPhase('playing'); } }, specDelay);
         }
         if (m.coopSnap) adoptCoopDo({ cells: m.coopSnap.cells, sparse: m.coopSnap.sparse, hit: -1, statusAfter: m.coopSnap.status === 'won' ? 'won' : (m.coopSnap.status === 'lost' ? 'lost' : 'playing'), kind: 'reveal', own: m.coopSnap.own });

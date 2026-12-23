@@ -1403,17 +1403,6 @@ function MinesGame() {
       window.removeEventListener('orientationchange', f);
     };
   }, []);
-  // ---------- 計時 ----------
-  useEffect(function () {
-    if (!startedAt) return;
-    if (status !== 'playing' && !(mpRef.current.on && mpPhase === 'playing')) return; // 多人：首點前 status 還停在 ready，計時靠 mpPhase 驅動
-    var iv = setInterval(function () {
-      return setElapsed(Math.floor((Date.now() - startedAt) / 1000));
-    }, 250);
-    return function () {
-      return clearInterval(iv);
-    };
-  }, [status, startedAt, mpPhase]);
   useEffect(function () {
     if (screen !== 'mp') return;
     var iv = setInterval(function () {
@@ -2087,6 +2076,20 @@ function MinesGame() {
     myReadyRef = useRef(false),
     leaveArmTimerRef = useRef(null);
   var iAmSpecRef = useRef(false);
+  // ---------- 計時（置於 mpPhase/mpRef 宣告之後，避免 Babel 6 var 提升導致 mpPhase 在依賴陣列中恆為 undefined） ----------
+  useEffect(function () {
+    if (!startedAt) return;
+    if (status === 'won' || status === 'lost' || mpRef.current.on && mpPhase === 'done') return;
+    if (status !== 'playing' && !(mpRef.current.on && mpPhase === 'playing')) return; // 多人：首點前與觀戰者 status 停在 ready，計時靠 mpPhase 驅動
+    var tick = function tick() {
+      return setElapsed(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+    };
+    tick();
+    var iv = setInterval(tick, 250);
+    return function () {
+      return clearInterval(iv);
+    };
+  }, [status, startedAt, mpPhase, mpOn]);
   function setPlayersBoth(p) {
     playersRef.current = p;
     setPlayers(p);
@@ -3151,6 +3154,9 @@ function MinesGame() {
       setCells(null);
       setLayout(null);
       setNums(null);
+      setStartedAt(startAt);
+      startedAtRef.current = startAt;
+      setElapsed(0);
     }
     setMpPhase('countdown');
     setScreen('game');
@@ -3450,18 +3456,22 @@ function MinesGame() {
       setGodBoards(m.god);
     }
     if (m.phase === 'countdown' || m.phase === 'playing') {
+      var localStartAt = m.startAt ? m.startAt - platTimeOffset() : Date.now();
       mpRef.current.seed = m.seed;
-      mpRef.current.startAt = m.startAt;
+      mpRef.current.startAt = localStartAt;
       if (m.youSpec) {
         setCells(null);
         setLayout(null);
         setNums(null);
+        setStartedAt(localStartAt);
+        startedAtRef.current = localStartAt;
+        setElapsed(m.phase === 'playing' ? Math.max(0, Math.floor((Date.now() - localStartAt) / 1000)) : 0);
         mpRef.current.phase = m.phase;
         setMpPhase(m.phase);
         setScreen('game');
         if (m.phase === 'countdown' && m.startAt) {
           // 倒數中進場的觀戰者：MINE_START 已廣播完不會重送，自己排程在 startAt 切成 playing，否則整場卡在空白畫面（稽核修）
-          var specDelay = Math.max(0, m.startAt - Date.now()) + 60;
+          var specDelay = Math.max(0, localStartAt - Date.now()) + 60;
           setTimeout(function () {
             if (mpRef.current.phase === 'countdown' && iAmSpecRef.current) {
               mpRef.current.phase = 'playing';

@@ -453,6 +453,7 @@ def test_hashi_3_modes_and_bridge_placement_cycle(session: TestSession) -> None:
     peer = session.new_peer(label="desktop", viewport="desktop")
     page = peer.page
     _start_4_solo_presets(page, "hashi")
+    page.wait_for_timeout(350)
 
     zones = hashi_bridge_hotzones(page)
     assert len(zones) > 0, "Expected Hashi .bridge-hotzone elements"

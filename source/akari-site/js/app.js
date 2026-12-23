@@ -374,10 +374,13 @@ function AkariGame() {
 
   // ---------- 計時 ----------
   useEffect(() => {
-    if (status !== 'playing') return;
-    const iv = setInterval(() => { if (startedAtRef.current) setElapsed(Math.floor((Date.now() - startedAtRef.current) / 1000)); }, 500);
+    if (status === 'won' || (mpRef.current.on && mpPhase === 'done')) return;
+    if (status !== 'playing' && !(mpRef.current.on && mpPhase === 'playing')) return;
+    const tick = () => { if (startedAtRef.current) setElapsed(Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000))); };
+    tick();
+    const iv = setInterval(tick, 500);
     return () => clearInterval(iv);
-  }, [status]);
+  }, [status, mpPhase, mpOn]);
 
   // ---------- 產生（job 分片＋PlatGenerating） ----------
   function runJob(job, key, onDone, onAbort) {
@@ -690,6 +693,7 @@ function AkariGame() {
     const pz = puzzleRef.current; if (!pz) return [];
     const bulbs = placedBulbs(cs), out = [];
     pz.numbers.forEach((num, wi) => {
+      if (num === 0) return;
       const x = wi % pz.w, y = Math.floor(wi / pz.w);
       const nb = [];
       if (x > 0) nb.push(wi - 1); if (x < pz.w - 1) nb.push(wi + 1);
@@ -909,7 +913,7 @@ function AkariGame() {
     setMyReadySt(false); myReadyRef.current = false;
     const spec2 = iAmSpec(); iAmSpecRef.current = spec2;
     if (!spec2) applyMpPuzzle(d.puzzle, startAt);
-    else { const arrS = puzzleArrays(d.puzzle); puzzleRef.current = arraysToSets(arrS); setPuzzle(arrS); setCells([]); cellsRef.current = []; setScreen('game'); } // 觀戰者留題目給觀戰盤面渲染（自己不下場）
+    else { const arrS = puzzleArrays(d.puzzle); puzzleRef.current = arraysToSets(arrS); setPuzzle(arrS); setCells([]); cellsRef.current = []; startedAtRef.current = startAt; setElapsed(0); setScreen('game'); } // 觀戰者留題目給觀戰盤面渲染（自己不下場）
     setMpPhase('countdown');
     if (cdIvRef.current) clearInterval(cdIvRef.current);
     cdIvRef.current = setInterval(() => {
@@ -960,14 +964,17 @@ function AkariGame() {
     iAmSpecRef.current = !!m.youSpec;
     if (m.god) { godRef.current = m.god; setGodBoards(m.god); }
     if (m.phase === 'countdown' || m.phase === 'playing') {
-      mpRef.current.seed = m.seed; mpRef.current.startAt = m.startAt;
+      const localStartAt = m.startAt ? (m.startAt - platTimeOffset()) : Date.now();
+      mpRef.current.seed = m.seed; mpRef.current.startAt = localStartAt;
       if (m.youSpec) {
         if (m.puzzle) { puzzleRef.current = arraysToSets(m.puzzle); setPuzzle(m.puzzle); }
         setCells([]); cellsRef.current = [];
+        startedAtRef.current = localStartAt;
+        setElapsed(m.phase === 'playing' ? Math.max(0, Math.floor((Date.now() - localStartAt) / 1000)) : 0);
         if (isCoop() && m.coopSnap && typeof m.coopSnap.cells === 'string') { const arrSp = m.coopSnap.cells.split('').map(Number); if (!arrSp.some(v => !(v >= 0 && v <= 2))) { setCells(arrSp); cellsRef.current = arrSp; if (m.coopSnap.owners) { ownersRef.current = m.coopSnap.owners; setOwners(m.coopSnap.owners); } } }
         mpRef.current.phase = m.phase; setMpPhase(m.phase); setScreen('game');
         if (m.phase === 'countdown' && m.startAt) {
-          const specDelay = Math.max(0, m.startAt - Date.now()) + 60;
+          const specDelay = Math.max(0, localStartAt - Date.now()) + 60;
           setTimeout(() => { if (mpRef.current.phase === 'countdown' && iAmSpecRef.current) { mpRef.current.phase = 'playing'; setMpPhase('playing'); } }, specDelay);
         }
       } else {
@@ -1389,7 +1396,7 @@ function AkariGame() {
       specLabel: '⚙️ ' + (isDaily ? '每日一題 ' + (puzzle ? SIZES[puzzle.w].short : '') : (puzzle ? SIZES[puzzle.w].name : '')),
       specClickable: false,
       statText: '💡 ' + placed + '/' + total,
-      timerText: String(Math.floor(elapsed / 60)).padStart(2, '0') + ':' + String(elapsed % 60).padStart(2, '0'),
+      timerText: (() => { const safeEl = Math.max(0, Math.floor(elapsed || 0)); return String(Math.floor(safeEl / 60)).padStart(2, '0') + ':' + String(safeEl % 60).padStart(2, '0'); })(),
       muted: muted,
       players: mpOn ? players.filter(p => !p.pending).map(p => {
         const g = godBoards[p.id] || { progress: p.id === myId ? 0 : 0, state: 'playing' };
@@ -1620,7 +1627,7 @@ function AkariGame() {
       requestLobby();
     }
   };
-  const giftPct = Math.min(100, Math.round((giftCreditRef.current % 1 || (giftCreditRef.current >= 1 ? 1 : 0)) * 100));
+  const giftPct = Math.min(100, Math.round(Math.min(1, Math.max(0, giftCreditRef.current)) * 100));
   const oppsList = players.filter(p => !p.spectator && !p.pending && p.id !== myId);
   const selSpecUid = (specUid && oppsList.some(p => p.id === specUid)) ? specUid : (oppsList[0] ? oppsList[0].id : null);
   const selSpecP = oppsList.find(p => p.id === selSpecUid);
@@ -1701,7 +1708,7 @@ function AkariGame() {
                     </div>
                   )}
                   <div className={isPortraitLayout ? "grid grid-cols-2 gap-1.5 items-stretch" : "flex flex-col gap-2"}>
-                    <div className="p-1.5 md:p-2.5 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg flex flex-col justify-center gap-1" title="數字牆滿足自動累積，滿 1 自動送較弱對手並鎖定一盞燈">
+                    <div className="p-1.5 md:p-2.5 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg flex flex-col justify-center gap-1" title="完成數字牆（1~4）各 +0.5，滿 1.0 自動送一盞鎖定燈給落後對手（若無落後對手或延遲內則暫存）">
                       <div className="flex items-center justify-between text-[11px] font-black text-[#1E293B] gap-1">
                         <span className="whitespace-nowrap"><PlatIc name="gift" fallback="🎁" /> 禮物額度 {giftCreditRef.current.toFixed(1)}/1.0</span>
                         {!isPortraitLayout && <span className="text-[#475569] text-[10px]">自動累積</span>}

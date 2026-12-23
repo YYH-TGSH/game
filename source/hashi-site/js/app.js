@@ -1434,15 +1434,19 @@ function platAudio() {
         });
       };
 
-      const syncState = (partial, shouldBroadcast = true) => {
+      const syncState = (partial, shouldBroadcast = true, fromRemote = false) => {
         if (partial.bridges !== undefined) setBridges(partial.bridges);
         if (partial.showSolution !== undefined) setShowSolution(partial.showSolution);
         if (partial.randomLevelData !== undefined) setRandomLevelData(partial.randomLevelData);
-        if (partial.startTime !== undefined) setStartTime(partial.startTime);
+        if (partial.startTime !== undefined) {
+          const stVal = fromRemote ? (partial.startTime - platTimeOffset()) : partial.startTime;
+          setStartTime(stVal);
+        }
         if (partial.levelId !== undefined) setCurrentLevelId(partial.levelId);
         if (partial.strokes !== undefined) setStrokes(partial.strokes);
 
         const updatedState = { ...stateRef.current, ...partial };
+        if (fromRemote && partial.startTime !== undefined) updatedState.startTime = partial.startTime - platTimeOffset();
         stateRef.current = updatedState;
 
         if (shouldBroadcast) {
@@ -2409,6 +2413,7 @@ function platAudio() {
       };
       useEffect(() => { // PlatFrame 自我修復掛載（先於 PlatTopCard）
         if (typeof window === 'undefined' || typeof window.PlatFrame === 'undefined') return;
+        if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'hashi') return;
         const el = platFrameRef.current;
         if (el) {
           if (window.PlatFrame._el() !== el || !window.PlatFrame._elConnected()) { window.PlatFrame.attach(el, platFrameCfgStable.current); setFrameBody(window.PlatFrame.getBody()); }
@@ -2417,6 +2422,7 @@ function platAudio() {
       });
       useEffect(() => { // PlatTopCard 自我修復掛載（掛進外框框頂）
         if (typeof window === 'undefined' || typeof window.PlatTopCard === 'undefined') return;
+        if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'hashi') return;
         if (typeof window.PlatFrame === 'undefined' || !window.PlatFrame.isAttached()) return;
         const el = window.PlatFrame.getTop();
         if (el) {
@@ -2427,6 +2433,7 @@ function platAudio() {
       });
       useEffect(() => {
         if (typeof window === 'undefined' || typeof window.PlatTopCard === 'undefined' || !window.PlatTopCard.isAttached()) return;
+        if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'hashi') return;
         if (screen !== 'game') return;
         const ro = window.PlatTopCard._debug().rulesOpen; if (ro !== rulesOpenUi) setRulesOpenUi(ro);
         const secs = startTime ? Math.max(0, Math.floor(((endTime || Date.now()) - startTime) / 1000)) : 0;
@@ -3482,7 +3489,7 @@ function platAudio() {
                   if (m.type === 'PONG') { return; }
                   if (m.type === 'INIT') {
                       if (m.players) setPlayersList(m.players);
-                      if (m.data) syncState(m.data, false);
+                      if (m.data) syncState(m.data, false, true);
                       if (m.data && m.data.brawlSettings) applyBrawlSettings(m.data.brawlSettings, false);
                       setRoomOpen(!(m.data && m.data.coopStarted));
                       if (m.mpMode === 'race') {
@@ -3490,7 +3497,7 @@ function platAudio() {
                           setRaceState('lobby'); raceStateRef.current = 'lobby';
                       }
                   } else if (m.type === 'SYNC') {
-                      syncState(m.data, false);
+                      syncState(m.data, false, true);
                   } else if (m.type === 'PLAYERS_UPDATE') {
                       if (m.players) setPlayersList(m.players);
                   } else if (m.type === 'RACE_START') {
@@ -3533,6 +3540,11 @@ function platAudio() {
                       if (m.mode === 'race') { setRaceState('lobby'); raceStateRef.current = 'lobby'; } else { setRaceState('idle'); raceStateRef.current = 'idle'; }
                   } else if (m.type === 'COOP_START') {
                       errorCountRef.current = 0; itemHitsRef.current = 0; statsReportedRef.current = false;
+                      if (m.startAt) {
+                        const localSt = m.startAt - platTimeOffset();
+                        setStartTime(localSt); setEndTime(null);
+                        stateRef.current = { ...stateRef.current, startTime: localSt };
+                      }
                       setFinishViewMode('god');
                       setRoomOpen(false);
                   } else if (m.type === 'TO_LOBBY') {
@@ -3685,8 +3697,10 @@ function platAudio() {
       };
       const startCoop = () => {
         if (!isHostRef.current) return;
-        stateRef.current = { ...stateRef.current, coopStarted: true };
-        connsRef.current.forEach(c => { if (c.open) c.send({ type: 'COOP_START' }); });
+        const nowT = Date.now();
+        setStartTime(nowT); setEndTime(null);
+        stateRef.current = { ...stateRef.current, coopStarted: true, startTime: nowT };
+        connsRef.current.forEach(c => { if (c.open) c.send({ type: 'COOP_START', startAt: nowT }); });
         setRoomOpen(false);
         showToast('🤝 合作開始！');
       };
@@ -3733,11 +3747,15 @@ function platAudio() {
         stateRef.current = { ...stateRef.current, racers: rIds };
         setRoomOpen(false);
         const seq = ++raceSeqRef.current;
+        const localStart = startAt - platTimeOffset();
+        raceStartAtRef.current = startAt;
+        setStartTime(localStart);
+        setEndTime(null);
         if (rIds.indexOf(myId) < 0) {
           // 👁️ 觀戰者：不進賽局，改看上帝視角面板
           setRandomLevelData(payload.randomLevelData);
           setCurrentLevelId(payload.levelId || 2);
-          stateRef.current = { ...stateRef.current, ...payload };
+          stateRef.current = { ...stateRef.current, ...payload, startTime: localStart };
           setBrawlBoards({}); setGodViewUid(null);
           setRaceResult(null); setRaceWaiting(false);
           raceResultsRef.current = {}; // 觀戰者也要清上一場成績/進度：不清的話新局第一筆 RACE_FINISH 會被舊紀錄擋下、maybeFinalize 還會拿舊成績提前結算（稽核修，選手分支本來就有清）
@@ -3756,7 +3774,7 @@ function platAudio() {
         setShowSolution(false);
         setStrokes([]);
         resetUndo();
-        setStartTime(startAt);
+        setStartTime(localStart);
         setEndTime(null);
         setIsWon(false); setHideVictoryModal(false);
         resetWinMeta();
@@ -3769,7 +3787,7 @@ function platAudio() {
         myItemsRef.current = []; setMyItems([]); milestonesRef.current = {}; hostMilestonesRef.current = {}; lastOneRef.current = false; hashiGiftCreditRef.current = 0; hashiGiftUnitsRef.current = 0;
         setBrawlBoards({}); setGodViewUid(null);
         fxRef.current = { fog: {}, boxes: [], marks: [] }; setFxFog({}); setFxFogBoxes([]); setFxMarks([]);
-        stateRef.current = { ...stateRef.current, ...payload };
+        stateRef.current = { ...stateRef.current, ...payload, startTime: localStart };
         const seed = {};
         playersListRef.current.forEach(p => { seed[p.id] = { progress: 0, name: p.name, color: p.color }; });
         if (!seed[myId]) seed[myId] = { progress: 0, name: (myNameRef.current || '你'), color: myColorRef.current };

@@ -2476,15 +2476,20 @@ function HashiGame() {
 
   var syncState = function syncState(partial) {
     var shouldBroadcast = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : true;
+    var fromRemote = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : false;
 
     if (partial.bridges !== undefined) setBridges(partial.bridges);
     if (partial.showSolution !== undefined) setShowSolution(partial.showSolution);
     if (partial.randomLevelData !== undefined) setRandomLevelData(partial.randomLevelData);
-    if (partial.startTime !== undefined) setStartTime(partial.startTime);
+    if (partial.startTime !== undefined) {
+      var stVal = fromRemote ? partial.startTime - platTimeOffset() : partial.startTime;
+      setStartTime(stVal);
+    }
     if (partial.levelId !== undefined) setCurrentLevelId(partial.levelId);
     if (partial.strokes !== undefined) setStrokes(partial.strokes);
 
     var updatedState = _extends({}, stateRef.current, partial);
+    if (fromRemote && partial.startTime !== undefined) updatedState.startTime = partial.startTime - platTimeOffset();
     stateRef.current = updatedState;
 
     if (shouldBroadcast) {
@@ -3822,6 +3827,7 @@ function HashiGame() {
   useEffect(function () {
     // PlatFrame 自我修復掛載（先於 PlatTopCard）
     if (typeof window === 'undefined' || typeof window.PlatFrame === 'undefined') return;
+    if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'hashi') return;
     var el = platFrameRef.current;
     if (el) {
       if (window.PlatFrame._el() !== el || !window.PlatFrame._elConnected()) {
@@ -3832,6 +3838,7 @@ function HashiGame() {
   useEffect(function () {
     // PlatTopCard 自我修復掛載（掛進外框框頂）
     if (typeof window === 'undefined' || typeof window.PlatTopCard === 'undefined') return;
+    if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'hashi') return;
     if (typeof window.PlatFrame === 'undefined' || !window.PlatFrame.isAttached()) return;
     var el = window.PlatFrame.getTop();
     if (el) {
@@ -3842,6 +3849,7 @@ function HashiGame() {
   });
   useEffect(function () {
     if (typeof window === 'undefined' || typeof window.PlatTopCard === 'undefined' || !window.PlatTopCard.isAttached()) return;
+    if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'hashi') return;
     if (screen !== 'game') return;
     var ro = window.PlatTopCard._debug().rulesOpen;if (ro !== rulesOpenUi) setRulesOpenUi(ro);
     var secs = startTime ? Math.max(0, Math.floor(((endTime || Date.now()) - startTime) / 1000)) : 0;
@@ -5272,7 +5280,7 @@ function HashiGame() {
           }
           if (m.type === 'INIT') {
             if (m.players) setPlayersList(m.players);
-            if (m.data) syncState(m.data, false);
+            if (m.data) syncState(m.data, false, true);
             if (m.data && m.data.brawlSettings) applyBrawlSettings(m.data.brawlSettings, false);
             setRoomOpen(!(m.data && m.data.coopStarted));
             if (m.mpMode === 'race') {
@@ -5280,7 +5288,7 @@ function HashiGame() {
               setRaceState('lobby');raceStateRef.current = 'lobby';
             }
           } else if (m.type === 'SYNC') {
-            syncState(m.data, false);
+            syncState(m.data, false, true);
           } else if (m.type === 'PLAYERS_UPDATE') {
             if (m.players) setPlayersList(m.players);
           } else if (m.type === 'RACE_START') {
@@ -5336,6 +5344,11 @@ function HashiGame() {
             }
           } else if (m.type === 'COOP_START') {
             errorCountRef.current = 0;itemHitsRef.current = 0;statsReportedRef.current = false;
+            if (m.startAt) {
+              var localSt = m.startAt - platTimeOffset();
+              setStartTime(localSt);setEndTime(null);
+              stateRef.current = _extends({}, stateRef.current, { startTime: localSt });
+            }
             setFinishViewMode('god');
             setRoomOpen(false);
           } else if (m.type === 'TO_LOBBY') {
@@ -5543,9 +5556,11 @@ function HashiGame() {
   };
   var startCoop = function startCoop() {
     if (!isHostRef.current) return;
-    stateRef.current = _extends({}, stateRef.current, { coopStarted: true });
+    var nowT = Date.now();
+    setStartTime(nowT);setEndTime(null);
+    stateRef.current = _extends({}, stateRef.current, { coopStarted: true, startTime: nowT });
     connsRef.current.forEach(function (c) {
-      if (c.open) c.send({ type: 'COOP_START' });
+      if (c.open) c.send({ type: 'COOP_START', startAt: nowT });
     });
     setRoomOpen(false);
     showToast('🤝 合作開始！');
@@ -5621,11 +5636,15 @@ function HashiGame() {
     stateRef.current = _extends({}, stateRef.current, { racers: rIds });
     setRoomOpen(false);
     var seq = ++raceSeqRef.current;
+    var localStart = startAt - platTimeOffset();
+    raceStartAtRef.current = startAt;
+    setStartTime(localStart);
+    setEndTime(null);
     if (rIds.indexOf(myId) < 0) {
       // 👁️ 觀戰者：不進賽局，改看上帝視角面板
       setRandomLevelData(payload.randomLevelData);
       setCurrentLevelId(payload.levelId || 2);
-      stateRef.current = _extends({}, stateRef.current, payload);
+      stateRef.current = _extends({}, stateRef.current, payload, { startTime: localStart });
       setBrawlBoards({});setGodViewUid(null);
       setRaceResult(null);setRaceWaiting(false);
       raceResultsRef.current = {}; // 觀戰者也要清上一場成績/進度：不清的話新局第一筆 RACE_FINISH 會被舊紀錄擋下、maybeFinalize 還會拿舊成績提前結算（稽核修，選手分支本來就有清）
@@ -5646,7 +5665,7 @@ function HashiGame() {
     setShowSolution(false);
     setStrokes([]);
     resetUndo();
-    setStartTime(startAt);
+    setStartTime(localStart);
     setEndTime(null);
     setIsWon(false);setHideVictoryModal(false);
     resetWinMeta();
@@ -5659,7 +5678,7 @@ function HashiGame() {
     myItemsRef.current = [];setMyItems([]);milestonesRef.current = {};hostMilestonesRef.current = {};lastOneRef.current = false;hashiGiftCreditRef.current = 0;hashiGiftUnitsRef.current = 0;
     setBrawlBoards({});setGodViewUid(null);
     fxRef.current = { fog: {}, boxes: [], marks: [] };setFxFog({});setFxFogBoxes([]);setFxMarks([]);
-    stateRef.current = _extends({}, stateRef.current, payload);
+    stateRef.current = _extends({}, stateRef.current, payload, { startTime: localStart });
     var seed = {};
     playersListRef.current.forEach(function (p) {
       seed[p.id] = { progress: 0, name: p.name, color: p.color };

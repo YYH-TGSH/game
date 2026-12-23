@@ -2673,6 +2673,8 @@ body.plat-room-on[data-view="akari"] {
 .stitch-seg-btn { padding: 5px 14px; border-radius: 9999px; font-weight: 900; font-size: 13px; border: 2px solid transparent; background: transparent; color: #475569; cursor: pointer; white-space: nowrap; transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease !important; }
 .stitch-seg-btn.is-on { background: var(--plat-sudoku, #ffcc00); color: var(--plat-ink, #1e293b); border-color: var(--plat-ink, #1e293b); box-shadow: 1px 1px 0 var(--plat-ink, #1e293b); }
 .stitch-seg-btn.is-on-dark { background: var(--plat-ink, #1e293b); color: #fff; border-color: var(--plat-ink, #1e293b); }
+.stitch-seg-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.stitch-seg-btn.is-on:disabled { cursor: default; opacity: 1; }
 .stitch-legend-dot { width: 10px; height: 10px; border-radius: 9999px; border: 2px solid var(--plat-ink, #1e293b); display: inline-block; flex-shrink: 0; }
 .stitch-opt-btn { border: 2.5px solid var(--plat-ink, #1e293b); border-radius: 12px; box-shadow: 2px 2px 0 var(--plat-ink, #1e293b); font-weight: 900; color: var(--plat-ink, #1e293b); background: #ffffff; cursor: pointer; transition: transform 120ms ease-out, box-shadow 120ms ease-out, background-color 150ms ease, color 150ms ease !important; }
 .stitch-opt-btn.is-on { background: var(--plat-ink, #1e293b) !important; color: #ffffff !important; }
@@ -5075,6 +5077,7 @@ function SudokuGame() {
   var handleMultiplayerWinRef = useRef(null);
   handleMultiplayerWinRef.current = function (winInfo) {
     if (!stateRef.current.isBrawlMode) return;
+    if (stateRef.current.matchPhase !== 'playing') return;
     if (stateRef.current.brawlWinners.some(function (w) {
       return w.id === winInfo.id;
     })) return;
@@ -5523,13 +5526,14 @@ function SudokuGame() {
   var matchTokenRef = useRef(null); // 對局世代代幣：房主每開新局鑄一個、隨每則 SYNC 廣播；收到代幣不符的 SYNC＝上一局遲到訊息，丟棄（原本 sessionId 從未賦值、世代守衛是死碼，稽核修）
   useEffect(function () {
     if (!isBrawlMode || finishViewMode !== 'my' || autoGodRef.current) return;
+    if (matchPhase !== 'playing' && matchPhase !== 'finished') return;
     if (!brawlWinners.some(function (w) {
       return w.id === myId;
     })) return;
     autoGodRef.current = true;
     setFinishViewMode('god');
     toggleSpectator(myId, true, true);
-  }, [brawlWinners, isBrawlMode, finishViewMode]);
+  }, [brawlWinners, isBrawlMode, finishViewMode, matchPhase]);
 
   // 連線超時處理 (v3.8.14)
   useEffect(function () {
@@ -6943,7 +6947,7 @@ function SudokuGame() {
       setMatchStartTime(stVal);
     } // 遠端來的 startTime 是房主時鐘，須換算回本地時鐘（D-05）；否則兩台手機時鐘差會直接吃掉完賽時間（2026-11-04 實機：玩 10 分鐘顯示 00:51）
     if (partial.matchPhase !== undefined) setMatchPhase(partial.matchPhase);
-    if (partial.matchEndTime !== undefined) stateRef.current.matchEndTime = partial.matchEndTime;
+    if (partial.matchEndTime !== undefined) stateRef.current.matchEndTime = fromRemote && partial.matchEndTime ? partial.matchEndTime - platTimeOffset() : partial.matchEndTime;
     if (partial.countdownTarget !== undefined) setCountdownTarget(partial.countdownTarget);
     if (partial.isGenerating !== undefined) {
       setIsGenerating(partial.isGenerating);
@@ -8710,6 +8714,9 @@ function SudokuGame() {
     setScreen('home');
     setIsWon(false);
     setEndTime(null);
+    isWinnerDeclaredRef.current = false;
+    lastWinInfoRef.current = null;
+    winResentRef.current = 0;
     resetUndo();
   };
   var handlePlayerColorChange = function handlePlayerColorChange(playerId, newColor) {
@@ -9465,6 +9472,7 @@ function SudokuGame() {
   useEffect(function () {
     // PlatFrame 自我修復掛載（無 deps、每 render 自檢；先於 PlatTopCard）
     if (typeof window === 'undefined' || typeof window.PlatFrame === 'undefined') return;
+    if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'sudoku') return;
     var el = platFrameRef.current;
     if (el) {
       if (window.PlatFrame._el() !== el || !window.PlatFrame._elConnected()) {
@@ -9476,6 +9484,7 @@ function SudokuGame() {
   useEffect(function () {
     // PlatTopCard 自我修復掛載（掛進外框框頂）
     if (typeof window === 'undefined' || typeof window.PlatTopCard === 'undefined') return;
+    if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'sudoku') return;
     if (typeof window.PlatFrame === 'undefined' || !window.PlatFrame.isAttached()) return;
     var el = window.PlatFrame.getTop();
     if (el) {
@@ -9487,10 +9496,11 @@ function SudokuGame() {
   useEffect(function () {
     var _SIZES$find, _DIFFICULTIES$find;
     if (typeof window === 'undefined' || typeof window.PlatTopCard === 'undefined' || !window.PlatTopCard.isAttached()) return;
+    if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'sudoku') return;
     if (screen !== 'game') return;
     var ro = window.PlatTopCard._debug().rulesOpen;
     if (ro !== rulesOpenUi) setRulesOpenUi(ro);
-    var endMs = isBrawlMode ? matchPhase === 'finished' ? stateRef.current.matchEndTime || endTime : null : endTime || (winner ? matchStartTime : null);
+    var endMs = isBrawlMode ? matchPhase === 'finished' ? stateRef.current.matchEndTime || endTime : null : endTime || stateRef.current.matchEndTime || null;
     var secs = 0;
     if ((matchPhase === 'playing' || matchPhase === 'finished') && startTime) secs = Math.max(0, Math.floor(((endMs || Date.now()) - startTime) / 1000));
     window.PlatTopCard.update({
@@ -10034,9 +10044,14 @@ function SudokuGame() {
         setResultsDismissedUi(false);
         setLeaveArm(false);
         resetUndo(); // v1.75.0：進新房間先清 undo/redo 堆疊（開新局/回座/離房重置，比照美術燈）
+        autoGodRef.current = false;
         setMatchPhase('waiting');
         stateRef.current = _objectSpread(_objectSpread({}, stateRef.current), {}, {
           matchPhase: 'waiting',
+          brawlWinners: [],
+          winner: null,
+          matchEndTime: null,
+          countdownTarget: null,
           finishViewMode: isSpec ? 'god' : 'my'
         });
         setPlatTournLock(!!sess.tourn);
@@ -10114,6 +10129,9 @@ function SudokuGame() {
             localCells: [],
             matchPhase: 'waiting',
             matchEndTime: null,
+            countdownTarget: null,
+            brawlWinners: [],
+            winner: null,
             isBrawlMode: sess.mode === 'brawl'
           }, false);
           setupPeerJS(sess.code, sess.name, true);
@@ -10379,9 +10397,9 @@ function SudokuGame() {
           matchPhase: targetPhase
         }, false);
         setPlayersList(function (prev) {
-          var others = prev.filter(function (pl) {
+          var others = isMigrating ? prev.filter(function (pl) {
             return pl.id !== myId && !pl.isHost;
-          });
+          }) : [];
           var me = prev.find(function (pl) {
             return pl.id === myId;
           }) || {
@@ -10415,6 +10433,7 @@ function SudokuGame() {
               });
             });
           }
+          playersListRef.current = newList;
           return newList;
         });
         saveLocalProgress(rId, myId, pName, true, savedProg ? savedProg.d : []);
@@ -10475,7 +10494,7 @@ function SudokuGame() {
               var existingPlayer = playersListRef.current.find(function (pl) {
                 return pl.id === m.uid;
               });
-              var isSpec = !!m.spectator || (existingPlayer ? existingPlayer.isSpectator : stateRef.current.isBrawlMode && stateRef.current.matchPhase === 'playing');
+              var isSpec = !!m.spectator || stateRef.current.matchPhase !== 'waiting' && (existingPlayer ? existingPlayer.isSpectator : stateRef.current.isBrawlMode && stateRef.current.matchPhase === 'playing');
               setPlayersList(function (prev) {
                 var nList;
                 if (prev.find(function (pl) {
@@ -10570,6 +10589,7 @@ function SudokuGame() {
             } else if (m.type === 'REQ_PLAY_AGAIN') {
               if (isHostRef.current) generateAndSync(stateRef.current.sizeId, stateRef.current.diffId, undefined, false);
             } else if (m.type === 'REQ_COLOR_CHANGE') handlePlayerColorChange(m.targetId, m.color);else if (m.type === 'REQ_NAME_CHANGE') handlePlayerNameChange(m.targetId, m.name);else if (m.type === 'REQ_SPEC_TOGGLE') {
+              if (m.isTemp && stateRef.current.matchPhase === 'waiting') return;
               setPlayersList(function (prev) {
                 var nList = prev.map(function (p) {
                   if (p.id === m.targetId) {
@@ -15197,15 +15217,20 @@ function HashiGame() {
 
   var syncState = function syncState(partial) {
     var shouldBroadcast = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : true;
+    var fromRemote = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : false;
 
     if (partial.bridges !== undefined) setBridges(partial.bridges);
     if (partial.showSolution !== undefined) setShowSolution(partial.showSolution);
     if (partial.randomLevelData !== undefined) setRandomLevelData(partial.randomLevelData);
-    if (partial.startTime !== undefined) setStartTime(partial.startTime);
+    if (partial.startTime !== undefined) {
+      var stVal = fromRemote ? partial.startTime - platTimeOffset() : partial.startTime;
+      setStartTime(stVal);
+    }
     if (partial.levelId !== undefined) setCurrentLevelId(partial.levelId);
     if (partial.strokes !== undefined) setStrokes(partial.strokes);
 
     var updatedState = _extends({}, stateRef.current, partial);
+    if (fromRemote && partial.startTime !== undefined) updatedState.startTime = partial.startTime - platTimeOffset();
     stateRef.current = updatedState;
 
     if (shouldBroadcast) {
@@ -16543,6 +16568,7 @@ function HashiGame() {
   useEffect(function () {
     // PlatFrame 自我修復掛載（先於 PlatTopCard）
     if (typeof window === 'undefined' || typeof window.PlatFrame === 'undefined') return;
+    if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'hashi') return;
     var el = platFrameRef.current;
     if (el) {
       if (window.PlatFrame._el() !== el || !window.PlatFrame._elConnected()) {
@@ -16553,6 +16579,7 @@ function HashiGame() {
   useEffect(function () {
     // PlatTopCard 自我修復掛載（掛進外框框頂）
     if (typeof window === 'undefined' || typeof window.PlatTopCard === 'undefined') return;
+    if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'hashi') return;
     if (typeof window.PlatFrame === 'undefined' || !window.PlatFrame.isAttached()) return;
     var el = window.PlatFrame.getTop();
     if (el) {
@@ -16563,6 +16590,7 @@ function HashiGame() {
   });
   useEffect(function () {
     if (typeof window === 'undefined' || typeof window.PlatTopCard === 'undefined' || !window.PlatTopCard.isAttached()) return;
+    if (window.__PLAT_NET && window.__PLAT_NET.inMatch && window.__PLAT_NET.inMatch !== 'hashi') return;
     if (screen !== 'game') return;
     var ro = window.PlatTopCard._debug().rulesOpen;if (ro !== rulesOpenUi) setRulesOpenUi(ro);
     var secs = startTime ? Math.max(0, Math.floor(((endTime || Date.now()) - startTime) / 1000)) : 0;
@@ -17993,7 +18021,7 @@ function HashiGame() {
           }
           if (m.type === 'INIT') {
             if (m.players) setPlayersList(m.players);
-            if (m.data) syncState(m.data, false);
+            if (m.data) syncState(m.data, false, true);
             if (m.data && m.data.brawlSettings) applyBrawlSettings(m.data.brawlSettings, false);
             setRoomOpen(!(m.data && m.data.coopStarted));
             if (m.mpMode === 'race') {
@@ -18001,7 +18029,7 @@ function HashiGame() {
               setRaceState('lobby');raceStateRef.current = 'lobby';
             }
           } else if (m.type === 'SYNC') {
-            syncState(m.data, false);
+            syncState(m.data, false, true);
           } else if (m.type === 'PLAYERS_UPDATE') {
             if (m.players) setPlayersList(m.players);
           } else if (m.type === 'RACE_START') {
@@ -18057,6 +18085,11 @@ function HashiGame() {
             }
           } else if (m.type === 'COOP_START') {
             errorCountRef.current = 0;itemHitsRef.current = 0;statsReportedRef.current = false;
+            if (m.startAt) {
+              var localSt = m.startAt - platTimeOffset();
+              setStartTime(localSt);setEndTime(null);
+              stateRef.current = _extends({}, stateRef.current, { startTime: localSt });
+            }
             setFinishViewMode('god');
             setRoomOpen(false);
           } else if (m.type === 'TO_LOBBY') {
@@ -18264,9 +18297,11 @@ function HashiGame() {
   };
   var startCoop = function startCoop() {
     if (!isHostRef.current) return;
-    stateRef.current = _extends({}, stateRef.current, { coopStarted: true });
+    var nowT = Date.now();
+    setStartTime(nowT);setEndTime(null);
+    stateRef.current = _extends({}, stateRef.current, { coopStarted: true, startTime: nowT });
     connsRef.current.forEach(function (c) {
-      if (c.open) c.send({ type: 'COOP_START' });
+      if (c.open) c.send({ type: 'COOP_START', startAt: nowT });
     });
     setRoomOpen(false);
     showToast('🤝 合作開始！');
@@ -18342,11 +18377,15 @@ function HashiGame() {
     stateRef.current = _extends({}, stateRef.current, { racers: rIds });
     setRoomOpen(false);
     var seq = ++raceSeqRef.current;
+    var localStart = startAt - platTimeOffset();
+    raceStartAtRef.current = startAt;
+    setStartTime(localStart);
+    setEndTime(null);
     if (rIds.indexOf(myId) < 0) {
       // 👁️ 觀戰者：不進賽局，改看上帝視角面板
       setRandomLevelData(payload.randomLevelData);
       setCurrentLevelId(payload.levelId || 2);
-      stateRef.current = _extends({}, stateRef.current, payload);
+      stateRef.current = _extends({}, stateRef.current, payload, { startTime: localStart });
       setBrawlBoards({});setGodViewUid(null);
       setRaceResult(null);setRaceWaiting(false);
       raceResultsRef.current = {}; // 觀戰者也要清上一場成績/進度：不清的話新局第一筆 RACE_FINISH 會被舊紀錄擋下、maybeFinalize 還會拿舊成績提前結算（稽核修，選手分支本來就有清）
@@ -18367,7 +18406,7 @@ function HashiGame() {
     setShowSolution(false);
     setStrokes([]);
     resetUndo();
-    setStartTime(startAt);
+    setStartTime(localStart);
     setEndTime(null);
     setIsWon(false);setHideVictoryModal(false);
     resetWinMeta();
@@ -18380,7 +18419,7 @@ function HashiGame() {
     myItemsRef.current = [];setMyItems([]);milestonesRef.current = {};hostMilestonesRef.current = {};lastOneRef.current = false;hashiGiftCreditRef.current = 0;hashiGiftUnitsRef.current = 0;
     setBrawlBoards({});setGodViewUid(null);
     fxRef.current = { fog: {}, boxes: [], marks: [] };setFxFog({});setFxFogBoxes([]);setFxMarks([]);
-    stateRef.current = _extends({}, stateRef.current, payload);
+    stateRef.current = _extends({}, stateRef.current, payload, { startTime: localStart });
     var seed = {};
     playersListRef.current.forEach(function (p) {
       seed[p.id] = { progress: 0, name: p.name, color: p.color };
@@ -22396,17 +22435,6 @@ function MinesGame() {
       window.removeEventListener('orientationchange', f);
     };
   }, []);
-  // ---------- 計時 ----------
-  useEffect(function () {
-    if (!startedAt) return;
-    if (status !== 'playing' && !(mpRef.current.on && mpPhase === 'playing')) return; // 多人：首點前 status 還停在 ready，計時靠 mpPhase 驅動
-    var iv = setInterval(function () {
-      return setElapsed(Math.floor((Date.now() - startedAt) / 1000));
-    }, 250);
-    return function () {
-      return clearInterval(iv);
-    };
-  }, [status, startedAt, mpPhase]);
   useEffect(function () {
     if (screen !== 'mp') return;
     var iv = setInterval(function () {
@@ -23080,6 +23108,20 @@ function MinesGame() {
     myReadyRef = useRef(false),
     leaveArmTimerRef = useRef(null);
   var iAmSpecRef = useRef(false);
+  // ---------- 計時（置於 mpPhase/mpRef 宣告之後，避免 Babel 6 var 提升導致 mpPhase 在依賴陣列中恆為 undefined） ----------
+  useEffect(function () {
+    if (!startedAt) return;
+    if (status === 'won' || status === 'lost' || mpRef.current.on && mpPhase === 'done') return;
+    if (status !== 'playing' && !(mpRef.current.on && mpPhase === 'playing')) return; // 多人：首點前與觀戰者 status 停在 ready，計時靠 mpPhase 驅動
+    var tick = function tick() {
+      return setElapsed(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+    };
+    tick();
+    var iv = setInterval(tick, 250);
+    return function () {
+      return clearInterval(iv);
+    };
+  }, [status, startedAt, mpPhase, mpOn]);
   function setPlayersBoth(p) {
     playersRef.current = p;
     setPlayers(p);
@@ -24144,6 +24186,9 @@ function MinesGame() {
       setCells(null);
       setLayout(null);
       setNums(null);
+      setStartedAt(startAt);
+      startedAtRef.current = startAt;
+      setElapsed(0);
     }
     setMpPhase('countdown');
     setScreen('game');
@@ -24443,18 +24488,22 @@ function MinesGame() {
       setGodBoards(m.god);
     }
     if (m.phase === 'countdown' || m.phase === 'playing') {
+      var localStartAt = m.startAt ? m.startAt - platTimeOffset() : Date.now();
       mpRef.current.seed = m.seed;
-      mpRef.current.startAt = m.startAt;
+      mpRef.current.startAt = localStartAt;
       if (m.youSpec) {
         setCells(null);
         setLayout(null);
         setNums(null);
+        setStartedAt(localStartAt);
+        startedAtRef.current = localStartAt;
+        setElapsed(m.phase === 'playing' ? Math.max(0, Math.floor((Date.now() - localStartAt) / 1000)) : 0);
         mpRef.current.phase = m.phase;
         setMpPhase(m.phase);
         setScreen('game');
         if (m.phase === 'countdown' && m.startAt) {
           // 倒數中進場的觀戰者：MINE_START 已廣播完不會重送，自己排程在 startAt 切成 playing，否則整場卡在空白畫面（稽核修）
-          var specDelay = Math.max(0, m.startAt - Date.now()) + 60;
+          var specDelay = Math.max(0, localStartAt - Date.now()) + 60;
           setTimeout(function () {
             if (mpRef.current.phase === 'countdown' && iAmSpecRef.current) {
               mpRef.current.phase = 'playing';
@@ -27739,14 +27788,17 @@ function AkariGame() {
 
   // ---------- 計時 ----------
   useEffect(function () {
-    if (status !== 'playing') return;
-    var iv = setInterval(function () {
-      if (startedAtRef.current) setElapsed(Math.floor((Date.now() - startedAtRef.current) / 1000));
-    }, 500);
+    if (status === 'won' || mpRef.current.on && mpPhase === 'done') return;
+    if (status !== 'playing' && !(mpRef.current.on && mpPhase === 'playing')) return;
+    var tick = function tick() {
+      if (startedAtRef.current) setElapsed(Math.max(0, Math.floor((Date.now() - startedAtRef.current) / 1000)));
+    };
+    tick();
+    var iv = setInterval(tick, 500);
     return function () {
       return clearInterval(iv);
     };
-  }, [status]);
+  }, [status, mpPhase, mpOn]);
 
   // ---------- 產生（job 分片＋PlatGenerating） ----------
   function runJob(job, key, onDone, onAbort) {
@@ -28422,6 +28474,7 @@ function AkariGame() {
     var bulbs = placedBulbs(cs),
       out = [];
     pz.numbers.forEach(function (num, wi) {
+      if (num === 0) return;
       var x = wi % pz.w,
         y = Math.floor(wi / pz.w);
       var nb = [];
@@ -28955,6 +29008,8 @@ function AkariGame() {
       setPuzzle(arrS);
       setCells([]);
       cellsRef.current = [];
+      startedAtRef.current = startAt;
+      setElapsed(0);
       setScreen('game');
     } // 觀戰者留題目給觀戰盤面渲染（自己不下場）
     setMpPhase('countdown');
@@ -29082,8 +29137,9 @@ function AkariGame() {
       setGodBoards(m.god);
     }
     if (m.phase === 'countdown' || m.phase === 'playing') {
+      var localStartAt = m.startAt ? m.startAt - platTimeOffset() : Date.now();
       mpRef.current.seed = m.seed;
-      mpRef.current.startAt = m.startAt;
+      mpRef.current.startAt = localStartAt;
       if (m.youSpec) {
         if (m.puzzle) {
           puzzleRef.current = arraysToSets(m.puzzle);
@@ -29091,6 +29147,8 @@ function AkariGame() {
         }
         setCells([]);
         cellsRef.current = [];
+        startedAtRef.current = localStartAt;
+        setElapsed(m.phase === 'playing' ? Math.max(0, Math.floor((Date.now() - localStartAt) / 1000)) : 0);
         if (isCoop() && m.coopSnap && typeof m.coopSnap.cells === 'string') {
           var arrSp = m.coopSnap.cells.split('').map(Number);
           if (!arrSp.some(function (v) {
@@ -29108,7 +29166,7 @@ function AkariGame() {
         setMpPhase(m.phase);
         setScreen('game');
         if (m.phase === 'countdown' && m.startAt) {
-          var specDelay = Math.max(0, m.startAt - Date.now()) + 60;
+          var specDelay = Math.max(0, localStartAt - Date.now()) + 60;
           setTimeout(function () {
             if (mpRef.current.phase === 'countdown' && iAmSpecRef.current) {
               mpRef.current.phase = 'playing';
@@ -29939,7 +29997,10 @@ function AkariGame() {
       specLabel: '⚙️ ' + (isDaily ? '每日一題 ' + (puzzle ? SIZES[puzzle.w]["short"] : '') : puzzle ? SIZES[puzzle.w].name : ''),
       specClickable: false,
       statText: '💡 ' + placed + '/' + total,
-      timerText: String(Math.floor(elapsed / 60)).padStart(2, '0') + ':' + String(elapsed % 60).padStart(2, '0'),
+      timerText: function () {
+        var safeEl = Math.max(0, Math.floor(elapsed || 0));
+        return String(Math.floor(safeEl / 60)).padStart(2, '0') + ':' + String(safeEl % 60).padStart(2, '0');
+      }(),
       muted: muted,
       players: mpOn ? players.filter(function (p) {
         return !p.pending;
@@ -30462,7 +30523,7 @@ function AkariGame() {
       requestLobby();
     }
   };
-  var giftPct = Math.min(100, Math.round((giftCreditRef.current % 1 || (giftCreditRef.current >= 1 ? 1 : 0)) * 100));
+  var giftPct = Math.min(100, Math.round(Math.min(1, Math.max(0, giftCreditRef.current)) * 100));
   var oppsList = players.filter(function (p) {
     return !p.spectator && !p.pending && p.id !== myId;
   });
@@ -30634,7 +30695,7 @@ function AkariGame() {
     className: isPortraitLayout ? "grid grid-cols-2 gap-1.5 items-stretch" : "flex flex-col gap-2"
   }, /*#__PURE__*/React.createElement("div", {
     className: "p-1.5 md:p-2.5 bg-[#F1F5F9] border-2 border-[#1E293B] rounded-lg flex flex-col justify-center gap-1",
-    title: "\u6578\u5B57\u7246\u6EFF\u8DB3\u81EA\u52D5\u7D2F\u7A4D\uFF0C\u6EFF 1 \u81EA\u52D5\u9001\u8F03\u5F31\u5C0D\u624B\u4E26\u9396\u5B9A\u4E00\u76DE\u71C8"
+    title: "\u5B8C\u6210\u6578\u5B57\u7246\uFF081~4\uFF09\u5404 +0.5\uFF0C\u6EFF 1.0 \u81EA\u52D5\u9001\u4E00\u76DE\u9396\u5B9A\u71C8\u7D66\u843D\u5F8C\u5C0D\u624B\uFF08\u82E5\u7121\u843D\u5F8C\u5C0D\u624B\u6216\u5EF6\u9072\u5167\u5247\u66AB\u5B58\uFF09"
   }, /*#__PURE__*/React.createElement("div", {
     className: "flex items-center justify-between text-[11px] font-black text-[#1E293B] gap-1"
   }, /*#__PURE__*/React.createElement("span", {
@@ -31538,7 +31599,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
 
   // ---------- 訊息傳送 ----------
   Net.myUid = myUid();
-  function platSend(conn, obj) { if (!conn) return; var m = { __plat: 1 }; for (var k in obj) m[k] = obj[k]; if (m.kind === 'roster') m.now = Date.now(); /* 房主時間戳：來賓據此校正時鐘偏移（D-05） */ try { conn.send(m); } catch (e) {} }
+  function platSend(conn, obj) { if (!conn) return; var m = { __plat: 1 }; for (var k in obj) m[k] = obj[k]; if (Net.isHost && (m.kind === 'roster' || m.kind === 'pong' || m.kind === 'launch')) m.now = Date.now(); /* 房主時間戳：來賓據此校正時鐘偏移（D-05） */ try { conn.send(m); } catch (e) {} }
   function platBroadcast(obj, exceptPid) {
     for (var pid in Net.conns) { if (pid !== exceptPid) platSend(Net.conns[pid], obj); }
   }
@@ -32975,16 +33036,20 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
   }
   function routeData(c, d) {
     if (d && typeof d === 'object' && d.__plat) { onPlatData(c, d); return; }
+    var raw = d, pg = null;
     if (d && typeof d === 'object' && d.__pg) {
       // 遊戲訊息帶寄件遊戲戳記：不是目前對局遊戲的（背景另一款的自修 JOIN/心跳等）直接丟棄，
       // 否則會污染前景遊戲的 JOIN 處理（幻影玩家、名單互搶、RESUME 濫發重啟倒數）。
-      if (Net.inMatch && d.__pg !== Net.inMatch) return;
+      pg = d.__pg;
+      if (Net.inMatch && pg !== Net.inMatch) return;
       d = d.__pd;
     }
     tournSniff(c.peer, d);
+    if (!Net.inMatch) return;
+    if (pg && pg !== Net.inMatch) return;
     var vp = Net.gamePeer;
     if (vp && !vp._destroyed) { try { vp.wrapperFor(c)._deliverData(d); } catch (e) {} }
-    else { var nq = (Net._dq = Net._dq || {})[c.peer] || (Net._dq[c.peer] = []); nq.push(d); if (nq.length > 100) nq.shift(); }
+    else { var nq = (Net._dq = Net._dq || {})[c.peer] || (Net._dq[c.peer] = []); nq.push(pg ? raw : d); if (nq.length > 100) nq.shift(); }
   }
   function onRealConnClose(c) {
     var pid = c.peer;
@@ -33037,6 +33102,10 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var pid = c.peer;
     // 寄件者驗證（稽核 A-01/A-02）：房主權威訊息只認「房主連線」送來的；寄件者身分一律以連線 pid 查名單，不信任訊息自報的 pid/uid/name（identity 分支的既有範式，全面套用）
     var fromHost = !Net.isHost && pid === Net.hostPid;
+    if (fromHost && typeof d.now === 'number') {
+      var off0 = d.now - Date.now();
+      if (isFinite(off0) && Math.abs(off0) < 86400000) Net.timeOffset = Net.timeOffset ? Math.round(Net.timeOffset * 0.6 + off0 * 0.4) : off0;
+    }
     var senderEntry = null; Net.roster.forEach(function (p) { if (p.pid === pid) senderEntry = p; });
     switch (d.kind) {
       case 'join': {
@@ -33098,8 +33167,6 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
         Net.roster = d.players || [];
         // 採用端再消毒一次（B-02/B-03 縱深防禦：不完全信任送來的名單內容）
         Net.roster.forEach(function (p) { p.color = platSafeColor(p.color); if (p.name) p.name = String(p.name).replace(/[<>&"']/g, '').slice(0, 12); });
-        // 時鐘偏移估計（D-05）：房主 roster 附帶其時間戳，平滑後供遊戲校正倒數/完賽時間；只在 roster 更新（低頻）取樣，避免抖動
-        if (typeof d.now === 'number') { var off = d.now - Date.now(); if (isFinite(off) && Math.abs(off) < 3600000) Net.timeOffset = Net.timeOffset ? Math.round(Net.timeOffset * 0.6 + off * 0.4) : off; }
         if (d.code) Net.code = d.code;
         Net.hostSeen = Date.now(); Net._hostWarned = false; tournRebind(); hubSyncMeFromRoster(); renderLobby();
         Net.roster.forEach(function (p) { var o = null; prevRoster.forEach(function (q) { if ((q.uid || q.pid) === (p.uid || p.pid)) o = q; }); if (o && o.color !== p.color) notifyGameIdentity((p.uid || p.pid) === Net.myUid, p.name, p.color); });
@@ -33153,7 +33220,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
         renderVideos();
         break;
       }
-      case 'arm': if (fromHost && ['sudoku', 'hashi', 'mines', 'akari'].indexOf(d.game) >= 0) { Net.armed.game = d.game; Net.roomTab = d.game; renderRoomTabs(); renderTournCards(); prRenderRegions(); if (hubVisible()) hubRender(); platPreload(); } break; // 未知 game 不寫入 armed，否則房主按開始時 hubLaunchCfg 會讀到 undefined 設定丟例外
+      case 'arm': if (fromHost && ['sudoku', 'hashi', 'mines', 'akari'].indexOf(d.game) >= 0) { Net.armed.game = d.game; Net.roomTab = d.game; renderTourn(); renderRoomTabs(); renderTournCards(); prRenderRegions(); if (hubVisible()) hubRender(); platPreload(); } break; // 未知 game 不寫入 armed，否則房主按開始時 hubLaunchCfg 會讀到 undefined 設定丟例外
       case 'tab': if (fromHost) { Net.roomTab = d.tab; renderTourn(); renderRoomTabs(); renderTournCards(); if (hubVisible()) hubRender(); } break;
       case 'ready': case 'spec': {
         if (!Net.isHost) return;
@@ -33447,6 +33514,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
   }
   function doLaunch(game, mode, tournSess, hubCfg, resumeFlag, spectatorsArg) {
     if (window.PlatCountdown) window.PlatCountdown.hide(); if (window.PlatResults) window.PlatResults.hide(); if (!(typeof POD !== 'undefined' && POD.shownAt && Date.now() - POD.shownAt < 6000)) podHide(); // 剛播的頒獎台不擋：來賓先收 tourn-score 播台、隨後才被 return 帶回，立刻 podHide 會讓玩家永遠看不到小局結算
+    Net._dq = {};
     Net.inMatch = game; Net.matchMode = mode || 'coop';
     var specUids = Array.isArray(spectatorsArg) ? spectatorsArg : hubSpecUids();
     var isSpec = !!(ensureHub().spec[Net.myUid] || specUids.indexOf(Net.myUid) >= 0);
@@ -33479,6 +33547,7 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var Hrst = ensureHub(); if (Hrst && Hrst.ready) { var hadReady = Object.keys(Hrst.ready).some(function (k) { return Hrst.ready[k]; }); Hrst.ready = {}; if (hadReady && Net.isHost) hubStateBroadcast(); } // 2026-11-21 稽核裁示：回房間頁重置全員 ready——閘門是「每局開始前全員當下同意」，上局的準備不帶進新局；錦標賽局間走 tourn acks、不依賴 H.ready，不受影響
     if (Net.isHost && Net.liveMatch) setLiveMatch(null); // 房主回房間頁＝本場散場（他是錨點）；來賓自己回頁不清——那是房間裡還在進行的比賽
     if (g) exitGameHook(g);
+    Net._dq = {};
     // 注意：這裡不 podHide——頒獎台是回大廳的儀式，來賓先收到 tourn-score 播台、隨後才被 return 帶回大廳，藏掉就永遠看不到
     if (window.PlatCountdown) window.PlatCountdown.hide(); if (window.PlatResults) window.PlatResults.hide();
     if (Net.tourn) { if (Net.isHost) tournSelfAck('lobby', Net.tourn.round); else platToHost({ kind: 'tourn-ack', what: 'lobby', round: Net.tourn.round, uid: Net.myUid }); }
@@ -33714,14 +33783,22 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     var gameCard = prRegion('game-card');
     if (gameCard) gameCard.style.display = showTourn ? 'none' : '';
     if (PR.slot) PR.slot.style.display = showTourn ? 'none' : '';
+    var t = Net.tourn;
+    var tournLive = !!(t && t.phase !== 'ended');
     // Sync header segmented mode switcher (單局對戰 vs 錦標賽)
     var bSingle = PR.el.querySelector('[data-rtab-single]');
     var bTourn = PR.el.querySelector('[data-rtab="tourn"]');
-    if (bSingle) bSingle.classList.toggle('is-on', !showTourn);
-    if (bTourn) bTourn.classList.toggle('is-on', showTourn);
+    if (bSingle) {
+      bSingle.classList.toggle('is-on', !showTourn);
+      bSingle.disabled = !Net.isHost || tournLive;
+      bSingle.title = !Net.isHost ? '由房主切換分頁，跟著房主同步' : (tournLive ? '賽程進行中不可切換' : '');
+    }
+    if (bTourn) {
+      bTourn.classList.toggle('is-on', showTourn);
+      bTourn.disabled = !Net.isHost;
+      bTourn.title = !Net.isHost ? '由房主切換分頁，跟著房主同步' : '';
+    }
     if (!tabsRg) return;
-    var t = Net.tourn;
-    var tournLive = !!(t && t.phase !== 'ended');
     var sig = [Net.armed.game, Net.armed.mode, Net.roomTab, Net.isHost ? 'H' : 'G', t ? t.phase + ':' + t.round : '-', tournLive ? 'L' : ''].join('|');
     if (sig === roomTabsSig && tabsRg.innerHTML) return;
     roomTabsSig = sig;
@@ -33761,9 +33838,8 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
     return true;
   }
   window.__PLAT_ROOMTAB = function (kind, val) {
-    if (!Net.active) return;
-    if (kind === 'tab' && val === 'tourn') { Net.roomTab = 'tourn'; if (Net.isHost) platBroadcast({ kind: 'tab', tab: 'tourn' }); renderTourn(); renderRoomTabs(); if (hubVisible()) hubRender(); return; }
-    if (!Net.isHost) return;
+    if (!Net.active || !Net.isHost) return;
+    if (kind === 'tab' && val === 'tourn') { Net.roomTab = 'tourn'; platBroadcast({ kind: 'tab', tab: 'tourn' }); renderTourn(); renderRoomTabs(); if (hubVisible()) hubRender(); return; }
     var t = Net.tourn;
     if (kind === 'tab') {
       if (t && t.phase !== 'ended') return;
@@ -35402,9 +35478,9 @@ ReactDOM.createRoot(document.getElementById('akari-root')).render( /*#__PURE__*/
   }
   function prClick(e) {
     var singleBtn = e.target && e.target.closest ? e.target.closest('[data-rtab-single]') : null;
-    if (singleBtn && PR.el.contains(singleBtn)) { if (window.__PLAT_ROOMTAB) window.__PLAT_ROOMTAB('tab', Net.armed.game || 'sudoku'); return; }
+    if (singleBtn && PR.el.contains(singleBtn)) { if (Net.isHost && !singleBtn.disabled && window.__PLAT_ROOMTAB) window.__PLAT_ROOMTAB('tab', Net.armed.game || 'sudoku'); return; }
     var tb = e.target && e.target.closest ? e.target.closest('[data-rtab]') : null;
-    if (tb && PR.el.contains(tb)) { if (window.__PLAT_ROOMTAB) window.__PLAT_ROOMTAB('tab', tb.getAttribute('data-rtab')); return; }
+    if (tb && PR.el.contains(tb)) { if (Net.isHost && !tb.disabled && window.__PLAT_ROOMTAB) window.__PLAT_ROOMTAB('tab', tb.getAttribute('data-rtab')); return; }
     var t = e.target && e.target.closest ? e.target.closest('[data-pr]') : null;
     if (!t || !PR.el.contains(t)) return;
     var k = t.getAttribute('data-pr');

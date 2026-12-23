@@ -540,7 +540,7 @@
 
   // ---------- 訊息傳送 ----------
   Net.myUid = myUid();
-  function platSend(conn, obj) { if (!conn) return; var m = { __plat: 1 }; for (var k in obj) m[k] = obj[k]; if (m.kind === 'roster') m.now = Date.now(); /* 房主時間戳：來賓據此校正時鐘偏移（D-05） */ try { conn.send(m); } catch (e) {} }
+  function platSend(conn, obj) { if (!conn) return; var m = { __plat: 1 }; for (var k in obj) m[k] = obj[k]; if (Net.isHost && (m.kind === 'roster' || m.kind === 'pong' || m.kind === 'launch')) m.now = Date.now(); /* 房主時間戳：來賓據此校正時鐘偏移（D-05） */ try { conn.send(m); } catch (e) {} }
   function platBroadcast(obj, exceptPid) {
     for (var pid in Net.conns) { if (pid !== exceptPid) platSend(Net.conns[pid], obj); }
   }
@@ -1977,16 +1977,20 @@
   }
   function routeData(c, d) {
     if (d && typeof d === 'object' && d.__plat) { onPlatData(c, d); return; }
+    var raw = d, pg = null;
     if (d && typeof d === 'object' && d.__pg) {
       // 遊戲訊息帶寄件遊戲戳記：不是目前對局遊戲的（背景另一款的自修 JOIN/心跳等）直接丟棄，
       // 否則會污染前景遊戲的 JOIN 處理（幻影玩家、名單互搶、RESUME 濫發重啟倒數）。
-      if (Net.inMatch && d.__pg !== Net.inMatch) return;
+      pg = d.__pg;
+      if (Net.inMatch && pg !== Net.inMatch) return;
       d = d.__pd;
     }
     tournSniff(c.peer, d);
+    if (!Net.inMatch) return;
+    if (pg && pg !== Net.inMatch) return;
     var vp = Net.gamePeer;
     if (vp && !vp._destroyed) { try { vp.wrapperFor(c)._deliverData(d); } catch (e) {} }
-    else { var nq = (Net._dq = Net._dq || {})[c.peer] || (Net._dq[c.peer] = []); nq.push(d); if (nq.length > 100) nq.shift(); }
+    else { var nq = (Net._dq = Net._dq || {})[c.peer] || (Net._dq[c.peer] = []); nq.push(pg ? raw : d); if (nq.length > 100) nq.shift(); }
   }
   function onRealConnClose(c) {
     var pid = c.peer;
@@ -2039,6 +2043,10 @@
     var pid = c.peer;
     // 寄件者驗證（稽核 A-01/A-02）：房主權威訊息只認「房主連線」送來的；寄件者身分一律以連線 pid 查名單，不信任訊息自報的 pid/uid/name（identity 分支的既有範式，全面套用）
     var fromHost = !Net.isHost && pid === Net.hostPid;
+    if (fromHost && typeof d.now === 'number') {
+      var off0 = d.now - Date.now();
+      if (isFinite(off0) && Math.abs(off0) < 86400000) Net.timeOffset = Net.timeOffset ? Math.round(Net.timeOffset * 0.6 + off0 * 0.4) : off0;
+    }
     var senderEntry = null; Net.roster.forEach(function (p) { if (p.pid === pid) senderEntry = p; });
     switch (d.kind) {
       case 'join': {
@@ -2100,8 +2108,6 @@
         Net.roster = d.players || [];
         // 採用端再消毒一次（B-02/B-03 縱深防禦：不完全信任送來的名單內容）
         Net.roster.forEach(function (p) { p.color = platSafeColor(p.color); if (p.name) p.name = String(p.name).replace(/[<>&"']/g, '').slice(0, 12); });
-        // 時鐘偏移估計（D-05）：房主 roster 附帶其時間戳，平滑後供遊戲校正倒數/完賽時間；只在 roster 更新（低頻）取樣，避免抖動
-        if (typeof d.now === 'number') { var off = d.now - Date.now(); if (isFinite(off) && Math.abs(off) < 3600000) Net.timeOffset = Net.timeOffset ? Math.round(Net.timeOffset * 0.6 + off * 0.4) : off; }
         if (d.code) Net.code = d.code;
         Net.hostSeen = Date.now(); Net._hostWarned = false; tournRebind(); hubSyncMeFromRoster(); renderLobby();
         Net.roster.forEach(function (p) { var o = null; prevRoster.forEach(function (q) { if ((q.uid || q.pid) === (p.uid || p.pid)) o = q; }); if (o && o.color !== p.color) notifyGameIdentity((p.uid || p.pid) === Net.myUid, p.name, p.color); });
@@ -2155,7 +2161,7 @@
         renderVideos();
         break;
       }
-      case 'arm': if (fromHost && ['sudoku', 'hashi', 'mines', 'akari'].indexOf(d.game) >= 0) { Net.armed.game = d.game; Net.roomTab = d.game; renderRoomTabs(); renderTournCards(); prRenderRegions(); if (hubVisible()) hubRender(); platPreload(); } break; // 未知 game 不寫入 armed，否則房主按開始時 hubLaunchCfg 會讀到 undefined 設定丟例外
+      case 'arm': if (fromHost && ['sudoku', 'hashi', 'mines', 'akari'].indexOf(d.game) >= 0) { Net.armed.game = d.game; Net.roomTab = d.game; renderTourn(); renderRoomTabs(); renderTournCards(); prRenderRegions(); if (hubVisible()) hubRender(); platPreload(); } break; // 未知 game 不寫入 armed，否則房主按開始時 hubLaunchCfg 會讀到 undefined 設定丟例外
       case 'tab': if (fromHost) { Net.roomTab = d.tab; renderTourn(); renderRoomTabs(); renderTournCards(); if (hubVisible()) hubRender(); } break;
       case 'ready': case 'spec': {
         if (!Net.isHost) return;
@@ -2449,6 +2455,7 @@
   }
   function doLaunch(game, mode, tournSess, hubCfg, resumeFlag, spectatorsArg) {
     if (window.PlatCountdown) window.PlatCountdown.hide(); if (window.PlatResults) window.PlatResults.hide(); if (!(typeof POD !== 'undefined' && POD.shownAt && Date.now() - POD.shownAt < 6000)) podHide(); // 剛播的頒獎台不擋：來賓先收 tourn-score 播台、隨後才被 return 帶回，立刻 podHide 會讓玩家永遠看不到小局結算
+    Net._dq = {};
     Net.inMatch = game; Net.matchMode = mode || 'coop';
     var specUids = Array.isArray(spectatorsArg) ? spectatorsArg : hubSpecUids();
     var isSpec = !!(ensureHub().spec[Net.myUid] || specUids.indexOf(Net.myUid) >= 0);
@@ -2481,6 +2488,7 @@
     var Hrst = ensureHub(); if (Hrst && Hrst.ready) { var hadReady = Object.keys(Hrst.ready).some(function (k) { return Hrst.ready[k]; }); Hrst.ready = {}; if (hadReady && Net.isHost) hubStateBroadcast(); } // 2026-11-21 稽核裁示：回房間頁重置全員 ready——閘門是「每局開始前全員當下同意」，上局的準備不帶進新局；錦標賽局間走 tourn acks、不依賴 H.ready，不受影響
     if (Net.isHost && Net.liveMatch) setLiveMatch(null); // 房主回房間頁＝本場散場（他是錨點）；來賓自己回頁不清——那是房間裡還在進行的比賽
     if (g) exitGameHook(g);
+    Net._dq = {};
     // 注意：這裡不 podHide——頒獎台是回大廳的儀式，來賓先收到 tourn-score 播台、隨後才被 return 帶回大廳，藏掉就永遠看不到
     if (window.PlatCountdown) window.PlatCountdown.hide(); if (window.PlatResults) window.PlatResults.hide();
     if (Net.tourn) { if (Net.isHost) tournSelfAck('lobby', Net.tourn.round); else platToHost({ kind: 'tourn-ack', what: 'lobby', round: Net.tourn.round, uid: Net.myUid }); }
@@ -2716,14 +2724,22 @@
     var gameCard = prRegion('game-card');
     if (gameCard) gameCard.style.display = showTourn ? 'none' : '';
     if (PR.slot) PR.slot.style.display = showTourn ? 'none' : '';
+    var t = Net.tourn;
+    var tournLive = !!(t && t.phase !== 'ended');
     // Sync header segmented mode switcher (單局對戰 vs 錦標賽)
     var bSingle = PR.el.querySelector('[data-rtab-single]');
     var bTourn = PR.el.querySelector('[data-rtab="tourn"]');
-    if (bSingle) bSingle.classList.toggle('is-on', !showTourn);
-    if (bTourn) bTourn.classList.toggle('is-on', showTourn);
+    if (bSingle) {
+      bSingle.classList.toggle('is-on', !showTourn);
+      bSingle.disabled = !Net.isHost || tournLive;
+      bSingle.title = !Net.isHost ? '由房主切換分頁，跟著房主同步' : (tournLive ? '賽程進行中不可切換' : '');
+    }
+    if (bTourn) {
+      bTourn.classList.toggle('is-on', showTourn);
+      bTourn.disabled = !Net.isHost;
+      bTourn.title = !Net.isHost ? '由房主切換分頁，跟著房主同步' : '';
+    }
     if (!tabsRg) return;
-    var t = Net.tourn;
-    var tournLive = !!(t && t.phase !== 'ended');
     var sig = [Net.armed.game, Net.armed.mode, Net.roomTab, Net.isHost ? 'H' : 'G', t ? t.phase + ':' + t.round : '-', tournLive ? 'L' : ''].join('|');
     if (sig === roomTabsSig && tabsRg.innerHTML) return;
     roomTabsSig = sig;
@@ -2763,9 +2779,8 @@
     return true;
   }
   window.__PLAT_ROOMTAB = function (kind, val) {
-    if (!Net.active) return;
-    if (kind === 'tab' && val === 'tourn') { Net.roomTab = 'tourn'; if (Net.isHost) platBroadcast({ kind: 'tab', tab: 'tourn' }); renderTourn(); renderRoomTabs(); if (hubVisible()) hubRender(); return; }
-    if (!Net.isHost) return;
+    if (!Net.active || !Net.isHost) return;
+    if (kind === 'tab' && val === 'tourn') { Net.roomTab = 'tourn'; platBroadcast({ kind: 'tab', tab: 'tourn' }); renderTourn(); renderRoomTabs(); if (hubVisible()) hubRender(); return; }
     var t = Net.tourn;
     if (kind === 'tab') {
       if (t && t.phase !== 'ended') return;
@@ -4404,9 +4419,9 @@
   }
   function prClick(e) {
     var singleBtn = e.target && e.target.closest ? e.target.closest('[data-rtab-single]') : null;
-    if (singleBtn && PR.el.contains(singleBtn)) { if (window.__PLAT_ROOMTAB) window.__PLAT_ROOMTAB('tab', Net.armed.game || 'sudoku'); return; }
+    if (singleBtn && PR.el.contains(singleBtn)) { if (Net.isHost && !singleBtn.disabled && window.__PLAT_ROOMTAB) window.__PLAT_ROOMTAB('tab', Net.armed.game || 'sudoku'); return; }
     var tb = e.target && e.target.closest ? e.target.closest('[data-rtab]') : null;
-    if (tb && PR.el.contains(tb)) { if (window.__PLAT_ROOMTAB) window.__PLAT_ROOMTAB('tab', tb.getAttribute('data-rtab')); return; }
+    if (tb && PR.el.contains(tb)) { if (Net.isHost && !tb.disabled && window.__PLAT_ROOMTAB) window.__PLAT_ROOMTAB('tab', tb.getAttribute('data-rtab')); return; }
     var t = e.target && e.target.closest ? e.target.closest('[data-pr]') : null;
     if (!t || !PR.el.contains(t)) return;
     var k = t.getAttribute('data-pr');
